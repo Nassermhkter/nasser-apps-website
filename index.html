@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#101828">
 <meta name="description" content="Nasser Apps - اكتشف وحمّل تطبيقات ناصر الرسمية بأحدث الإصدارات.">
 <title>Nasser Apps | منصة تطبيقات ناصر</title>
+<link rel="preconnect" href="https://tulspmhqitxaabtpifpx.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://tulspmhqitxaabtpifpx.supabase.co">
+<link rel="modulepreload" href="./supabase-public.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -399,7 +402,8 @@ main { padding: 40px 0 72px; }
 .section-meta {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -408,11 +412,46 @@ main { padding: 40px 0 72px; }
   background: var(--white);
   color: var(--text-2);
   border-radius: 8px;
+  min-height: 36px;
   padding: 6px 12px;
   font-size: 12.5px;
   font-weight: 500;
+  transition: background 0.15s, border-color 0.15s;
 }
-.clear-filter-btn:hover { background: #F1F5F9; }
+.clear-filter-btn:hover:not(:disabled) { background: #F1F5F9; }
+.clear-filter-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.catalog-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+.modal-inline-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #F8FAFD;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  border-radius: 11px;
+  padding: 10px 13px;
+  font-size: 13px;
+}
+.modal-inline-status.is-error {
+  background: var(--danger-bg);
+  border-color: #FECACA;
+  color: var(--danger);
+}
 
 /* Categories Filter Bar */
 .categories-bar {
@@ -1104,8 +1143,15 @@ dialog#details::backdrop {
       </div>
       <div class="section-meta">
         <span id="resultCount" class="tabular">جاري التحميل...</span>
+        <span id="cacheStatusNote" class="hidden" style="font-size:12px;color:#667085"></span>
+        <button id="refreshCatalogBtn" type="button" class="clear-filter-btn">تحديث</button>
         <button id="clearFiltersBtn" type="button" class="clear-filter-btn hidden">مسح الفلاتر</button>
       </div>
+    </div>
+
+    <div id="catalogNotice" class="catalog-notice hidden" role="status">
+      <span id="catalogNoticeText"></span>
+      <button type="button" class="clear-filter-btn" data-retry="true">إعادة المحاولة</button>
     </div>
 
     <div class="categories-bar" id="categories" role="tablist" aria-label="تصنيفات التطبيقات"></div>
@@ -1158,7 +1204,15 @@ dialog#details::backdrop {
 </dialog>
 
 <script type="module">
-import { supabase } from './supabase-client.js';
+import { fetchPublicRest } from './supabase-public.js';
+
+window.__nasserStoreBooted = true;
+
+const PUBLIC_CACHE_KEY = 'nasser_apps_public_catalog_v1';
+const CACHE_FRESH_MS = 2 * 60 * 1000;
+const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const CATALOG_TIMEOUT_MS = 15000;
+const DETAILS_TIMEOUT_MS = 12000;
 
 const PLATFORM_LABELS = {
   android: 'Android',
@@ -1171,13 +1225,21 @@ const PLATFORM_LABELS = {
 let categoriesList = [];
 let categoriesById = new Map();
 let appsList = [];
+let detailsCacheById = new Map();
 let activeCategoryId = 'all';
 let isLoading = true;
 let loadError = '';
+let activeModalAppId = '';
+let inFlightCatalogPromise = null;
+const inFlightDetailsMap = new Map();
 
 const searchInput = document.getElementById('search');
 const headerSearchInput = document.getElementById('headerSearch');
 const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+const refreshCatalogBtn = document.getElementById('refreshCatalogBtn');
+const cacheStatusNote = document.getElementById('cacheStatusNote');
+const catalogNotice = document.getElementById('catalogNotice');
+const catalogNoticeText = document.getElementById('catalogNoticeText');
 const detailsDialog = document.getElementById('details');
 
 function escapeHTML(value) {
@@ -1244,7 +1306,211 @@ function parseScreenshots(raw) {
   return list.map(safeURL).filter(Boolean);
 }
 
-function renderAppIcon(app, category) {
+function sanitizePublishedCategory(c) {
+  if (!c || !c.id || !c.name) return null;
+  return {
+    id: String(c.id),
+    name: String(c.name),
+    name_en: c.name_en ? String(c.name_en) : '',
+    slug: c.slug ? String(c.slug) : '',
+    icon: c.icon ? String(c.icon) : '',
+    sort_order: Number(c.sort_order) || 0
+  };
+}
+
+function sanitizePublishedVersion(v) {
+  if (!v || !v.id || v.is_published !== true) return null;
+  return {
+    id: String(v.id),
+    app_id: v.app_id ? String(v.app_id) : '',
+    version: v.version ? String(v.version) : '',
+    build_number: v.build_number ?? null,
+    release_notes: v.release_notes ? String(v.release_notes) : '',
+    download_url: safeURL(v.download_url),
+    file_size_bytes: v.file_size_bytes ?? null,
+    min_android_version: v.min_android_version ? String(v.min_android_version) : '',
+    is_latest: Boolean(v.is_latest),
+    is_published: true,
+    published_at: v.published_at || null,
+    created_at: v.created_at || null
+  };
+}
+
+function sanitizePublishedApp(a, existingApp = null, cachedDetail = null) {
+  if (!a || !a.id || a.status !== 'published') return null;
+  const embeddedVersions = Array.isArray(a.app_versions)
+    ? a.app_versions.map(sanitizePublishedVersion).filter(Boolean)
+    : [];
+  const latestVersion =
+    embeddedVersions.find((v) => v.is_latest === true) ||
+    embeddedVersions[0] ||
+    (a.latestVersion ? sanitizePublishedVersion(a.latestVersion) : null);
+
+  const mergedDetail = cachedDetail || (existingApp && existingApp.detailsLoaded ? {
+    description: existingApp.description,
+    screenshots: existingApp.screenshots,
+    publishedVersions: existingApp.publishedVersions,
+    detailsLoaded: true
+  } : null);
+
+  const detailsStillCurrent = Boolean(
+    mergedDetail &&
+    mergedDetail.detailsLoaded &&
+    (!latestVersion ||
+      (Array.isArray(mergedDetail.publishedVersions) &&
+        mergedDetail.publishedVersions.some((v) => v.id === latestVersion.id)))
+  );
+
+  return {
+    id: String(a.id),
+    category_id: a.category_id ? String(a.category_id) : '',
+    name: String(a.name || ''),
+    name_en: a.name_en ? String(a.name_en) : '',
+    slug: a.slug ? String(a.slug) : '',
+    short_description: a.short_description ? String(a.short_description) : '',
+    icon_url: safeURL(a.icon_url),
+    platform: a.platform ? String(a.platform) : 'android',
+    status: 'published',
+    featured: Boolean(a.featured),
+    sort_order: Number(a.sort_order) || 0,
+    latestVersion,
+    description: mergedDetail ? (mergedDetail.description || '') : (a.description ? String(a.description) : ''),
+    screenshots: mergedDetail ? (mergedDetail.screenshots || []) : (a.screenshots || null),
+    publishedVersions: detailsStillCurrent && Array.isArray(mergedDetail.publishedVersions)
+      ? mergedDetail.publishedVersions
+      : (latestVersion ? [latestVersion] : []),
+    detailsLoaded: detailsStillCurrent,
+    detailsError: ''
+  };
+}
+
+function readPublicCache() {
+  try {
+    const raw = localStorage.getItem(PUBLIC_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== 1 || !Number.isFinite(parsed.updatedAt)) {
+      return null;
+    }
+    const ageMs = Date.now() - parsed.updatedAt;
+    if (ageMs < 0 || ageMs > CACHE_MAX_AGE_MS) {
+      return null;
+    }
+    const cats = Array.isArray(parsed.categories)
+      ? parsed.categories.map(sanitizePublishedCategory).filter(Boolean)
+      : [];
+    const detailsObj = parsed.detailsByAppId && typeof parsed.detailsByAppId === 'object'
+      ? parsed.detailsByAppId
+      : {};
+    const detailMap = new Map();
+    for (const [k, val] of Object.entries(detailsObj)) {
+      if (val && typeof val === 'object') {
+        detailMap.set(String(k), {
+          description: val.description ? String(val.description) : '',
+          screenshots: Array.isArray(val.screenshots) ? val.screenshots.map(safeURL).filter(Boolean) : [],
+          publishedVersions: Array.isArray(val.publishedVersions)
+            ? val.publishedVersions.map(sanitizePublishedVersion).filter(Boolean)
+            : [],
+          detailsLoaded: Boolean(val.detailsLoaded)
+        });
+      }
+    }
+    const apps = Array.isArray(parsed.apps)
+      ? parsed.apps
+        .map((a) => sanitizePublishedApp(a, null, detailMap.get(String(a && a.id)) || null))
+        .filter(Boolean)
+      : [];
+    return {
+      updatedAt: parsed.updatedAt,
+      ageMs,
+      categories: cats,
+      apps,
+      detailMap
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePublicCache(updatedAt = Date.now()) {
+  try {
+    const detailsByAppId = {};
+    for (const app of appsList) {
+      if (app.status === 'published' && app.detailsLoaded) {
+        detailsByAppId[app.id] = {
+          description: app.description || '',
+          screenshots: parseScreenshots(app.screenshots),
+          publishedVersions: (app.publishedVersions || []).filter((v) => v.is_published === true),
+          detailsLoaded: true
+        };
+      }
+    }
+    for (const [id, det] of detailsCacheById.entries()) {
+      if (!detailsByAppId[id] && det && det.detailsLoaded) {
+        detailsByAppId[id] = det;
+      }
+    }
+
+    const payload = {
+      version: 1,
+      updatedAt,
+      categories: categoriesList.map(sanitizePublishedCategory).filter(Boolean),
+      apps: appsList
+        .filter((a) => a.status === 'published')
+        .map((a) => ({
+          id: a.id,
+          category_id: a.category_id,
+          name: a.name,
+          name_en: a.name_en,
+          slug: a.slug,
+          short_description: a.short_description,
+          icon_url: a.icon_url,
+          platform: a.platform,
+          status: 'published',
+          featured: a.featured,
+          sort_order: a.sort_order,
+          latestVersion: a.latestVersion && a.latestVersion.is_published === true ? a.latestVersion : null
+        })),
+      detailsByAppId
+    };
+
+    localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private-mode restriction
+  }
+}
+
+function formatNetworkErrorMessage(err) {
+  if (err && err.kind === 'offline') {
+    return 'لا يوجد اتصال بالإنترنت حالياً. تحقق من الشبكة ثم اضغط إعادة المحاولة.';
+  }
+  if (err && err.kind === 'timeout') {
+    return 'استغرق الاتصال بخادم التطبيقات وقتاً أطول من المعتاد (انتهت المهلة). قد يكون الاتصال بطيئاً — اضغط إعادة المحاولة.';
+  }
+  return 'تعذر تحميل التطبيقات من الخادم حالياً. تحقق من اتصالك ثم اضغط إعادة المحاولة.';
+}
+
+function updateCacheStatusUI(text = '') {
+  if (!text) {
+    cacheStatusNote.textContent = '';
+    cacheStatusNote.classList.add('hidden');
+    return;
+  }
+  cacheStatusNote.textContent = text;
+  cacheStatusNote.classList.remove('hidden');
+}
+
+function setCatalogNotice(message = '') {
+  if (!message) {
+    catalogNoticeText.textContent = '';
+    catalogNotice.classList.add('hidden');
+    return;
+  }
+  catalogNoticeText.textContent = message;
+  catalogNotice.classList.remove('hidden');
+}
+
+function renderAppIcon(app, category, { lazy = true } = {}) {
   const iconHref = safeURL(app.icon_url);
   const fallbackSymbol = escapeHTML((category && category.icon) || '📱');
   if (iconHref) {
@@ -1252,6 +1518,10 @@ function renderAppIcon(app, category) {
       <img
         src="${escapeHTML(iconHref)}"
         alt="${escapeHTML(app.name)}"
+        loading="${lazy ? 'lazy' : 'eager'}"
+        decoding="async"
+        width="72"
+        height="72"
         referrerpolicy="no-referrer"
         onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
       >
@@ -1276,7 +1546,7 @@ function buildAppCardHTML(app, isFeaturedStyle = false) {
     <article class="app-card ${isFeaturedStyle ? 'featured-card' : ''}">
       <div>
         <div class="app-card-head">
-          <div class="app-icon-box">${renderAppIcon(app, cat)}</div>
+          <div class="app-icon-box">${renderAppIcon(app, cat, { lazy: true })}</div>
           <div class="app-title-wrap">
             <div class="app-title-row">
               <h3 class="app-title">${escapeHTML(app.name)}</h3>
@@ -1309,7 +1579,7 @@ function buildAppCardHTML(app, isFeaturedStyle = false) {
 
 function renderCategories() {
   const el = document.getElementById('categories');
-  if (isLoading) {
+  if (isLoading && !categoriesList.length) {
     el.innerHTML = Array.from({ length: 4 })
       .map(() => '<div class="skel" style="width:96px;height:38px;border-radius:10px"></div>')
       .join('');
@@ -1347,7 +1617,7 @@ function renderFeaturedApps() {
   const section = document.getElementById('featuredSection');
   const grid = document.getElementById('featuredGrid');
 
-  if (isLoading || loadError) {
+  if ((isLoading && !appsList.length) || loadError) {
     section.classList.add('hidden');
     grid.innerHTML = '';
     return;
@@ -1373,10 +1643,10 @@ function setCategory(categoryId) {
 }
 
 function renderSkeletonGrid() {
-  return Array.from({ length: 6 }).map(() => `
+  return Array.from({ length: 4 }).map(() => `
     <div class="skeleton-card" aria-hidden="true">
       <div style="display:flex;gap:14px;align-items:center">
-        <div class="skel" style="width:60px;height:60px;border-radius:15px;flex-shrink:0"></div>
+        <div class="skel" style="width:68px;height:68px;border-radius:16px;flex-shrink:0"></div>
         <div style="flex:1">
           <div class="skel" style="height:16px;width:62%;margin-bottom:8px"></div>
           <div class="skel" style="height:12px;width:44%"></div>
@@ -1385,8 +1655,8 @@ function renderSkeletonGrid() {
       <div class="skel" style="height:13px;width:92%;margin-top:18px"></div>
       <div class="skel" style="height:13px;width:74%;margin-top:8px"></div>
       <div style="display:flex;gap:10px;margin-top:20px">
-        <div class="skel" style="height:38px;flex:1;border-radius:10px"></div>
-        <div class="skel" style="height:38px;flex:1;border-radius:10px"></div>
+        <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
+        <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
       </div>
     </div>
   `).join('');
@@ -1399,8 +1669,8 @@ function renderApps() {
   const categoryCountEl = document.getElementById('categoryCount');
   const featuredCountEl = document.getElementById('featuredCount');
 
-  if (isLoading) {
-    resultCountEl.textContent = 'جاري تحميل الكتالوج...';
+  if (isLoading && !appsList.length) {
+    resultCountEl.textContent = 'جاري تحميل التطبيقات...';
     appCountEl.textContent = '...';
     categoryCountEl.textContent = '...';
     featuredCountEl.textContent = '...';
@@ -1409,7 +1679,7 @@ function renderApps() {
     return;
   }
 
-  if (loadError) {
+  if (loadError && !appsList.length) {
     resultCountEl.textContent = 'تعذر التحميل';
     appCountEl.textContent = '0';
     categoryCountEl.textContent = '0';
@@ -1475,10 +1745,7 @@ function renderApps() {
   grid.innerHTML = filtered.map((a) => buildAppCardHTML(a, false)).join('');
 }
 
-function showDetails(id) {
-  const a = appsList.find((x) => String(x.id) === String(id));
-  if (!a) return;
-
+function renderModalContent(a, { loadingDetails = false } = {}) {
   const cat = categoriesById.get(String(a.category_id));
   const catName = cat ? cat.name : '';
   const subtitle = [a.name_en, catName].filter(Boolean).join(' · ');
@@ -1490,6 +1757,15 @@ function showDetails(id) {
   const platformLabel = formatPlatform(a.platform);
   const publishedVersions = Array.isArray(a.publishedVersions) ? a.publishedVersions : [];
 
+  const detailsStatusHtml = loadingDetails
+    ? `<div class="modal-inline-status" style="margin-top:16px"><span>جاري تحميل الوصف الكامل وسجل الإصدارات...</span></div>`
+    : (a.detailsError
+      ? `<div class="modal-inline-status is-error" style="margin-top:16px">
+          <span>${escapeHTML(a.detailsError)}</span>
+          <button type="button" class="clear-filter-btn" data-retry-details="${escapeHTML(a.id)}">إعادة تحميل التفاصيل</button>
+        </div>`
+      : '');
+
   const screenshotsHtml = screenshots.length
     ? `
       <div class="modal-section">
@@ -1500,6 +1776,8 @@ function showDetails(id) {
               <img
                 src="${escapeHTML(src)}"
                 alt="${escapeHTML(a.name)} - صورة ${idx + 1}"
+                loading="lazy"
+                decoding="async"
                 referrerpolicy="no-referrer"
                 onerror="this.closest('a').classList.add('hidden')"
               >
@@ -1552,7 +1830,7 @@ function showDetails(id) {
   document.getElementById('modalContent').innerHTML = `
     <div class="modal-hero">
       <div class="modal-app-id">
-        <div class="app-icon-box modal-icon">${renderAppIcon(a, cat)}</div>
+        <div class="app-icon-box modal-icon">${renderAppIcon(a, cat, { lazy: false })}</div>
         <div>
           <h2 id="modalAppTitle">${escapeHTML(a.name)}</h2>
           ${subtitle ? `<div class="modal-app-sub">${escapeHTML(subtitle)}</div>` : ''}
@@ -1568,9 +1846,11 @@ function showDetails(id) {
       </div>
     </div>
 
+    ${detailsStatusHtml}
+
     <div class="modal-section">
       <h4 class="modal-section-title">نبذة عن التطبيق</h4>
-      <p class="modal-description">${escapeHTML(a.description || a.short_description || 'لا يوجد وصف مفصل مضاف لهذا التطبيق حالياً.')}</p>
+      <p class="modal-description">${escapeHTML(a.description || a.short_description || (loadingDetails ? 'جاري تحميل الوصف...' : 'لا يوجد وصف مفصل مضاف لهذا التطبيق حالياً.'))}</p>
     </div>
 
     <div class="modal-section">
@@ -1613,85 +1893,201 @@ function showDetails(id) {
     ${screenshotsHtml}
     ${versionsHistoryHtml}
   `;
-
-  detailsDialog.showModal();
 }
 
-async function loadStoreData() {
-  isLoading = true;
-  loadError = '';
-  renderCategories();
-  renderFeaturedApps();
-  renderApps();
+async function fetchAppDetails(id, { force = false } = {}) {
+  const key = String(id);
+  const app = appsList.find((x) => String(x.id) === key);
+  if (!app) return null;
 
-  try {
-    const [categoriesRes, appsRes, versionsRes] = await Promise.all([
-      supabase
-        .from('categories')
-        .select('id, name, name_en, slug, description, icon, sort_order, created_at')
-        .order('sort_order', { ascending: true })
-        .order('name', { ascending: true }),
-      supabase
-        .from('apps')
-        .select('id, category_id, name, name_en, slug, short_description, description, icon_url, screenshots, platform, status, featured, sort_order, created_at, updated_at')
-        .eq('status', 'published')
-        .order('featured', { ascending: false })
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('app_versions')
-        .select('id, app_id, version, build_number, release_notes, download_url, file_size_bytes, min_android_version, is_latest, is_published, published_at, created_at')
-        .eq('is_published', true)
-        .order('is_latest', { ascending: false })
-        .order('published_at', { ascending: false })
-        .order('created_at', { ascending: false })
-    ]);
-
-    if (categoriesRes.error) throw categoriesRes.error;
-    if (appsRes.error) throw appsRes.error;
-    if (versionsRes.error) throw versionsRes.error;
-
-    categoriesList = categoriesRes.data ?? [];
-    categoriesById = new Map(categoriesList.map((c) => [String(c.id), c]));
-
-    const latestVersionByAppId = new Map();
-    const publishedVersionsByAppId = new Map();
-
-    for (const v of (versionsRes.data ?? [])) {
-      if (v.is_published !== true) continue;
-      const key = String(v.app_id);
-      if (!publishedVersionsByAppId.has(key)) {
-        publishedVersionsByAppId.set(key, []);
-      }
-      publishedVersionsByAppId.get(key).push(v);
-
-      if (v.is_latest === true && !latestVersionByAppId.has(key)) {
-        latestVersionByAppId.set(key, v);
-      }
-    }
-
-    appsList = (appsRes.data ?? [])
-      .filter((a) => a.status === 'published')
-      .map((a) => ({
-        ...a,
-        latestVersion: latestVersionByAppId.get(String(a.id)) || null,
-        publishedVersions: publishedVersionsByAppId.get(String(a.id)) || []
-      }));
-
-    if (activeCategoryId !== 'all' && !categoriesById.has(String(activeCategoryId))) {
-      activeCategoryId = 'all';
-    }
-
-    isLoading = false;
-  } catch (err) {
-    console.error('Failed to load store data:', err);
-    isLoading = false;
-    loadError = 'تعذر الاتصال بقاعدة البيانات حالياً. يرجى المحاولة لاحقاً أو إعادة المحاولة.';
+  if (app.detailsLoaded && !force) {
+    return app;
   }
 
-  renderCategories();
-  renderFeaturedApps();
-  renderApps();
+  if (inFlightDetailsMap.has(key)) {
+    return inFlightDetailsMap.get(key);
+  }
+
+  const job = (async () => {
+    try {
+      app.detailsError = '';
+      const encodedId = encodeURIComponent(key);
+      const [appDetailRows, versionsRows] = await Promise.all([
+        fetchPublicRest(
+          `apps?select=id,description,screenshots&id=eq.${encodedId}&status=eq.published&limit=1`,
+          { timeoutMs: DETAILS_TIMEOUT_MS }
+        ),
+        fetchPublicRest(
+          `app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&app_id=eq.${encodedId}&is_published=eq.true&order=is_latest.desc,published_at.desc,created_at.desc`,
+          { timeoutMs: DETAILS_TIMEOUT_MS }
+        )
+      ]);
+
+      const detailRow = Array.isArray(appDetailRows) ? appDetailRows[0] : null;
+      const publishedVersions = Array.isArray(versionsRows)
+        ? versionsRows.map(sanitizePublishedVersion).filter(Boolean)
+        : [];
+      const latestVersion =
+        publishedVersions.find((v) => v.is_latest === true) ||
+        publishedVersions[0] ||
+        app.latestVersion;
+
+      if (detailRow) {
+        app.description = detailRow.description ? String(detailRow.description) : app.description;
+        app.screenshots = detailRow.screenshots || null;
+      }
+      if (publishedVersions.length) {
+        app.publishedVersions = publishedVersions;
+        app.latestVersion = latestVersion;
+      }
+      app.detailsLoaded = true;
+      app.detailsError = '';
+
+      detailsCacheById.set(key, {
+        description: app.description || '',
+        screenshots: parseScreenshots(app.screenshots),
+        publishedVersions: app.publishedVersions,
+        detailsLoaded: true
+      });
+      writePublicCache();
+    } catch (err) {
+      console.warn('App details load skipped or timed out:', err?.message || err);
+      app.detailsError = formatNetworkErrorMessage(err);
+    } finally {
+      inFlightDetailsMap.delete(key);
+    }
+
+    if (detailsDialog.open && activeModalAppId === key) {
+      renderModalContent(app, { loadingDetails: false });
+    }
+    return app;
+  })();
+
+  inFlightDetailsMap.set(key, job);
+  return job;
+}
+
+function showDetails(id) {
+  const a = appsList.find((x) => String(x.id) === String(id));
+  if (!a) return;
+
+  activeModalAppId = String(a.id);
+  const needsFetch = !a.detailsLoaded;
+  renderModalContent(a, { loadingDetails: needsFetch });
+  detailsDialog.showModal();
+
+  if (needsFetch) {
+    fetchAppDetails(a.id);
+  }
+}
+
+async function loadStoreData({ force = false, background = false } = {}) {
+  if (inFlightCatalogPromise) {
+    return inFlightCatalogPromise;
+  }
+
+  const hasVisibleApps = appsList.length > 0;
+  if (!background && !hasVisibleApps) {
+    isLoading = true;
+    loadError = '';
+    setCatalogNotice('');
+    renderCategories();
+    renderFeaturedApps();
+    renderApps();
+  } else if (background) {
+    updateCacheStatusUI('جاري التحديث...');
+  }
+
+  refreshCatalogBtn.disabled = true;
+  refreshCatalogBtn.textContent = 'جاري التحديث...';
+
+  inFlightCatalogPromise = (async () => {
+    try {
+      const [categoriesRows, appsRows] = await Promise.all([
+        fetchPublicRest(
+          'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
+          { timeoutMs: CATALOG_TIMEOUT_MS }
+        ),
+        fetchPublicRest(
+          'apps?select=id,category_id,name,name_en,slug,short_description,icon_url,platform,status,featured,sort_order,app_versions(id,version,download_url,file_size_bytes,is_latest,is_published)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
+          { timeoutMs: CATALOG_TIMEOUT_MS }
+        )
+      ]);
+
+      const previousAppsById = new Map(appsList.map((a) => [String(a.id), a]));
+
+      categoriesList = (Array.isArray(categoriesRows) ? categoriesRows : [])
+        .map(sanitizePublishedCategory)
+        .filter(Boolean);
+      categoriesById = new Map(categoriesList.map((c) => [c.id, c]));
+
+      appsList = (Array.isArray(appsRows) ? appsRows : [])
+        .map((row) => {
+          const prev = previousAppsById.get(String(row && row.id)) || null;
+          const cachedDet = detailsCacheById.get(String(row && row.id)) || null;
+          return sanitizePublishedApp(row, prev, cachedDet);
+        })
+        .filter(Boolean);
+
+      if (activeCategoryId !== 'all' && !categoriesById.has(String(activeCategoryId))) {
+        activeCategoryId = 'all';
+      }
+
+      isLoading = false;
+      loadError = '';
+      setCatalogNotice('');
+      writePublicCache(Date.now());
+      updateCacheStatusUI('محدّث الآن');
+    } catch (err) {
+      console.warn('Store catalog load skipped or timed out:', err?.message || err);
+      const errMsg = formatNetworkErrorMessage(err);
+      isLoading = false;
+
+      if (appsList.length > 0) {
+        loadError = '';
+        setCatalogNotice(`تعذر التحديث من الخادم — تُعرض النسخة المحفوظة مؤقتاً. (${errMsg})`);
+        updateCacheStatusUI('وضع الذاكرة المؤقتة');
+      } else {
+        loadError = errMsg;
+        updateCacheStatusUI('');
+      }
+    } finally {
+      inFlightCatalogPromise = null;
+      refreshCatalogBtn.disabled = false;
+      refreshCatalogBtn.textContent = 'تحديث';
+      renderCategories();
+      renderFeaturedApps();
+      renderApps();
+    }
+  })();
+
+  return inFlightCatalogPromise;
+}
+
+function bootStorefront() {
+  const cached = readPublicCache();
+  if (cached && (cached.apps.length > 0 || cached.categories.length > 0)) {
+    categoriesList = cached.categories;
+    categoriesById = new Map(categoriesList.map((c) => [c.id, c]));
+    detailsCacheById = cached.detailMap;
+    appsList = cached.apps;
+    isLoading = false;
+    loadError = '';
+
+    renderCategories();
+    renderFeaturedApps();
+    renderApps();
+
+    if (cached.ageMs < CACHE_FRESH_MS) {
+      updateCacheStatusUI('محدّث مؤخراً');
+      return;
+    }
+
+    updateCacheStatusUI('من الذاكرة المؤقتة');
+    return loadStoreData({ background: true });
+  }
+
+  return loadStoreData({ force: true });
 }
 
 function resetFilters() {
@@ -1711,7 +2107,7 @@ document.getElementById('categories').addEventListener('click', (e) => {
 function handleCardGridClick(e) {
   const retryBtn = e.target.closest('[data-retry]');
   if (retryBtn) {
-    loadStoreData();
+    loadStoreData({ force: true });
     return;
   }
   const clearBtn = e.target.closest('[data-clear-filters]');
@@ -1727,7 +2123,19 @@ function handleCardGridClick(e) {
 
 document.getElementById('appGrid').addEventListener('click', handleCardGridClick);
 document.getElementById('featuredGrid').addEventListener('click', handleCardGridClick);
+catalogNotice.addEventListener('click', handleCardGridClick);
 clearFiltersBtn.addEventListener('click', resetFilters);
+refreshCatalogBtn.addEventListener('click', () => loadStoreData({ force: true }));
+
+document.getElementById('modalContent').addEventListener('click', (e) => {
+  const retryDetBtn = e.target.closest('[data-retry-details]');
+  if (!retryDetBtn) return;
+  const appId = retryDetBtn.getAttribute('data-retry-details');
+  const app = appsList.find((x) => String(x.id) === String(appId));
+  if (!app) return;
+  renderModalContent(app, { loadingDetails: true });
+  fetchAppDetails(app.id, { force: true });
+});
 
 searchInput.addEventListener('input', () => {
   headerSearchInput.value = searchInput.value;
@@ -1753,12 +2161,20 @@ document.getElementById('heroSearchForm').addEventListener('submit', (e) => {
 });
 
 document.getElementById('modalCloseBtn').addEventListener('click', () => {
+  activeModalAppId = '';
   detailsDialog.close();
 });
 
 detailsDialog.addEventListener('click', (e) => {
   if (e.target === detailsDialog) {
+    activeModalAppId = '';
     detailsDialog.close();
+  }
+});
+
+window.addEventListener('online', () => {
+  if (loadError || !appsList.length) {
+    loadStoreData({ force: true });
   }
 });
 
@@ -1766,8 +2182,26 @@ document.getElementById('year').textContent = new Date().getFullYear();
 
 window.renderApps = renderApps;
 window.showDetails = showDetails;
+window.loadStoreData = loadStoreData;
 
-loadStoreData();
+bootStorefront();
+</script>
+<script>
+setTimeout(function () {
+  if (window.__nasserStoreBooted) return;
+  var rc = document.getElementById('resultCount');
+  var grid = document.getElementById('appGrid');
+  if (rc) rc.textContent = 'تعذر التحميل';
+  if (grid) {
+    grid.innerHTML =
+      '<div class="state-panel error-panel">' +
+      '<div class="state-icon" aria-hidden="true">!</div>' +
+      '<h3>تعذر بدء تحميل التطبيقات</h3>' +
+      '<p>استغرق تحميل وحدة الاتصال وقتاً طويلاً أو انقطع الاتصال بالشبكة.</p>' +
+      '<button type="button" class="btn btn-primary" onclick="window.location.reload()">إعادة المحاولة</button>' +
+      '</div>';
+  }
+}, 10000);
 </script>
 </body>
 </html>
