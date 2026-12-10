@@ -211,140 +211,327 @@ dialog::backdrop{background:#101b3588}
   <div id="modalContent"></div>
 </dialog>
 
-<script>
-// أضف تطبيقاتك الجديدة داخل هذه القائمة.
-// ضع رابط APK الحقيقي في download، ورابط الموقع في website.
-const apps = [
-  {
-    id:"adhan",
-    name:"أذان عدن",
-    english:"Adhan Aden",
-    category:"إسلامي",
-    icon:"🕌",
-    description:"تطبيق لمواقيت الصلاة والأذان، مع خيارات أصوات الأذان وتحديد الموقع.",
-    version:"قريباً",
-    platform:"Android",
-    download:"",
-    website:""
-  },
-  {
-    id:"baraem",
-    name:"براعم",
-    english:"BARAEM",
-    category:"تعليمي",
-    icon:"🌱",
-    description:"تطبيق تعليمي للأطفال لتعلّم الإسلام من خلال الدروس والألعاب والأنشطة التفاعلية.",
-    version:"قريباً",
-    platform:"Android",
-    download:"",
-    website:""
-  },
-  {
-    id:"daleel",
-    name:"دليل",
-    english:"DALEEL",
-    category:"أعمال",
-    icon:"📘",
-    description:"منصة دليل للإعلانات والخدمات، تساعد المستخدمين على اكتشاف العروض والخدمات.",
-    version:"قريباً",
-    platform:"Web",
-    download:"",
-    website:""
-  }
-];
+<script type="module">
+import { supabase } from './supabase-client.js';
 
-const categories = ["الكل", ...new Set(apps.map(a=>a.category))];
-let activeCategory = "الكل";
-
-function renderCategories(){
-  const el=document.getElementById("categories");
-  el.innerHTML=categories.map(c=>`
-    <button class="category ${c===activeCategory?'active':''}"
-      onclick="setCategory('${c}')">${c}</button>
-  `).join("");
-}
-
-function setCategory(category){
-  activeCategory=category;
-  renderCategories();
-  renderApps();
-}
-
-function renderApps(){
-  const query=document.getElementById("search").value.trim().toLowerCase();
-  const filtered=apps.filter(a=>{
-    const matchesCategory=activeCategory==="الكل" || a.category===activeCategory;
-    const text=(a.name+" "+a.english+" "+a.category+" "+a.description).toLowerCase();
-    return matchesCategory && text.includes(query);
-  });
-
-  document.getElementById("resultCount").textContent=`${filtered.length} تطبيق`;
-  document.getElementById("appCount").textContent=apps.length;
-
-  const grid=document.getElementById("appGrid");
-  if(!filtered.length){
-    grid.innerHTML='<div class="empty">لا توجد تطبيقات مطابقة لبحثك.</div>';
-    return;
-  }
-
-  grid.innerHTML=filtered.map(a=>`
-    <article class="card">
-      <div class="app-top">
-        <div class="app-icon">${a.icon}</div>
-        <div>
-          <div class="app-name">${escapeHTML(a.name)}</div>
-          <div class="app-category">${escapeHTML(a.english)} · ${escapeHTML(a.category)}</div>
-        </div>
-      </div>
-      <p class="description">${escapeHTML(a.description)}</p>
-      <div class="meta">
-        <span>${escapeHTML(a.platform)}</span>
-        <span>الإصدار: ${escapeHTML(a.version)}</span>
-      </div>
-      <div class="actions">
-        <button class="btn btn-secondary" onclick="showDetails('${a.id}')">التفاصيل</button>
-        ${a.download
-          ? `<a class="btn btn-primary" href="${safeURL(a.download)}" target="_blank" rel="noopener">تحميل</a>`
-          : a.website
-          ? `<a class="btn btn-primary" href="${safeURL(a.website)}" target="_blank" rel="noopener">زيارة الموقع</a>`
-          : `<button class="btn btn-disabled" disabled>قريباً</button>`
-        }
-      </div>
-    </article>
-  `).join("");
-}
-
-function showDetails(id){
-  const a=apps.find(x=>x.id===id);
-  if(!a)return;
-  document.getElementById("modalContent").innerHTML=`
-    <div style="font-size:42px;margin-top:25px">${a.icon}</div>
-    <h2>${escapeHTML(a.name)}</h2>
-    <p style="color:#718096">${escapeHTML(a.english)} · ${escapeHTML(a.category)}</p>
-    <p>${escapeHTML(a.description)}</p>
-    <p>المنصة: ${escapeHTML(a.platform)}</p>
-    <p>الإصدار: ${escapeHTML(a.version)}</p>
-  `;
-  document.getElementById("details").showModal();
-}
+let categoriesList = [];
+let categoriesById = new Map();
+let appsList = [];
+let activeCategoryId = "all";
+let isLoading = true;
+let loadError = "";
 
 function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,c=>({
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[c]);
 }
 
 function safeURL(value){
+  if(!value || typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if(!trimmed) return "";
   try{
-    const url=new URL(value,location.href);
-    return ["https:","http:"].includes(url.protocol)?url.href:"#";
-  }catch{return "#";}
+    const url = new URL(trimmed);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  }catch{
+    return "";
+  }
 }
 
-document.getElementById("search").addEventListener("input",renderApps);
-document.getElementById("year").textContent=new Date().getFullYear();
-renderCategories();
-renderApps();
+function formatFileSize(bytes){
+  const num = Number(bytes);
+  if(!Number.isFinite(num) || num <= 0) return "";
+  if(num < 1024) return `${num} B`;
+  if(num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  if(num < 1024 * 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(num / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function parseScreenshots(raw){
+  if(!raw) return [];
+  let list = [];
+  if(Array.isArray(raw)){
+    list = raw;
+  }else if(typeof raw === "string"){
+    const trimmed = raw.trim();
+    if(trimmed.startsWith("[")){
+      try{
+        const parsed = JSON.parse(trimmed);
+        if(Array.isArray(parsed)) list = parsed;
+      }catch{
+        list = [];
+      }
+    }else if(trimmed){
+      list = trimmed.split(",").map(s=>s.trim());
+    }
+  }
+  return list.map(safeURL).filter(Boolean);
+}
+
+function renderAppIcon(app, category){
+  const iconHref = safeURL(app.icon_url);
+  if(iconHref){
+    return `<img src="${escapeHTML(iconHref)}" alt="${escapeHTML(app.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:17px;display:block">`;
+  }
+  return escapeHTML((category && category.icon) || "📱");
+}
+
+function renderCategories(){
+  const el = document.getElementById("categories");
+  const buttons = [
+    `<button type="button" class="category ${activeCategoryId === 'all' ? 'active' : ''}" data-category-id="all">الكل</button>`,
+    ...categoriesList.map(c=>`
+      <button type="button" class="category ${String(c.id) === String(activeCategoryId) ? 'active' : ''}" data-category-id="${escapeHTML(c.id)}">${escapeHTML(c.name)}</button>
+    `)
+  ];
+  el.innerHTML = buttons.join("");
+}
+
+function setCategory(categoryId){
+  activeCategoryId = categoryId;
+  renderCategories();
+  renderApps();
+}
+
+function renderApps(){
+  const grid = document.getElementById("appGrid");
+  const resultCountEl = document.getElementById("resultCount");
+  const appCountEl = document.getElementById("appCount");
+
+  if(isLoading){
+    resultCountEl.textContent = "جاري التحميل...";
+    appCountEl.textContent = "...";
+    grid.innerHTML = '<div class="empty">جاري تحميل التطبيقات...</div>';
+    return;
+  }
+
+  if(loadError){
+    resultCountEl.textContent = "تعذر التحميل";
+    appCountEl.textContent = "0";
+    grid.innerHTML = `
+      <div class="empty">
+        <p style="margin:0 0 14px">${escapeHTML(loadError)}</p>
+        <button type="button" class="btn btn-secondary" data-retry="true" style="max-width:170px">إعادة المحاولة</button>
+      </div>
+    `;
+    return;
+  }
+
+  const query = document.getElementById("search").value.trim().toLowerCase();
+  const filtered = appsList.filter(a=>{
+    const matchesCategory = activeCategoryId === "all" || String(a.category_id) === String(activeCategoryId);
+    const cat = categoriesById.get(String(a.category_id));
+    const text = [
+      a.name,
+      a.name_en,
+      a.short_description,
+      a.description,
+      a.platform,
+      cat ? cat.name : "",
+      cat ? cat.name_en : ""
+    ].filter(Boolean).join(" ").toLowerCase();
+    return matchesCategory && text.includes(query);
+  });
+
+  resultCountEl.textContent = `${filtered.length} تطبيق`;
+  appCountEl.textContent = String(appsList.length);
+
+  if(!appsList.length){
+    grid.innerHTML = '<div class="empty">لا توجد تطبيقات منشورة حالياً.</div>';
+    return;
+  }
+
+  if(!filtered.length){
+    grid.innerHTML = '<div class="empty">لا توجد تطبيقات مطابقة لبحثك.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(a=>{
+    const cat = categoriesById.get(String(a.category_id));
+    const catName = cat ? cat.name : "";
+    const subtitle = [a.name_en, catName].filter(Boolean).join(" · ");
+    const cardSummary = a.short_description || a.description || "";
+    const latest = a.latestVersion;
+    const versionText = latest && latest.version ? latest.version : "قريباً";
+    const downloadHref = latest ? safeURL(latest.download_url) : "";
+
+    return `
+      <article class="card">
+        <div class="app-top">
+          <div class="app-icon">${renderAppIcon(a, cat)}</div>
+          <div>
+            <div class="app-name">${escapeHTML(a.name)}</div>
+            <div class="app-category">${escapeHTML(subtitle)}</div>
+          </div>
+        </div>
+        <p class="description">${escapeHTML(cardSummary)}</p>
+        <div class="meta">
+          <span>${escapeHTML(a.platform || "Android")}</span>
+          <span>الإصدار: ${escapeHTML(versionText)}</span>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" data-details-id="${escapeHTML(a.id)}">التفاصيل</button>
+          ${downloadHref
+            ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تحميل</a>`
+            : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
+          }
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function showDetails(id){
+  const a = appsList.find(x=>String(x.id) === String(id));
+  if(!a) return;
+
+  const cat = categoriesById.get(String(a.category_id));
+  const catName = cat ? cat.name : "";
+  const subtitle = [a.name_en, catName].filter(Boolean).join(" · ");
+  const latest = a.latestVersion;
+  const versionText = latest && latest.version ? latest.version : "قريباً";
+  const sizeText = latest ? formatFileSize(latest.file_size_bytes) : "";
+  const downloadHref = latest ? safeURL(latest.download_url) : "";
+  const screenshots = parseScreenshots(a.screenshots);
+  const iconHref = safeURL(a.icon_url);
+
+  const iconHtml = iconHref
+    ? `<div class="app-icon" style="margin-top:25px">${renderAppIcon(a, cat)}</div>`
+    : `<div style="font-size:42px;margin-top:25px">${escapeHTML((cat && cat.icon) || "📱")}</div>`;
+
+  const screenshotsHtml = screenshots.length
+    ? `
+      <div style="margin:14px 0">
+        <p style="margin:0 0 8px;font-weight:bold;font-size:13px">صور التطبيق</p>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
+          ${screenshots.map(src=>`
+            <a href="${escapeHTML(src)}" target="_blank" rel="noopener noreferrer" style="flex-shrink:0">
+              <img src="${escapeHTML(src)}" alt="${escapeHTML(a.name)}" style="height:130px;width:auto;border-radius:10px;border:1px solid var(--border);display:block">
+            </a>
+          `).join("")}
+        </div>
+      </div>
+    `
+    : "";
+
+  const releaseNotesHtml = latest && latest.release_notes
+    ? `<p style="font-size:13px;color:#526078"><strong>ملاحظات الإصدار:</strong> ${escapeHTML(latest.release_notes)}</p>`
+    : "";
+
+  document.getElementById("modalContent").innerHTML = `
+    ${iconHtml}
+    <h2 style="margin-bottom:4px">${escapeHTML(a.name)}</h2>
+    ${subtitle ? `<p style="color:#718096;margin-top:0">${escapeHTML(subtitle)}</p>` : ""}
+    <p>${escapeHTML(a.description || a.short_description || "")}</p>
+    <p>المنصة: ${escapeHTML(a.platform || "Android")}</p>
+    <p>الإصدار: ${escapeHTML(versionText)}</p>
+    ${sizeText ? `<p>حجم الملف: ${escapeHTML(sizeText)}</p>` : ""}
+    ${latest && latest.min_android_version ? `<p>أقل إصدار أندرويد: ${escapeHTML(latest.min_android_version)}</p>` : ""}
+    ${releaseNotesHtml}
+    ${screenshotsHtml}
+    <div class="actions" style="margin-top:16px">
+      ${downloadHref
+        ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تحميل APK</a>`
+        : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
+      }
+    </div>
+  `;
+  document.getElementById("details").showModal();
+}
+
+async function loadStoreData(){
+  isLoading = true;
+  loadError = "";
+  renderCategories();
+  renderApps();
+
+  try{
+    const [categoriesRes, appsRes, versionsRes] = await Promise.all([
+      supabase
+        .from("categories")
+        .select("id, name, name_en, slug, description, icon, sort_order, created_at")
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true }),
+      supabase
+        .from("apps")
+        .select("id, category_id, name, name_en, slug, short_description, description, icon_url, screenshots, platform, status, featured, sort_order, created_at, updated_at")
+        .eq("status", "published")
+        .order("featured", { ascending: false })
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("app_versions")
+        .select("id, app_id, version, build_number, release_notes, download_url, file_size_bytes, min_android_version, is_latest, is_published, published_at, created_at")
+        .eq("is_published", true)
+        .eq("is_latest", true)
+        .order("published_at", { ascending: false })
+        .order("created_at", { ascending: false })
+    ]);
+
+    if(categoriesRes.error) throw categoriesRes.error;
+    if(appsRes.error) throw appsRes.error;
+    if(versionsRes.error) throw versionsRes.error;
+
+    categoriesList = categoriesRes.data ?? [];
+    categoriesById = new Map(categoriesList.map(c=>[String(c.id), c]));
+
+    const latestVersionByAppId = new Map();
+    for(const v of (versionsRes.data ?? [])){
+      if(v.is_published !== true || v.is_latest !== true) continue;
+      const key = String(v.app_id);
+      if(!latestVersionByAppId.has(key)){
+        latestVersionByAppId.set(key, v);
+      }
+    }
+
+    appsList = (appsRes.data ?? [])
+      .filter(a=>a.status === "published")
+      .map(a=>({
+        ...a,
+        latestVersion: latestVersionByAppId.get(String(a.id)) || null
+      }));
+
+    if(activeCategoryId !== "all" && !categoriesById.has(String(activeCategoryId))){
+      activeCategoryId = "all";
+    }
+
+    isLoading = false;
+  }catch(err){
+    console.error("Failed to load store data:", err);
+    isLoading = false;
+    loadError = "تعذر الاتصال بقاعدة البيانات حالياً. يرجى المحاولة مرة أخرى.";
+  }
+
+  renderCategories();
+  renderApps();
+}
+
+document.getElementById("categories").addEventListener("click", (e)=>{
+  const btn = e.target.closest("[data-category-id]");
+  if(!btn) return;
+  setCategory(btn.getAttribute("data-category-id"));
+});
+
+document.getElementById("appGrid").addEventListener("click", (e)=>{
+  const retryBtn = e.target.closest("[data-retry]");
+  if(retryBtn){
+    loadStoreData();
+    return;
+  }
+  const detailsBtn = e.target.closest("[data-details-id]");
+  if(detailsBtn){
+    showDetails(detailsBtn.getAttribute("data-details-id"));
+  }
+});
+
+document.getElementById("search").addEventListener("input", renderApps);
+document.getElementById("year").textContent = new Date().getFullYear();
+
+window.renderApps = renderApps;
+window.showDetails = showDetails;
+
+loadStoreData();
 </script>
 </body>
 </html>

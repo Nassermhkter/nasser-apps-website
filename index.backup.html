@@ -1,0 +1,350 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101b35">
+<meta name="description" content="Nasser Apps - اكتشف وحمّل تطبيقات ناصر مجاناً.">
+<title>Nasser Apps | متجر تطبيقات ناصر</title>
+<style>
+:root {
+  --navy:#101b35;
+  --blue:#2563eb;
+  --gold:#f5ad32;
+  --bg:#f5f7fb;
+  --white:#fff;
+  --text:#172033;
+  --muted:#718096;
+  --border:#e8edf5;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Tahoma,Arial,sans-serif;line-height:1.7;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.container{width:min(1120px,92%);margin:auto}
+header{
+  background:var(--navy);color:white;
+  padding:18px 0;
+}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{
+  width:45px;height:45px;border-radius:13px;
+  display:grid;place-items:center;background:var(--gold);
+  color:var(--navy);font-size:23px;font-weight:bold;
+}
+.brand h1{font-size:20px;margin:0;letter-spacing:.5px}
+.brand small{display:block;color:#b8c5db;font-size:11px}
+.nav a{color:#fff;text-decoration:none;font-size:13px}
+.hero{
+  background:linear-gradient(130deg,#101b35,#1e3a70);
+  color:white;padding:65px 0 75px;
+}
+.hero-content{max-width:700px}
+.tag{
+  display:inline-block;background:#ffffff18;
+  border:1px solid #ffffff30;border-radius:30px;
+  padding:5px 13px;font-size:12px;color:#f7c66b;
+}
+.hero h2{font-size:clamp(30px,5vw,48px);line-height:1.35;margin:18px 0 12px}
+.hero p{color:#cbd5e1;margin:0 0 25px}
+.search{
+  background:white;border-radius:13px;padding:6px;
+  display:flex;align-items:center;gap:8px;
+  max-width:570px;
+}
+.search span{padding:0 10px;color:#7b8799}
+.search input{
+  border:0;outline:0;flex:1;min-width:0;
+  padding:12px 5px;color:var(--text);
+}
+.search button{
+  border:0;background:var(--blue);color:white;
+  padding:11px 19px;border-radius:9px;
+}
+.stats{display:flex;gap:35px;margin-top:28px;flex-wrap:wrap}
+.stats strong{display:block;font-size:22px;color:white}
+.stats span{font-size:12px;color:#bdc9db}
+main{padding:38px 0 65px}
+.section-head{
+  display:flex;justify-content:space-between;
+  align-items:end;gap:12px;margin-bottom:20px;
+}
+.section-head h2{margin:0;font-size:23px}
+.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.categories{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:25px}
+.category{
+  border:1px solid var(--border);background:white;
+  padding:8px 17px;border-radius:30px;color:#526078;
+  font-size:13px;
+}
+.category.active{background:var(--navy);color:white;border-color:var(--navy)}
+.grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:19px;
+}
+.card{
+  background:white;border:1px solid var(--border);
+  border-radius:17px;padding:19px;transition:.2s;
+}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 30px #1720330d}
+.app-top{display:flex;align-items:center;gap:13px}
+.app-icon{
+  width:63px;height:63px;border-radius:17px;
+  display:grid;place-items:center;font-size:27px;
+  background:#eaf0ff;color:#2454ae;flex-shrink:0;
+}
+.app-name{font-size:17px;font-weight:bold}
+.app-category{font-size:12px;color:var(--muted)}
+.description{font-size:13px;color:#657188;min-height:47px;margin:16px 0}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.meta span{
+  background:#f1f4f9;padding:4px 9px;
+  border-radius:20px;font-size:11px;color:#526078;
+}
+.actions{display:flex;gap:9px}
+.btn{
+  flex:1;text-align:center;border:0;border-radius:9px;
+  padding:10px;font-size:13px;text-decoration:none;
+}
+.btn-primary{background:var(--blue);color:white}
+.btn-secondary{background:#eef2f8;color:#34435b}
+.btn-disabled{background:#edf0f5;color:#9aa3b1;cursor:not-allowed}
+.empty{
+  grid-column:1/-1;text-align:center;padding:50px 15px;
+  background:white;border-radius:15px;color:var(--muted);
+}
+.about{
+  background:white;border:1px solid var(--border);
+  border-radius:17px;padding:25px;margin-top:35px;
+}
+.about h3{margin-top:0}
+.about p{color:var(--muted);font-size:14px}
+footer{background:var(--navy);color:white;padding:27px 0}
+.footer-row{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+footer p{margin:0;color:#b8c5db;font-size:12px}
+footer a{color:#f5bd5a;text-decoration:none;font-size:12px}
+dialog{
+  border:0;border-radius:18px;padding:25px;
+  width:min(450px,90%);box-shadow:0 20px 80px #0004;
+}
+dialog::backdrop{background:#101b3588}
+.modal-close{float:left;border:0;background:#eef2f8;padding:7px 12px;border-radius:8px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr}
+  .hero{padding:45px 0 55px}
+  .stats{gap:20px}
+  .section-head{align-items:start;flex-direction:column}
+  .search button{padding:10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1>NASSER APPS</h1>
+        <small>متجر تطبيقات ناصر</small>
+      </div>
+    </div>
+    <a href="#apps">استكشف التطبيقات ↓</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-content">
+    <span class="tag">منصة التطبيقات الرسمية</span>
+    <h2>كل تطبيقاتك<br>في مكان واحد.</h2>
+    <p>اكتشف تطبيقات مفيدة ومميزة، وتعرّف على أحدث إصداراتها.</p>
+    <div class="search">
+      <span>⌕</span>
+      <input id="search" type="search" placeholder="ابحث عن تطبيق..." aria-label="ابحث عن تطبيق">
+      <button onclick="renderApps()">بحث</button>
+    </div>
+    <div class="stats">
+      <div><strong id="appCount">3</strong><span>تطبيقات في الكتالوج</span></div>
+      <div><strong>مجاني</strong><span>التصفح والتحميل</span></div>
+      <div><strong>24/7</strong><span>متاح عبر الإنترنت</span></div>
+    </div>
+  </div>
+</section>
+
+<main class="container" id="apps">
+  <div class="section-head">
+    <div>
+      <h2>استكشف التطبيقات</h2>
+      <p>اختر التطبيق الذي تبحث عنه وتعرّف على تفاصيله.</p>
+    </div>
+    <span id="resultCount" style="font-size:12px;color:#718096"></span>
+  </div>
+
+  <div class="categories" id="categories"></div>
+  <div class="grid" id="appGrid"></div>
+
+  <section class="about">
+    <h3>عن Nasser Apps</h3>
+    <p>
+      منصة تجمع تطبيقات ناصر في مكان واحد، لتسهيل اكتشافها
+      والوصول إلى إصداراتها وروابطها الرسمية.
+      جميع التطبيقات المعروضة تخضع للتحديث عند توفر إصدارات جديدة.
+    </p>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <p>© <span id="year"></span> Nasser Apps. جميع الحقوق محفوظة.</p>
+    <a href="mailto:contact@example.com">تواصل معنا</a>
+  </div>
+</footer>
+
+<dialog id="details">
+  <button class="modal-close" onclick="document.getElementById('details').close()">إغلاق ✕</button>
+  <div id="modalContent"></div>
+</dialog>
+
+<script>
+// أضف تطبيقاتك الجديدة داخل هذه القائمة.
+// ضع رابط APK الحقيقي في download، ورابط الموقع في website.
+const apps = [
+  {
+    id:"adhan",
+    name:"أذان عدن",
+    english:"Adhan Aden",
+    category:"إسلامي",
+    icon:"🕌",
+    description:"تطبيق لمواقيت الصلاة والأذان، مع خيارات أصوات الأذان وتحديد الموقع.",
+    version:"قريباً",
+    platform:"Android",
+    download:"",
+    website:""
+  },
+  {
+    id:"baraem",
+    name:"براعم",
+    english:"BARAEM",
+    category:"تعليمي",
+    icon:"🌱",
+    description:"تطبيق تعليمي للأطفال لتعلّم الإسلام من خلال الدروس والألعاب والأنشطة التفاعلية.",
+    version:"قريباً",
+    platform:"Android",
+    download:"",
+    website:""
+  },
+  {
+    id:"daleel",
+    name:"دليل",
+    english:"DALEEL",
+    category:"أعمال",
+    icon:"📘",
+    description:"منصة دليل للإعلانات والخدمات، تساعد المستخدمين على اكتشاف العروض والخدمات.",
+    version:"قريباً",
+    platform:"Web",
+    download:"",
+    website:""
+  }
+];
+
+const categories = ["الكل", ...new Set(apps.map(a=>a.category))];
+let activeCategory = "الكل";
+
+function renderCategories(){
+  const el=document.getElementById("categories");
+  el.innerHTML=categories.map(c=>`
+    <button class="category ${c===activeCategory?'active':''}"
+      onclick="setCategory('${c}')">${c}</button>
+  `).join("");
+}
+
+function setCategory(category){
+  activeCategory=category;
+  renderCategories();
+  renderApps();
+}
+
+function renderApps(){
+  const query=document.getElementById("search").value.trim().toLowerCase();
+  const filtered=apps.filter(a=>{
+    const matchesCategory=activeCategory==="الكل" || a.category===activeCategory;
+    const text=(a.name+" "+a.english+" "+a.category+" "+a.description).toLowerCase();
+    return matchesCategory && text.includes(query);
+  });
+
+  document.getElementById("resultCount").textContent=`${filtered.length} تطبيق`;
+  document.getElementById("appCount").textContent=apps.length;
+
+  const grid=document.getElementById("appGrid");
+  if(!filtered.length){
+    grid.innerHTML='<div class="empty">لا توجد تطبيقات مطابقة لبحثك.</div>';
+    return;
+  }
+
+  grid.innerHTML=filtered.map(a=>`
+    <article class="card">
+      <div class="app-top">
+        <div class="app-icon">${a.icon}</div>
+        <div>
+          <div class="app-name">${escapeHTML(a.name)}</div>
+          <div class="app-category">${escapeHTML(a.english)} · ${escapeHTML(a.category)}</div>
+        </div>
+      </div>
+      <p class="description">${escapeHTML(a.description)}</p>
+      <div class="meta">
+        <span>${escapeHTML(a.platform)}</span>
+        <span>الإصدار: ${escapeHTML(a.version)}</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="showDetails('${a.id}')">التفاصيل</button>
+        ${a.download
+          ? `<a class="btn btn-primary" href="${safeURL(a.download)}" target="_blank" rel="noopener">تحميل</a>`
+          : a.website
+          ? `<a class="btn btn-primary" href="${safeURL(a.website)}" target="_blank" rel="noopener">زيارة الموقع</a>`
+          : `<button class="btn btn-disabled" disabled>قريباً</button>`
+        }
+      </div>
+    </article>
+  `).join("");
+}
+
+function showDetails(id){
+  const a=apps.find(x=>x.id===id);
+  if(!a)return;
+  document.getElementById("modalContent").innerHTML=`
+    <div style="font-size:42px;margin-top:25px">${a.icon}</div>
+    <h2>${escapeHTML(a.name)}</h2>
+    <p style="color:#718096">${escapeHTML(a.english)} · ${escapeHTML(a.category)}</p>
+    <p>${escapeHTML(a.description)}</p>
+    <p>المنصة: ${escapeHTML(a.platform)}</p>
+    <p>الإصدار: ${escapeHTML(a.version)}</p>
+  `;
+  document.getElementById("details").showModal();
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function safeURL(value){
+  try{
+    const url=new URL(value,location.href);
+    return ["https:","http:"].includes(url.protocol)?url.href:"#";
+  }catch{return "#";}
+}
+
+document.getElementById("search").addEventListener("input",renderApps);
+document.getElementById("year").textContent=new Date().getFullYear();
+renderCategories();
+renderApps();
+</script>
+</body>
+</html>

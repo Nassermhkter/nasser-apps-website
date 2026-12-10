@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101b35">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الإدارة | Nasser Apps Admin</title>
+<style>
+:root {
+  --navy: #101b35;
+  --navy-light: #1e3a70;
+  --blue: #2563eb;
+  --gold: #f5ad32;
+  --bg: #f5f7fb;
+  --white: #ffffff;
+  --text: #172033;
+  --muted: #718096;
+  --border: #e8edf5;
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --warning: #92400e;
+  --warning-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Tahoma, Arial, sans-serif;
+  line-height: 1.7;
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+.container { width: min(1180px, 94%); margin: auto; }
+
+/* Header */
+header {
+  background: var(--navy);
+  color: #fff;
+  padding: 15px 0;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 22px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+.brand h1 { font-size: 18px; margin: 0; letter-spacing: .4px; }
+.brand small { display: block; color: #b8c5db; font-size: 11px; }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-badge {
+  background: #ffffff18;
+  border: 1px solid #ffffff28;
+  border-radius: 30px;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: #f7c66b;
+}
+
+/* Buttons & Inputs */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 15px;
+  font-size: 13px;
+  text-decoration: none;
+  transition: .15s;
+}
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn-secondary { background: #eef2f8; color: #34435b; }
+.btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+.btn-gold { background: var(--gold); color: var(--navy); font-weight: bold; }
+.btn-danger { background: var(--danger-bg); color: var(--danger); }
+.btn-danger:hover:not(:disabled) { background: #fecaca; }
+.btn-success { background: var(--success-bg); color: var(--success); }
+.btn-outline-light {
+  background: transparent;
+  border: 1px solid #ffffff38;
+  color: #fff;
+}
+.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+
+/* Auth / Denied Views */
+.center-wrap {
+  min-height: calc(100vh - 140px);
+  display: grid;
+  place-items: center;
+  padding: 32px 0;
+}
+.auth-card {
+  width: min(440px, 100%);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 12px 35px #1720330a;
+}
+.auth-card h2 { margin: 0 0 6px; font-size: 22px; }
+.auth-card p { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+
+/* Forms & Cards */
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  padding: 20px;
+}
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 5px;
+  color: #334155;
+}
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="password"],
+.field input[type="number"],
+.field input[type="url"],
+.field input[type="search"],
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fbfcfe;
+  color: var(--text);
+  outline: none;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--blue);
+  background: #fff;
+}
+.field small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: 10px 0 16px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* Alerts */
+.alert {
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  border: 1px solid transparent;
+}
+.alert-error { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+.alert-success { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
+.alert-info { background: #eaf0ff; color: #1e40af; border-color: #bfdbfe; }
+.alert-warning { background: var(--warning-bg); color: var(--warning); border-color: #fde68a; }
+
+/* Main Dashboard */
+main { padding: 28px 0 60px; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 16px;
+}
+.stat-card strong {
+  display: block;
+  font-size: 24px;
+  color: var(--navy);
+  line-height: 1.3;
+}
+.stat-card span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.tab-btn {
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: #526078;
+  border-radius: 30px;
+  padding: 9px 18px;
+  font-size: 13px;
+}
+.tab-btn.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+
+/* Workspace Layout */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: 390px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.panel-head h2, .panel-head h3 { margin: 0; font-size: 18px; }
+.count-pill {
+  background: #eef2f8;
+  color: #34435b;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr 150px 160px;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.toolbar input, .toolbar select {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  background: #fbfcfe;
+}
+
+/* List Items */
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.item-row {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 15px;
+  background: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 220px;
+}
+.item-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  background: #eaf0ff;
+  color: #2454ae;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.item-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.item-title { font-weight: bold; font-size: 15px; }
+.item-sub { font-size: 12px; color: var(--muted); }
+.item-meta {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  background: #f1f4f9;
+  color: #475569;
+}
+.badge-published { background: var(--success-bg); color: var(--success); }
+.badge-draft { background: var(--warning-bg); color: var(--warning); }
+.badge-archived { background: #e2e8f0; color: #475569; }
+.badge-latest { background: #eaf0ff; color: var(--blue); font-weight: bold; }
+.item-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.empty-box {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+/* Upload Box */
+.upload-box {
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 14px;
+  background: #f8fafc;
+  margin-bottom: 14px;
+}
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--blue);
+  transition: width .15s linear;
+}
+
+/* Dialog */
+dialog {
+  border: 0;
+  border-radius: 18px;
+  padding: 24px;
+  width: min(440px, 92%);
+  box-shadow: 0 20px 70px #0004;
+}
+dialog::backdrop { background: #101b3588; }
+dialog h3 { margin: 0 0 8px; }
+dialog p { margin: 0 0 18px; color: #475569; font-size: 14px; }
+
+footer {
+  background: var(--navy);
+  color: #b8c5db;
+  padding: 18px 0;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workspace-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid { grid-template-columns: 1fr; }
+  .toolbar { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1>NASSER APPS ADMIN</h1>
+        <small>لوحة إدارة متجر تطبيقات ناصر</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a class="btn btn-outline-light btn-sm" href="./index.html" target="_blank" rel="noopener">عرض المتجر ↗</a>
+      <span id="adminBadge" class="admin-badge hidden"></span>
+      <button id="signOutBtn" type="button" class="btn btn-gold btn-sm hidden">تسجيل الخروج</button>
+    </div>
+  </div>
+</header>
+
+<!-- Auth Loading / Login Gate -->
+<section id="authGate" class="container center-wrap">
+  <div class="auth-card">
+    <h2>تسجيل دخول المدير</h2>
+    <p>الدخول مخصص لحسابات الإدارة المعتمدة فقط عبر Supabase Auth.</p>
+    <div id="loginMessage" class="alert hidden"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input id="loginEmail" type="email" required autocomplete="email" placeholder="admin@example.com">
+      </div>
+      <div class="field">
+        <label for="loginPassword">كلمة المرور</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width:100%">دخول إلى لوحة الإدارة</button>
+    </form>
+  </div>
+</section>
+
+<!-- Access Denied View (for non-admin authenticated users) -->
+<section id="accessDeniedView" class="container center-wrap hidden">
+  <div class="auth-card">
+    <h2>صلاحية غير كافية</h2>
+    <p id="deniedMessage">هذا الحساب لا يملك صلاحية المدير (role = admin) للوصول إلى لوحة الإدارة.</p>
+    <p id="deniedUserEmail" style="font-size:12px;color:#475569"></p>
+    <div class="form-actions">
+      <button id="deniedSignOutBtn" type="button" class="btn btn-danger" style="flex:1">تسجيل الخروج</button>
+      <a href="./index.html" class="btn btn-secondary" style="flex:1">العودة للمتجر</a>
+    </div>
+  </div>
+</section>
+
+<!-- Admin Dashboard Workspace -->
+<main id="adminShell" class="container hidden">
+  <div id="globalAlert" class="alert hidden"></div>
+
+  <section class="stats-grid" aria-label="إحصائيات المتجر">
+    <div class="stat-card"><strong id="statTotalApps">0</strong><span>إجمالي التطبيقات</span></div>
+    <div class="stat-card"><strong id="statPublishedApps">0</strong><span>تطبيقات منشورة</span></div>
+    <div class="stat-card"><strong id="statDraftArchivedApps">0</strong><span>مسودات ومؤرشفة</span></div>
+    <div class="stat-card"><strong id="statCategories">0</strong><span>التصنيفات</span></div>
+    <div class="stat-card"><strong id="statPublishedVersions">0</strong><span>إصدارات منشورة</span></div>
+    <div class="stat-card"><strong id="statDraftVersions">0</strong><span>مسودات الإصدارات</span></div>
+  </section>
+
+  <nav class="tabs" aria-label="أقسام الإدارة">
+    <button type="button" class="tab-btn active" data-tab="apps">إدارة التطبيقات</button>
+    <button type="button" class="tab-btn" data-tab="categories">إدارة التصنيفات</button>
+    <button type="button" class="tab-btn" data-tab="versions">الإصدارات ورفع APK</button>
+  </nav>
+
+  <!-- Apps Tab -->
+  <section id="tab-apps" class="tab-panel">
+    <div class="workspace-grid">
+      <div class="card">
+        <div class="panel-head">
+          <h3 id="appFormTitle">إضافة تطبيق جديد</h3>
+          <button id="appCancelEditBtn" type="button" class="btn btn-secondary btn-sm hidden">إلغاء التعديل</button>
+        </div>
+        <form id="appForm">
+          <input id="appEditId" type="hidden">
+          <div class="form-grid">
+            <div class="field">
+              <label for="appName">اسم التطبيق (عربي) *</label>
+              <input id="appName" type="text" required placeholder="مثال: أذان عدن">
+            </div>
+            <div class="field">
+              <label for="appNameEn">الاسم بالإنجليزية</label>
+              <input id="appNameEn" type="text" placeholder="Adhan Aden">
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="appSlug">المعرف اللطيف (Slug) *</label>
+              <input id="appSlug" type="text" required placeholder="adhan-aden">
+              <small>يُستخدم في مسار الملفات داخل apks</small>
+            </div>
+            <div class="field">
+              <label for="appCategoryId">التصنيف *</label>
+              <select id="appCategoryId" required></select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="appPlatform">المنصة *</label>
+              <select id="appPlatform" required>
+                <option value="android" selected>Android (android)</option>
+                <option value="web">Web (web)</option>
+                <option value="ios">iOS (ios)</option>
+                <option value="windows">Windows (windows)</option>
+                <option value="other">أخرى (other)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="appStatus">الحالة *</label>
+              <select id="appStatus" required>
+                <option value="draft">مسودة (draft)</option>
+                <option value="published">منشور (published)</option>
+                <option value="archived">مؤرشف (archived)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="appSortOrder">الترتيب</label>
+              <input id="appSortOrder" type="number" value="0">
+            </div>
+            <div class="field">
+              <label for="appIconUrl">رابط الأيقونة (icon_url)</label>
+              <input id="appIconUrl" type="url" placeholder="https://...">
+            </div>
+          </div>
+          <div class="field">
+            <label for="appShortDesc">وصف مختصر (short_description)</label>
+            <input id="appShortDesc" type="text" placeholder="وصف مختصر يظهر في بطاقة المتجر">
+          </div>
+          <div class="field">
+            <label for="appDesc">الوصف الكامل (description)</label>
+            <textarea id="appDesc" rows="3" placeholder="تفاصيل التطبيق ومميزاته..."></textarea>
+          </div>
+          <div class="field">
+            <label for="appScreenshots">روابط الصور (screenshots)</label>
+            <textarea id="appScreenshots" rows="2" placeholder="رابط في كل سطر أو مفصولة بفاصلة"></textarea>
+          </div>
+          <label class="checkbox-row">
+            <input id="appFeatured" type="checkbox">
+            <span>تطبيق مميز (featured)</span>
+          </label>
+          <div class="form-actions">
+            <button id="appSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ التطبيق</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="panel-head">
+          <h2>قائمة التطبيقات</h2>
+          <span id="appsCountBadge" class="count-pill">0</span>
+        </div>
+        <div class="toolbar">
+          <input id="appsSearchInput" type="search" placeholder="ابحث بالاسم أو الـ Slug...">
+          <select id="appsStatusFilter">
+            <option value="all">كل الحالات</option>
+            <option value="published">منشور</option>
+            <option value="draft">مسودة</option>
+            <option value="archived">مؤرشف</option>
+          </select>
+          <select id="appsCategoryFilter">
+            <option value="all">كل التصنيفات</option>
+          </select>
+        </div>
+        <div id="appsListContainer" class="item-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories Tab -->
+  <section id="tab-categories" class="tab-panel hidden">
+    <div class="workspace-grid">
+      <div class="card">
+        <div class="panel-head">
+          <h3 id="categoryFormTitle">إضافة تصنيف جديد</h3>
+          <button id="catCancelEditBtn" type="button" class="btn btn-secondary btn-sm hidden">إلغاء التعديل</button>
+        </div>
+        <form id="categoryForm">
+          <input id="categoryEditId" type="hidden">
+          <div class="field">
+            <label for="catName">اسم التصنيف (عربي) *</label>
+            <input id="catName" type="text" required placeholder="مثال: إسلامي">
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="catNameEn">الاسم بالإنجليزية</label>
+              <input id="catNameEn" type="text" placeholder="Islamic">
+            </div>
+            <div class="field">
+              <label for="catSlug">المعرف (Slug) *</label>
+              <input id="catSlug" type="text" required placeholder="islamic">
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="catIcon">الأيقونة (إيموجي)</label>
+              <input id="catIcon" type="text" placeholder="🕌">
+            </div>
+            <div class="field">
+              <label for="catSortOrder">الترتيب</label>
+              <input id="catSortOrder" type="number" value="0">
+            </div>
+          </div>
+          <div class="field">
+            <label for="catDesc">الوصف</label>
+            <textarea id="catDesc" rows="2" placeholder="وصف مختصر للتصنيف..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button id="catSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ التصنيف</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="panel-head">
+          <h2>التصنيفات</h2>
+          <span id="categoriesCountBadge" class="count-pill">0</span>
+        </div>
+        <div id="categoriesListContainer" class="item-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Versions & APK Upload Tab -->
+  <section id="tab-versions" class="tab-panel hidden">
+    <div class="workspace-grid">
+      <div class="card">
+        <div class="panel-head">
+          <h3 id="versionFormTitle">إضافة إصدار جديد (مسودة)</h3>
+          <button id="verCancelEditBtn" type="button" class="btn btn-secondary btn-sm hidden">إلغاء التعديل</button>
+        </div>
+        <form id="versionForm">
+          <input id="versionEditId" type="hidden">
+          <div class="field">
+            <label for="verAppId">التطبيق *</label>
+            <select id="verAppId" required></select>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="verNumber">رقم الإصدار (version) *</label>
+              <input id="verNumber" type="text" required placeholder="1.0.0">
+            </div>
+            <div class="field">
+              <label for="verBuildNumber">رقم البناء (build_number)</label>
+              <input id="verBuildNumber" type="number" min="1" placeholder="1">
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="verMinAndroid">أقل إصدار Android</label>
+              <input id="verMinAndroid" type="text" placeholder="Android 8.0+">
+            </div>
+            <div class="field">
+              <label for="verFileSize">حجم الملف بالبايت</label>
+              <input id="verFileSize" type="number" min="0" placeholder="يُحسب تلقائياً عند اختيار APK">
+            </div>
+          </div>
+
+          <div class="upload-box">
+            <div class="field" style="margin-bottom:8px">
+              <label for="apkFileInput">رفع ملف APK إلى Bucket: apks</label>
+              <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive">
+              <small id="apkFileInfo">الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط — تنبيه: فحص الامتداد يتحقق من اسم الملف فقط ولا يضمن سلامة محتواه).</small>
+            </div>
+            <button id="apkUploadBtn" type="button" class="btn btn-secondary btn-sm">بدء رفع APK</button>
+            <div id="apkProgressWrap" class="hidden">
+              <div class="progress-track">
+                <div id="apkProgressBar" class="progress-fill"></div>
+              </div>
+              <small id="apkProgressText" style="display:block;margin-top:6px;color:#334155">0%</small>
+            </div>
+            <div id="apkUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
+          </div>
+
+          <div class="field">
+            <label for="verDownloadUrl">رابط التنزيل العام (download_url) *</label>
+            <input id="verDownloadUrl" type="url" required placeholder="يُملأ تلقائياً بعد رفع APK">
+          </div>
+          <div class="field">
+            <label for="verReleaseNotes">ملاحظات الإصدار (release_notes)</label>
+            <textarea id="verReleaseNotes" rows="3" placeholder="ما الجديد في هذا الإصدار؟"></textarea>
+          </div>
+          <p style="margin:0 0 12px;font-size:12px;color:var(--muted)">
+            ملاحظة أمان: يتم حفظ الإصدارات الجديدة كمسودة (غير منشورة) أولاً، ولا تُنشر إلا بعد تأكيد المدير من قائمة الإصدارات.
+          </p>
+          <div class="form-actions">
+            <button id="verSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ كمسودة</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="panel-head">
+          <h2>سجل الإصدارات</h2>
+          <span id="versionsCountBadge" class="count-pill">0</span>
+        </div>
+        <div class="field">
+          <label for="versionAppSelect">عرض إصدارات التطبيق</label>
+          <select id="versionAppSelect"></select>
+        </div>
+        <div id="versionsListContainer" class="item-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="confirmDialog">
+  <h3 id="confirmTitle">تأكيد العملية</h3>
+  <p id="confirmMessage"></p>
+  <div class="form-actions">
+    <button id="confirmOkBtn" type="button" class="btn btn-primary" style="flex:1">تأكيد</button>
+    <button id="confirmCancelBtn" type="button" class="btn btn-secondary" style="flex:1">إلغاء</button>
+  </div>
+</dialog>
+
+<footer>
+  <div class="container">© <span id="year"></span> Nasser Apps Admin Dashboard</div>
+</footer>
+
+<script type="module" src="./admin.js"></script>
+</body>
+</html>
