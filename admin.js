@@ -52,7 +52,8 @@ const state = {
   isUploading: false,
   isIconUploading: false,
   pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
-  pendingAppIcon: null    // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
+  pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
+  pendingIconSource: null // { file, img, mimeType, srcW, srcH, zoom, offsetX, offsetY }
 };
 
 const els = {
@@ -70,6 +71,7 @@ const els = {
 
   adminBadge: document.getElementById('adminBadge'),
   adminEmailDisplay: document.getElementById('adminEmailDisplay'),
+  adminWelcomeHeading: document.getElementById('adminWelcomeHeading'),
   signOutBtn: document.getElementById('signOutBtn'),
   deniedSignOutBtn: document.getElementById('deniedSignOutBtn'),
   deniedMessage: document.getElementById('deniedMessage'),
@@ -113,6 +115,7 @@ const els = {
   appIconCameraInput: document.getElementById('appIconCameraInput'),
   appIconGalleryBtn: document.getElementById('appIconGalleryBtn'),
   appIconCameraBtn: document.getElementById('appIconCameraBtn'),
+  appIconCropBtn: document.getElementById('appIconCropBtn'),
   appIconUploadBtn: document.getElementById('appIconUploadBtn'),
   appIconRemoveBtn: document.getElementById('appIconRemoveBtn'),
   appIconFileInfo: document.getElementById('appIconFileInfo'),
@@ -184,7 +187,15 @@ const els = {
   confirmTitle: document.getElementById('confirmTitle'),
   confirmMessage: document.getElementById('confirmMessage'),
   confirmOkBtn: document.getElementById('confirmOkBtn'),
-  confirmCancelBtn: document.getElementById('confirmCancelBtn')
+  confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+
+  iconCropDialog: document.getElementById('iconCropDialog'),
+  iconCropCanvas: document.getElementById('iconCropCanvas'),
+  iconCropZoom: document.getElementById('iconCropZoom'),
+  iconCropResetBtn: document.getElementById('iconCropResetBtn'),
+  iconCropMeta: document.getElementById('iconCropMeta'),
+  iconCropApplyBtn: document.getElementById('iconCropApplyBtn'),
+  iconCropCancelBtn: document.getElementById('iconCropCancelBtn')
 };
 
 document.querySelectorAll('.year-copy').forEach((el) => {
@@ -349,6 +360,7 @@ function showGlobalAlert(message, type = 'info') {
 function setMobileSidebarOpen(isOpen) {
   els.adminSidebar.classList.toggle('is-open', isOpen);
   els.sidebarBackdrop.classList.toggle('hidden', !isOpen);
+  document.body.classList.toggle('sidebar-open', isOpen);
 }
 
 function switchTab(tab) {
@@ -402,7 +414,7 @@ els.confirmDialog.addEventListener('cancel', () => {
   }
 });
 
-function clearPendingAppIcon() {
+function clearPendingAppIcon({ keepSource = false } = {}) {
   if (state.pendingAppIcon && state.pendingAppIcon.previewUrl) {
     try {
       URL.revokeObjectURL(state.pendingAppIcon.previewUrl);
@@ -411,8 +423,11 @@ function clearPendingAppIcon() {
     }
   }
   state.pendingAppIcon = null;
-  els.appIconFileInput.value = '';
-  els.appIconCameraInput.value = '';
+  if (!keepSource) {
+    state.pendingIconSource = null;
+    els.appIconFileInput.value = '';
+    els.appIconCameraInput.value = '';
+  }
 }
 
 function clearPendingApkUpload() {
@@ -499,8 +514,14 @@ async function verifyAdminAndBoot(session) {
   }
 
   state.profile = profile;
-  els.adminBadge.textContent = profile.display_name || 'مدير النظام';
+  const adminTitle = profile.display_name || 'مدير النظام';
+  els.adminBadge.textContent = adminTitle;
   els.adminEmailDisplay.textContent = session.user.email || '';
+  if (els.adminWelcomeHeading) {
+    els.adminWelcomeHeading.textContent = profile.display_name
+      ? `مرحباً، ${profile.display_name}`
+      : 'مرحباً بك في لوحة التحكم';
+  }
   showView('admin');
   switchTab(state.activeTab || 'overview');
   await loadAllAdminData(currentAuthSeq);
@@ -981,6 +1002,7 @@ function renderVersionsList() {
 function updateAppIconPreview() {
   if (state.pendingAppIcon && state.pendingAppIcon.previewUrl) {
     els.appIconPreview.innerHTML = `<img src="${escapeHTML(state.pendingAppIcon.previewUrl)}" alt="معاينة شعار التطبيق المرفوع">`;
+    els.appIconCropBtn.classList.toggle('hidden', !state.pendingIconSource || Boolean(state.pendingAppIcon.uploaded));
     els.appIconUploadBtn.classList.toggle('hidden', Boolean(state.pendingAppIcon.uploaded));
     els.appIconRemoveBtn.classList.remove('hidden');
     return;
@@ -988,6 +1010,7 @@ function updateAppIconPreview() {
 
   const href = safeURL(els.appIconUrl.value);
   els.appIconPreview.innerHTML = renderIconMarkup(href, '📱', 'معاينة الأيقونة');
+  els.appIconCropBtn.classList.add('hidden');
   els.appIconUploadBtn.classList.add('hidden');
   els.appIconRemoveBtn.classList.toggle('hidden', !href);
 }
@@ -1131,41 +1154,56 @@ function canvasToBlob(canvas, mimeType, quality) {
   });
 }
 
-async function prepareSquareAppIcon(file) {
-  const validation = validateAppIconFile(file);
-  if (!validation.valid) {
-    throw new Error(validation.error);
-  }
+function clampCropOffsets(crop) {
+  const stageSize = els.iconCropCanvas.width || 320;
+  const baseScale = Math.max(stageSize / crop.srcW, stageSize / crop.srcH);
+  const scale = baseScale * crop.zoom;
+  const drawnW = crop.srcW * scale;
+  const drawnH = crop.srcH * scale;
+  const maxOffsetX = Math.max(0, (drawnW - stageSize) / 2);
+  const maxOffsetY = Math.max(0, (drawnH - stageSize) / 2);
 
-  const lowerName = String(file.name || '').toLowerCase();
-  let targetMime = String(file.type || '').toLowerCase();
-  if (!ALLOWED_ICON_MIMES.includes(targetMime)) {
-    if (lowerName.endsWith('.png')) targetMime = 'image/png';
-    else if (lowerName.endsWith('.webp')) targetMime = 'image/webp';
-    else targetMime = 'image/jpeg';
-  }
+  crop.offsetX = Math.min(maxOffsetX, Math.max(-maxOffsetX, crop.offsetX));
+  crop.offsetY = Math.min(maxOffsetY, Math.max(-maxOffsetY, crop.offsetY));
+  return { stageSize, scale, drawnW, drawnH };
+}
 
-  const img = await loadImageFromFile(file);
-  const srcW = img.naturalWidth || img.width;
-  const srcH = img.naturalHeight || img.height;
-  if (!srcW || !srcH) {
-    throw new Error('أبعاد الصورة غير صالحة.');
-  }
+function renderIconCropCanvas() {
+  const crop = state.pendingIconSource;
+  if (!crop || !els.iconCropCanvas) return;
 
-  // If already exact square & <= 512px, keep original file intact
-  if (srcW === srcH && srcW <= 512) {
-    return {
-      blob: file,
-      mimeType: targetMime,
-      width: srcW,
-      height: srcH
-    };
-  }
+  const { stageSize, drawnW, drawnH } = clampCropOffsets(crop);
+  const ctx = els.iconCropCanvas.getContext('2d');
+  ctx.clearRect(0, 0, stageSize, stageSize);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, stageSize, stageSize);
 
-  const side = Math.min(srcW, srcH);
-  const sx = Math.floor((srcW - side) / 2);
-  const sy = Math.floor((srcH - side) / 2);
-  const targetSize = Math.min(512, side);
+  const dx = (stageSize - drawnW) / 2 + crop.offsetX;
+  const dy = (stageSize - drawnH) / 2 + crop.offsetY;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(crop.img, dx, dy, drawnW, drawnH);
+
+  // Subtle square corner guide
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(10, 10, stageSize - 20, stageSize - 20);
+  ctx.restore();
+
+  if (els.iconCropMeta) {
+    els.iconCropMeta.textContent = `${crop.srcW}×${crop.srcH} px · التكبير ${crop.zoom.toFixed(2)}×`;
+  }
+}
+
+async function exportCroppedAppIconBlob(crop) {
+  const { stageSize, scale } = clampCropOffsets(crop);
+  const visibleSrcSide = stageSize / scale;
+  const centerSrcX = crop.srcW / 2 - crop.offsetX / scale;
+  const centerSrcY = crop.srcH / 2 - crop.offsetY / scale;
+  const sx = Math.max(0, Math.min(crop.srcW - visibleSrcSide, centerSrcX - visibleSrcSide / 2));
+  const sy = Math.max(0, Math.min(crop.srcH - visibleSrcSide, centerSrcY - visibleSrcSide / 2));
+  const targetSize = Math.min(512, Math.max(192, Math.round(visibleSrcSide)));
 
   const canvas = document.createElement('canvas');
   canvas.width = targetSize;
@@ -1173,15 +1211,16 @@ async function prepareSquareAppIcon(file) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+  ctx.drawImage(crop.img, sx, sy, visibleSrcSide, visibleSrcSide, 0, 0, targetSize, targetSize);
 
+  let targetMime = crop.mimeType;
   let blob = await canvasToBlob(canvas, targetMime, 0.92);
   if (blob.size > MAX_ICON_SIZE_BYTES && targetMime === 'image/png') {
     blob = await canvasToBlob(canvas, 'image/webp', 0.9);
     targetMime = 'image/webp';
   }
   if (blob.size > MAX_ICON_SIZE_BYTES) {
-    throw new Error(`حجم الشعار بعد الضبط (${formatFileSize(blob.size)}) يتجاوز حد 2 MB.`);
+    throw new Error(`حجم الشعار بعد القص (${formatFileSize(blob.size)}) يتجاوز حد 2 MB.`);
   }
 
   return {
@@ -1192,33 +1231,69 @@ async function prepareSquareAppIcon(file) {
   };
 }
 
+function stagePreparedAppIcon(prepared) {
+  clearPendingAppIcon({ keepSource: true });
+  const previewUrl = URL.createObjectURL(prepared.blob);
+  const ext = prepared.mimeType === 'image/png' ? 'png' : prepared.mimeType === 'image/webp' ? 'webp' : 'jpg';
+  const baseSlug = slugify(els.appSlug.value || els.appNameEn.value || 'app-icon') || 'app-icon';
+  const randomPart = Math.random().toString(36).slice(2, 8);
+  const objectPath = `icons/${baseSlug}/${Date.now()}_${randomPart}.${ext}`;
+
+  state.pendingAppIcon = {
+    blob: prepared.blob,
+    fileName: `${baseSlug}.${ext}`,
+    mimeType: prepared.mimeType,
+    previewUrl,
+    objectPath,
+    publicUrl: '',
+    uploaded: false
+  };
+
+  els.appIconFileInfo.textContent = `تم تجهيز الشعار (${prepared.width}×${prepared.height} · ${formatFileSize(prepared.blob.size)}). اضغط "رفع الشعار الآن" أو "حفظ التطبيق".`;
+  updateAppIconPreview();
+}
+
 async function handleAppIconPicked(file) {
   showAlert(els.appIconUploadStatus, '');
   if (!file) return;
 
   try {
-    const prepared = await prepareSquareAppIcon(file);
-    clearPendingAppIcon();
-    const previewUrl = URL.createObjectURL(prepared.blob);
-    const ext = prepared.mimeType === 'image/png' ? 'png' : prepared.mimeType === 'image/webp' ? 'webp' : 'jpg';
-    const baseSlug = slugify(els.appSlug.value || els.appNameEn.value || 'app-icon') || 'app-icon';
-    const randomPart = Math.random().toString(36).slice(2, 8);
-    const objectPath = `icons/${baseSlug}/${Date.now()}_${randomPart}.${ext}`;
+    const validation = validateAppIconFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
 
-    state.pendingAppIcon = {
-      blob: prepared.blob,
-      fileName: `${baseSlug}.${ext}`,
-      mimeType: prepared.mimeType,
-      previewUrl,
-      objectPath,
-      publicUrl: '',
-      uploaded: false
+    const lowerName = String(file.name || '').toLowerCase();
+    let targetMime = String(file.type || '').toLowerCase();
+    if (!ALLOWED_ICON_MIMES.includes(targetMime)) {
+      if (lowerName.endsWith('.png')) targetMime = 'image/png';
+      else if (lowerName.endsWith('.webp')) targetMime = 'image/webp';
+      else targetMime = 'image/jpeg';
+    }
+
+    const img = await loadImageFromFile(file);
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) {
+      throw new Error('أبعاد الصورة غير صالحة.');
+    }
+
+    state.pendingIconSource = {
+      file,
+      img,
+      mimeType: targetMime,
+      srcW,
+      srcH,
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0
     };
 
-    els.appIconFileInfo.textContent = `تم تجهيز الشعار (${prepared.width}×${prepared.height} · ${formatFileSize(prepared.blob.size)}). اضغط "رفع الشعار الآن" أو "حفظ التطبيق" للرفع التلقائي.`;
-    updateAppIconPreview();
+    els.iconCropZoom.value = '1';
+    renderIconCropCanvas();
+    els.iconCropDialog.showModal();
   } catch (err) {
-    showAlert(els.appIconUploadStatus, err.message || 'تعذر تجهيز الشعار.', 'error');
+    showAlert(els.appIconUploadStatus, err.message || 'تعذر قراءة أو تجهيز الشعار.', 'error');
   }
 }
 
@@ -1235,6 +1310,7 @@ async function uploadStagedAppIcon() {
 
   state.isIconUploading = true;
   els.appIconUploadBtn.disabled = true;
+  els.appIconCropBtn.disabled = true;
   els.appSaveBtn.disabled = true;
   showAlert(els.appIconUploadStatus, 'جاري رفع شعار التطبيق إلى Storage...', 'info');
 
@@ -1267,6 +1343,7 @@ async function uploadStagedAppIcon() {
   } finally {
     state.isIconUploading = false;
     els.appIconUploadBtn.disabled = false;
+    els.appIconCropBtn.disabled = false;
     els.appSaveBtn.disabled = false;
   }
 }
@@ -1831,7 +1908,7 @@ async function runApkUploadFlow() {
 
 // ---------- Event Listeners ----------
 
-document.querySelectorAll('.sidebar-nav, .mobile-bottom-nav').forEach((navEl) => {
+document.querySelectorAll('.sidebar-nav, .mobile-section-tabs').forEach((navEl) => {
   navEl.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
@@ -1941,7 +2018,7 @@ els.appIconUrl.addEventListener('input', () => {
   updateAppIconPreview();
 });
 
-// Mobile Logo Uploader Events
+// Mobile Logo Uploader & Interactive Square Cropper Events
 els.appIconGalleryBtn.addEventListener('click', () => els.appIconFileInput.click());
 els.appIconCameraBtn.addEventListener('click', () => els.appIconCameraInput.click());
 els.appIconFileInput.addEventListener('change', () => {
@@ -1952,6 +2029,87 @@ els.appIconCameraInput.addEventListener('change', () => {
   const file = els.appIconCameraInput.files && els.appIconCameraInput.files[0];
   if (file) handleAppIconPicked(file);
 });
+
+els.appIconCropBtn.addEventListener('click', () => {
+  if (!state.pendingIconSource) return;
+  els.iconCropZoom.value = String(state.pendingIconSource.zoom || 1);
+  renderIconCropCanvas();
+  els.iconCropDialog.showModal();
+});
+
+let cropDragState = null;
+els.iconCropCanvas.addEventListener('pointerdown', (e) => {
+  if (!state.pendingIconSource) return;
+  els.iconCropCanvas.setPointerCapture(e.pointerId);
+  cropDragState = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    origOffsetX: state.pendingIconSource.offsetX,
+    origOffsetY: state.pendingIconSource.offsetY
+  };
+});
+
+els.iconCropCanvas.addEventListener('pointermove', (e) => {
+  if (!cropDragState || !state.pendingIconSource || e.pointerId !== cropDragState.pointerId) return;
+  const rect = els.iconCropCanvas.getBoundingClientRect();
+  const scaleRatio = rect.width ? (els.iconCropCanvas.width / rect.width) : 1;
+  state.pendingIconSource.offsetX = cropDragState.origOffsetX + (e.clientX - cropDragState.startX) * scaleRatio;
+  state.pendingIconSource.offsetY = cropDragState.origOffsetY + (e.clientY - cropDragState.startY) * scaleRatio;
+  renderIconCropCanvas();
+});
+
+const endCropDrag = (e) => {
+  if (cropDragState && e.pointerId === cropDragState.pointerId) {
+    cropDragState = null;
+  }
+};
+els.iconCropCanvas.addEventListener('pointerup', endCropDrag);
+els.iconCropCanvas.addEventListener('pointercancel', endCropDrag);
+
+els.iconCropZoom.addEventListener('input', () => {
+  if (!state.pendingIconSource) return;
+  state.pendingIconSource.zoom = Math.max(1, Math.min(3, Number(els.iconCropZoom.value) || 1));
+  renderIconCropCanvas();
+});
+
+els.iconCropResetBtn.addEventListener('click', () => {
+  if (!state.pendingIconSource) return;
+  state.pendingIconSource.zoom = 1;
+  state.pendingIconSource.offsetX = 0;
+  state.pendingIconSource.offsetY = 0;
+  els.iconCropZoom.value = '1';
+  renderIconCropCanvas();
+});
+
+els.iconCropApplyBtn.addEventListener('click', async () => {
+  if (!state.pendingIconSource) return;
+  els.iconCropApplyBtn.disabled = true;
+  try {
+    const prepared = await exportCroppedAppIconBlob(state.pendingIconSource);
+    stagePreparedAppIcon(prepared);
+    els.iconCropDialog.close();
+  } catch (err) {
+    showAlert(els.appIconUploadStatus, err.message || 'تعذر قص وتجهيز الشعار.', 'error');
+    els.iconCropDialog.close();
+  } finally {
+    els.iconCropApplyBtn.disabled = false;
+  }
+});
+
+els.iconCropCancelBtn.addEventListener('click', () => {
+  els.iconCropDialog.close();
+  if (!state.pendingAppIcon) {
+    clearPendingAppIcon();
+  }
+});
+
+els.iconCropDialog.addEventListener('cancel', () => {
+  if (!state.pendingAppIcon) {
+    clearPendingAppIcon();
+  }
+});
+
 els.appIconUploadBtn.addEventListener('click', async () => {
   try {
     await uploadStagedAppIcon();
@@ -1962,7 +2120,7 @@ els.appIconUploadBtn.addEventListener('click', async () => {
 els.appIconRemoveBtn.addEventListener('click', () => {
   clearPendingAppIcon();
   els.appIconUrl.value = '';
-  els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
+  els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — مع أداة قص تفاعلية مربعة دون تشويه.';
   showAlert(els.appIconUploadStatus, '');
   updateAppIconPreview();
 });

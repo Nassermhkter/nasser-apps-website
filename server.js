@@ -8,14 +8,42 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+const STATIC_FILES = {
+  indexHtml: path.join(__dirname, 'index.html'),
+  adminHtml: path.join(__dirname, 'admin.html'),
+  adminJs: path.join(__dirname, 'admin.js'),
+  supabasePublicJs: path.join(__dirname, 'supabase-public.js'),
+  supabaseClientJs: path.join(__dirname, 'supabase-client.js')
+};
+
+app.get(['/', '/index.html'], (req, res) => {
+  res.type('text/html; charset=utf-8').sendFile(STATIC_FILES.indexHtml);
+});
+
+app.get(['/admin', '/admin.html'], (req, res) => {
+  res.type('text/html; charset=utf-8').sendFile(STATIC_FILES.adminHtml);
+});
+
+app.get('/admin.js', (req, res) => {
+  res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.adminJs);
+});
+
+app.get('/supabase-public.js', (req, res) => {
+  res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.supabasePublicJs);
+});
+
+app.get('/supabase-client.js', (req, res) => {
+  res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.supabaseClientJs);
 });
 
 app.use(express.static(__dirname));
 
 app.use((req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+  if (/\.[a-z0-9]+$/i.test(req.path)) {
+    res.status(404).type('text/plain; charset=utf-8').send('Not Found');
+    return;
+  }
+  res.type('text/html; charset=utf-8').sendFile(STATIC_FILES.indexHtml);
 });
 
 app.listen(PORT, '0.0.0.0', () => {
