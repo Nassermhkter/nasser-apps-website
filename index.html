@@ -1,326 +1,1371 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101b35">
-<meta name="description" content="Nasser Apps - اكتشف وحمّل تطبيقات ناصر مجاناً.">
-<title>Nasser Apps | متجر تطبيقات ناصر</title>
+<meta name="theme-color" content="#101828">
+<meta name="description" content="Nasser Apps - اكتشف وحمّل تطبيقات ناصر الرسمية بأحدث الإصدارات.">
+<title>Nasser Apps | منصة تطبيقات ناصر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --navy:#101b35;
-  --blue:#2563eb;
-  --gold:#f5ad32;
-  --bg:#f5f7fb;
-  --white:#fff;
-  --text:#172033;
-  --muted:#718096;
-  --border:#e8edf5;
+  --navy: #101828;
+  --navy-2: #1D2939;
+  --blue: #2563EB;
+  --blue-hover: #1D4ED8;
+  --blue-soft: #EFF6FF;
+  --gold: #F5B942;
+  --gold-soft: #FEF7E6;
+  --bg: #F6F8FC;
+  --white: #FFFFFF;
+  --text: #172033;
+  --text-2: #475467;
+  --muted: #667085;
+  --border: #E4E9F2;
+  --border-strong: #CBD5E1;
+  --success: #15803D;
+  --success-bg: #ECFDF3;
+  --danger: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 10px 26px rgba(16, 24, 40, 0.07);
+  --shadow-lg: 0 24px 60px rgba(16, 24, 40, 0.22);
 }
-*{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:Tahoma,Arial,sans-serif;line-height:1.7;
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
 }
-button,input{font:inherit}
-button{cursor:pointer}
-.container{width:min(1120px,92%);margin:auto}
-header{
-  background:var(--navy);color:white;
-  padding:18px 0;
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+.hidden { display: none !important; }
+.tabular { font-variant-numeric: tabular-nums; }
+.ltr-text { direction: ltr; unicode-bidi: plaintext; }
+.container { width: min(1200px, 92%); margin: 0 auto; }
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(16, 24, 40, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--white);
 }
-.nav{display:flex;align-items:center;justify-content:space-between;gap:15px}
-.brand{display:flex;align-items:center;gap:11px}
-.logo{
-  width:45px;height:45px;border-radius:13px;
-  display:grid;place-items:center;background:var(--gold);
-  color:var(--navy);font-size:23px;font-weight:bold;
+.header-inner {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
-.brand h1{font-size:20px;margin:0;letter-spacing:.5px}
-.brand small{display:block;color:#b8c5db;font-size:11px}
-.nav a{color:#fff;text-decoration:none;font-size:13px}
-.hero{
-  background:linear-gradient(130deg,#101b35,#1e3a70);
-  color:white;padding:65px 0 75px;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--white);
+  flex-shrink: 0;
 }
-.hero-content{max-width:700px}
-.tag{
-  display:inline-block;background:#ffffff18;
-  border:1px solid #ffffff30;border-radius:30px;
-  padding:5px 13px;font-size:12px;color:#f7c66b;
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--gold);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(245, 185, 66, 0.24);
+  flex-shrink: 0;
 }
-.hero h2{font-size:clamp(30px,5vw,48px);line-height:1.35;margin:18px 0 12px}
-.hero p{color:#cbd5e1;margin:0 0 25px}
-.search{
-  background:white;border-radius:13px;padding:6px;
-  display:flex;align-items:center;gap:8px;
-  max-width:570px;
+.brand-text strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 1.25;
 }
-.search span{padding:0 10px;color:#7b8799}
-.search input{
-  border:0;outline:0;flex:1;min-width:0;
-  padding:12px 5px;color:var(--text);
+.brand-text small {
+  display: block;
+  color: #B6C2D6;
+  font-size: 11.5px;
+  font-weight: 400;
 }
-.search button{
-  border:0;background:var(--blue);color:white;
-  padding:11px 19px;border-radius:9px;
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.stats{display:flex;gap:35px;margin-top:28px;flex-wrap:wrap}
-.stats strong{display:block;font-size:22px;color:white}
-.stats span{font-size:12px;color:#bdc9db}
-main{padding:38px 0 65px}
-.section-head{
-  display:flex;justify-content:space-between;
-  align-items:end;gap:12px;margin-bottom:20px;
+.header-nav a {
+  color: #D5DFEE;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 9px;
+  transition: background 0.15s, color 0.15s;
 }
-.section-head h2{margin:0;font-size:23px}
-.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
-.categories{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:25px}
-.category{
-  border:1px solid var(--border);background:white;
-  padding:8px 17px;border-radius:30px;color:#526078;
-  font-size:13px;
+.header-nav a:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--white);
 }
-.category.active{background:var(--navy);color:white;border-color:var(--navy)}
-.grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:19px;
+.header-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 5px 10px;
+  width: min(300px, 100%);
+  transition: border-color 0.15s, background 0.15s;
 }
-.card{
-  background:white;border:1px solid var(--border);
-  border-radius:17px;padding:19px;transition:.2s;
+.header-search:focus-within {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.12);
 }
-.card:hover{transform:translateY(-4px);box-shadow:0 12px 30px #1720330d}
-.app-top{display:flex;align-items:center;gap:13px}
-.app-icon{
-  width:63px;height:63px;border-radius:17px;
-  display:grid;place-items:center;font-size:27px;
-  background:#eaf0ff;color:#2454ae;flex-shrink:0;
+.header-search svg { color: #9FB0C9; flex-shrink: 0; }
+.header-search input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--white);
+  font-size: 13px;
+  width: 100%;
+  min-width: 0;
 }
-.app-name{font-size:17px;font-weight:bold}
-.app-category{font-size:12px;color:var(--muted)}
-.description{font-size:13px;color:#657188;min-height:47px;margin:16px 0}
-.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
-.meta span{
-  background:#f1f4f9;padding:4px 9px;
-  border-radius:20px;font-size:11px;color:#526078;
+.header-search input::placeholder { color: #9FB0C9; }
+.header-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--blue);
+  color: var(--white);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 15px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  transition: background 0.15s;
 }
-.actions{display:flex;gap:9px}
-.btn{
-  flex:1;text-align:center;border:0;border-radius:9px;
-  padding:10px;font-size:13px;text-decoration:none;
+.header-cta:hover { background: var(--blue-hover); }
+
+/* Hero */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(680px 380px at 15% 18%, rgba(37, 99, 235, 0.28), transparent 65%),
+    radial-gradient(520px 320px at 88% 82%, rgba(245, 185, 66, 0.13), transparent 65%),
+    var(--navy);
+  color: var(--white);
+  padding: 56px 0 64px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.btn-primary{background:var(--blue);color:white}
-.btn-secondary{background:#eef2f8;color:#34435b}
-.btn-disabled{background:#edf0f5;color:#9aa3b1;cursor:not-allowed}
-.empty{
-  grid-column:1/-1;text-align:center;padding:50px 15px;
-  background:white;border-radius:15px;color:var(--muted);
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
 }
-.about{
-  background:white;border:1px solid var(--border);
-  border-radius:17px;padding:25px;margin-top:35px;
+.hero-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  gap: 36px;
+  align-items: center;
 }
-.about h3{margin-top:0}
-.about p{color:var(--muted);font-size:14px}
-footer{background:var(--navy);color:white;padding:27px 0}
-.footer-row{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
-footer p{margin:0;color:#b8c5db;font-size:12px}
-footer a{color:#f5bd5a;text-decoration:none;font-size:12px}
-dialog{
-  border:0;border-radius:18px;padding:25px;
-  width:min(450px,90%);box-shadow:0 20px 80px #0004;
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.2px;
+  margin-bottom: 14px;
 }
-dialog::backdrop{background:#101b3588}
-.modal-close{float:left;border:0;background:#eef2f8;padding:7px 12px;border-radius:8px}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:540px){
-  .grid{grid-template-columns:1fr}
-  .hero{padding:45px 0 55px}
-  .stats{gap:20px}
-  .section-head{align-items:start;flex-direction:column}
-  .search button{padding:10px}
+.hero-kicker::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+.hero h1 {
+  margin: 0 0 14px;
+  font-size: clamp(2rem, 4.1vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.hero-desc {
+  margin: 0 0 26px;
+  color: #CBD5E1;
+  font-size: 16px;
+  max-width: 58ch;
+}
+.hero-search-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 13px;
+  padding: 6px;
+  max-width: 600px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+}
+.hero-search-icon {
+  display: grid;
+  place-items: center;
+  padding-inline-start: 10px;
+  color: var(--muted);
+}
+.hero-search-form input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 6px;
+  color: var(--text);
+  font-size: 14.5px;
+  background: transparent;
+}
+.hero-search-form button {
+  border: 0;
+  background: var(--blue);
+  color: var(--white);
+  padding: 11px 20px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+.hero-search-form button:hover { background: var(--blue-hover); }
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.btn-hero-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gold);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: transform 0.15s, filter 0.15s;
+}
+.btn-hero-primary:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.btn-hero-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--white);
+  font-weight: 500;
+  font-size: 14px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.btn-hero-ghost:hover { background: rgba(255, 255, 255, 0.14); }
+
+/* Hero Showcase Panel */
+.hero-panel {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  padding: 22px;
+  backdrop-filter: blur(8px);
+}
+.hero-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.hero-panel-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #E2E8F0;
+}
+.hero-panel-tag {
+  font-size: 12px;
+  color: var(--gold);
+  font-weight: 600;
+}
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.hero-metric {
+  background: rgba(16, 24, 40, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 14px;
+}
+.hero-metric strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.2;
+}
+.hero-metric span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #9FB0C9;
+}
+.hero-assurance {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #CBD5E1;
+}
+
+/* Main Content */
+main { padding: 40px 0 72px; }
+.section-block { margin-bottom: 42px; }
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.section-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.section-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.clear-filter-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--white);
+  color: var(--text-2);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.clear-filter-btn:hover { background: #F1F5F9; }
+
+/* Categories Filter Bar */
+.categories-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.category-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text-2);
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.15s;
+}
+.category-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--navy);
+}
+.category-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+.category-btn .cat-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+.category-btn .cat-count {
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+/* Grids & Cards */
+.featured-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.app-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.app-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: #C7D4EA;
+}
+.app-card.featured-card {
+  border-color: #E7D29A;
+  background: linear-gradient(180deg, #FFFEFA 0%, #FFFFFF 100%);
+}
+.app-card.featured-card:hover { border-color: var(--gold); }
+
+.app-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.app-icon-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  background: var(--blue-soft);
+  border: 1px solid #DCE7FE;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+}
+.app-icon-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.app-icon-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.app-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.app-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.app-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.35;
+}
+.featured-star {
+  color: #B47807;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.app-sub {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-summary {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 44px;
+}
+/* Unboxed Metadata Discipline */
+.app-meta-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  padding-top: 12px;
+  border-top: 1px solid #F1F4F9;
+}
+.app-meta-line .meta-strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.app-meta-line .meta-sep { color: #CBD5E1; }
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.card-actions .btn { flex: 1; }
+.btn-primary { background: var(--blue); color: var(--white); }
+.btn-primary:hover { background: var(--blue-hover); }
+.btn-secondary {
+  background: #F3F6FB;
+  border-color: var(--border);
+  color: var(--navy);
+}
+.btn-secondary:hover { background: #E7EDF7; }
+.btn-disabled {
+  background: #F1F4F9;
+  color: #94A3B8;
+  cursor: not-allowed;
+}
+
+/* Skeletons, Empty & Error States */
+.skeleton-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+.skel {
+  background: linear-gradient(90deg, #EEF2F8 25%, #E3E9F3 50%, #EEF2F8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+  border-radius: 8px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.state-panel {
+  grid-column: 1 / -1;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 46px 24px;
+  text-align: center;
+}
+.state-panel.error-panel {
+  border-color: #FECACA;
+  background: #FFFDFD;
+}
+.state-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  background: #F1F5F9;
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+}
+.state-panel.error-panel .state-icon {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.state-panel h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--navy);
+}
+.state-panel p {
+  margin: 0 auto 18px;
+  max-width: 46ch;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* About Section */
+.about-panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.about-panel h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--navy);
+}
+.about-panel p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.about-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pillar {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.pillar strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+.pillar span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Footer */
+footer {
+  background: var(--navy);
+  color: var(--white);
+  padding: 28px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+footer p {
+  margin: 0;
+  color: #B6C2D6;
+  font-size: 13px;
+}
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+footer a {
+  color: var(--gold);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+footer a:hover { text-decoration: underline; }
+
+/* App Details Modal */
+dialog#details {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 0;
+  width: min(720px, 94vw);
+  max-height: 88vh;
+  overflow: hidden;
+  background: var(--white);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+dialog#details::backdrop {
+  background: rgba(16, 24, 40, 0.65);
+  backdrop-filter: blur(4px);
+}
+.modal-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+.modal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: #FAFBFD;
+}
+.modal-topbar span {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.modal-close {
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text-2);
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.modal-close:hover { background: #F1F5F9; color: var(--navy); }
+.modal-body {
+  padding: 22px;
+  overflow-y: auto;
+}
+.modal-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-app-id {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex: 1;
+  min-width: 240px;
+}
+.modal-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  font-size: 32px;
+}
+.modal-app-id h2 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--navy);
+}
+.modal-app-sub {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.modal-download-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 170px;
+}
+.modal-download-note {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.modal-section { margin-top: 20px; }
+.modal-section-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.modal-description {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  white-space: pre-line;
+}
+.specs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.spec-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 11px 13px;
+}
+.spec-item span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.spec-item strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--navy);
+}
+.screenshots-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.screenshot-link {
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: block;
+}
+.screenshot-link img {
+  height: 170px;
+  width: auto;
+  display: block;
+  object-fit: cover;
+}
+.release-notes-box {
+  background: #F8FAFD;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 15px;
+  font-size: 13.5px;
+  color: var(--text-2);
+  white-space: pre-line;
+}
+.versions-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.version-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 11px 14px;
+  background: var(--white);
+}
+.version-history-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 980px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-panel { grid-template-columns: 1fr; }
+  .header-nav { display: none; }
+}
+@media (max-width: 680px) {
+  .header-search { display: none; }
+  .featured-grid, .apps-grid { grid-template-columns: 1fr; }
+  .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-pillars { grid-template-columns: 1fr; }
+  .hero { padding: 42px 0 48px; }
+  .hero-search-form button { padding: 10px 14px; }
 }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="container nav">
-    <div class="brand">
-      <div class="logo">N</div>
-      <div>
-        <h1>NASSER APPS</h1>
-        <small>متجر تطبيقات ناصر</small>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       </div>
-    </div>
-    <a href="#apps">استكشف التطبيقات ↓</a>
+      <div class="brand-text">
+        <strong>NASSER APPS</strong>
+        <small>منصة تطبيقات ناصر الرسمية</small>
+      </div>
+    </a>
+
+    <nav class="header-nav" aria-label="التنقل الرئيسي">
+      <a href="#featuredSection">المميزة</a>
+      <a href="#apps">التطبيقات</a>
+      <a href="#about">عن المنصة</a>
+    </nav>
+
+    <label class="header-search" aria-label="بحث سريع في الهيدر">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+        <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <input id="headerSearch" type="search" placeholder="بحث سريع عن تطبيق...">
+    </label>
+
+    <a class="header-cta" href="#apps">استكشف التطبيقات</a>
   </div>
 </header>
 
-<section class="hero">
-  <div class="container hero-content">
-    <span class="tag">منصة التطبيقات الرسمية</span>
-    <h2>كل تطبيقاتك<br>في مكان واحد.</h2>
-    <p>اكتشف تطبيقات مفيدة ومميزة، وتعرّف على أحدث إصداراتها.</p>
-    <div class="search">
-      <span>⌕</span>
-      <input id="search" type="search" placeholder="ابحث عن تطبيق..." aria-label="ابحث عن تطبيق">
-      <button onclick="renderApps()">بحث</button>
+<section class="hero" id="top">
+  <div class="container hero-grid">
+    <div>
+      <div class="hero-kicker">منصة توزيع التطبيقات الرسمية</div>
+      <h1>كل تطبيقات ناصر في واجهة واحدة موثوقة وسريعة.</h1>
+      <p class="hero-desc">
+        تصفح التطبيقات المصنّفة بعناية، راجع تفاصيل كل إصدار وملاحظات التحديث، وحمّل ملفات APK الرسمية مباشرة دون تعقيد.
+      </p>
+
+      <form class="hero-search-form" id="heroSearchForm">
+        <span class="hero-search-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <input id="search" type="search" placeholder="ابحث باسم التطبيق، التصنيف، أو المنصة..." aria-label="ابحث عن تطبيق">
+        <button type="submit">بحث</button>
+      </form>
+
+      <div class="hero-actions">
+        <a href="#apps" class="btn-hero-primary">استكشف التطبيقات</a>
+        <a href="#about" class="btn-hero-ghost">تعرّف على المنصة</a>
+      </div>
     </div>
-    <div class="stats">
-      <div><strong id="appCount">3</strong><span>تطبيقات في الكتالوج</span></div>
-      <div><strong>مجاني</strong><span>التصفح والتحميل</span></div>
-      <div><strong>24/7</strong><span>متاح عبر الإنترنت</span></div>
-    </div>
+
+    <aside class="hero-panel" aria-label="ملخص الكتالوج">
+      <div class="hero-panel-top">
+        <span class="hero-panel-title">ملخص الكتالوج المباشر</span>
+        <span class="hero-panel-tag">روابط رسمية محققة</span>
+      </div>
+      <div class="hero-metrics">
+        <div class="hero-metric">
+          <strong id="appCount" class="tabular">...</strong>
+          <span>تطبيقاً منشوراً</span>
+        </div>
+        <div class="hero-metric">
+          <strong id="categoryCount" class="tabular">...</strong>
+          <span>تصنيفاً منظماً</span>
+        </div>
+        <div class="hero-metric">
+          <strong id="featuredCount" class="tabular">...</strong>
+          <span>تطبيقات مميزة</span>
+        </div>
+        <div class="hero-metric">
+          <strong>مباشر</strong>
+          <span>تحديثات من المصدر الرسمي</span>
+        </div>
+      </div>
+      <div class="hero-assurance">
+        <span>تحميل مجاني ومباشر لأحدث الإصدارات المعتمدة</span>
+        <span class="tabular" style="color:#F5B942;font-weight:600">Android &amp; Multi-Platform</span>
+      </div>
+    </aside>
   </div>
 </section>
 
-<main class="container" id="apps">
-  <div class="section-head">
-    <div>
-      <h2>استكشف التطبيقات</h2>
-      <p>اختر التطبيق الذي تبحث عنه وتعرّف على تفاصيله.</p>
+<main class="container">
+  <!-- Featured Apps Section -->
+  <section id="featuredSection" class="section-block hidden" aria-label="التطبيقات المميزة">
+    <div class="section-head">
+      <div>
+        <h2>التطبيقات المميزة</h2>
+        <p>مختارات مميزة من أحدث التطبيقات المنشورة في Nasser Apps.</p>
+      </div>
     </div>
-    <span id="resultCount" style="font-size:12px;color:#718096"></span>
-  </div>
+    <div class="featured-grid" id="featuredGrid"></div>
+  </section>
 
-  <div class="categories" id="categories"></div>
-  <div class="grid" id="appGrid"></div>
+  <!-- Main Catalog -->
+  <section id="apps" class="section-block">
+    <div class="section-head">
+      <div>
+        <h2>استكشف التطبيقات</h2>
+        <p>اختر التصنيف أو ابحث للوصول السريع إلى تفاصيل التطبيق وإصداراته.</p>
+      </div>
+      <div class="section-meta">
+        <span id="resultCount" class="tabular">جاري التحميل...</span>
+        <button id="clearFiltersBtn" type="button" class="clear-filter-btn hidden">مسح الفلاتر</button>
+      </div>
+    </div>
 
-  <section class="about">
-    <h3>عن Nasser Apps</h3>
-    <p>
-      منصة تجمع تطبيقات ناصر في مكان واحد، لتسهيل اكتشافها
-      والوصول إلى إصداراتها وروابطها الرسمية.
-      جميع التطبيقات المعروضة تخضع للتحديث عند توفر إصدارات جديدة.
-    </p>
+    <div class="categories-bar" id="categories" role="tablist" aria-label="تصنيفات التطبيقات"></div>
+    <div class="apps-grid" id="appGrid"></div>
+  </section>
+
+  <!-- About Section -->
+  <section class="about-panel" id="about">
+    <div>
+      <h3>عن منصة Nasser Apps</h3>
+      <p>
+        بوابة رسمية تجمع تطبيقات ناصر وإصداراتها المعتمدة في مكان واحد. يتم نشر كل إصدار بعد مراجعته واعتماده لتصل إلى رابط التنزيل الصحيح وملاحظات التحديث بسرعة ووضوح.
+      </p>
+    </div>
+    <div class="about-pillars">
+      <div class="pillar">
+        <strong>مصدر رسمي</strong>
+        <span>روابط تنزيل مباشرة وموثقة لكل إصدار منشور.</span>
+      </div>
+      <div class="pillar">
+        <strong>تفاصيل واضحة</strong>
+        <span>معلومات الحجم، المنصة، ورقم الإصدار قبل التحميل.</span>
+      </div>
+      <div class="pillar">
+        <strong>تصفح سريع</strong>
+        <span>تصنيفات مرتبة وبحث فوري متجاوب على الهاتف والكمبيوتر.</span>
+      </div>
+    </div>
   </section>
 </main>
 
 <footer>
   <div class="container footer-row">
-    <p>© <span id="year"></span> Nasser Apps. جميع الحقوق محفوظة.</p>
-    <a href="mailto:contact@example.com">تواصل معنا</a>
+    <p>© <span id="year" class="tabular"></span> Nasser Apps. جميع الحقوق محفوظة.</p>
+    <div class="footer-links">
+      <a href="#apps">الكتالوج</a>
+      <a href="mailto:contact@example.com">تواصل معنا</a>
+    </div>
   </div>
 </footer>
 
-<dialog id="details">
-  <button class="modal-close" onclick="document.getElementById('details').close()">إغلاق ✕</button>
-  <div id="modalContent"></div>
+<dialog id="details" aria-labelledby="modalAppTitle">
+  <div class="modal-shell">
+    <div class="modal-topbar">
+      <span>تفاصيل التطبيق والإصدارات</span>
+      <button type="button" id="modalCloseBtn" class="modal-close">إغلاق ✕</button>
+    </div>
+    <div class="modal-body" id="modalContent"></div>
+  </div>
 </dialog>
 
 <script type="module">
 import { supabase } from './supabase-client.js';
 
+const PLATFORM_LABELS = {
+  android: 'Android',
+  web: 'Web',
+  ios: 'iOS',
+  windows: 'Windows',
+  other: 'أخرى'
+};
+
 let categoriesList = [];
 let categoriesById = new Map();
 let appsList = [];
-let activeCategoryId = "all";
+let activeCategoryId = 'all';
 let isLoading = true;
-let loadError = "";
+let loadError = '';
 
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+const searchInput = document.getElementById('search');
+const headerSearchInput = document.getElementById('headerSearch');
+const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+const detailsDialog = document.getElementById('details');
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
   })[c]);
 }
 
-function safeURL(value){
-  if(!value || typeof value !== "string") return "";
+function safeURL(value) {
+  if (!value || typeof value !== 'string') return '';
   const trimmed = value.trim();
-  if(!trimmed) return "";
-  try{
+  if (!trimmed) return '';
+  try {
     const url = new URL(trimmed);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
-  }catch{
-    return "";
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch {
+    return '';
   }
 }
 
-function formatFileSize(bytes){
+function formatFileSize(bytes) {
   const num = Number(bytes);
-  if(!Number.isFinite(num) || num <= 0) return "";
-  if(num < 1024) return `${num} B`;
-  if(num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
-  if(num < 1024 * 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+  if (!Number.isFinite(num) || num <= 0) return '';
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  if (num < 1024 * 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(1)} MB`;
   return `${(num / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-function parseScreenshots(raw){
-  if(!raw) return [];
+function formatDateAr(isoStr) {
+  if (!isoStr) return '';
+  const date = new Date(isoStr);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatPlatform(platform) {
+  const key = String(platform ?? '').trim().toLowerCase();
+  return PLATFORM_LABELS[key] || platform || 'Android';
+}
+
+function parseScreenshots(raw) {
+  if (!raw) return [];
   let list = [];
-  if(Array.isArray(raw)){
+  if (Array.isArray(raw)) {
     list = raw;
-  }else if(typeof raw === "string"){
+  } else if (typeof raw === 'string') {
     const trimmed = raw.trim();
-    if(trimmed.startsWith("[")){
-      try{
+    if (trimmed.startsWith('[')) {
+      try {
         const parsed = JSON.parse(trimmed);
-        if(Array.isArray(parsed)) list = parsed;
-      }catch{
+        if (Array.isArray(parsed)) list = parsed;
+      } catch {
         list = [];
       }
-    }else if(trimmed){
-      list = trimmed.split(",").map(s=>s.trim());
+    } else if (trimmed) {
+      list = trimmed.split(/[\n,]+/).map((s) => s.trim());
     }
   }
   return list.map(safeURL).filter(Boolean);
 }
 
-function renderAppIcon(app, category){
+function renderAppIcon(app, category) {
   const iconHref = safeURL(app.icon_url);
-  if(iconHref){
-    return `<img src="${escapeHTML(iconHref)}" alt="${escapeHTML(app.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:17px;display:block">`;
+  const fallbackSymbol = escapeHTML((category && category.icon) || '📱');
+  if (iconHref) {
+    return `
+      <img
+        src="${escapeHTML(iconHref)}"
+        alt="${escapeHTML(app.name)}"
+        referrerpolicy="no-referrer"
+        onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
+      >
+      <span class="app-icon-fallback hidden">${fallbackSymbol}</span>
+    `;
   }
-  return escapeHTML((category && category.icon) || "📱");
+  return `<span class="app-icon-fallback">${fallbackSymbol}</span>`;
 }
 
-function renderCategories(){
-  const el = document.getElementById("categories");
+function buildAppCardHTML(app, isFeaturedStyle = false) {
+  const cat = categoriesById.get(String(app.category_id));
+  const catName = cat ? cat.name : '';
+  const subtitle = [app.name_en, catName].filter(Boolean).join(' · ');
+  const cardSummary = app.short_description || app.description || 'تطبيق متاح عبر منصة Nasser Apps.';
+  const latest = app.latestVersion;
+  const versionText = latest && latest.version ? latest.version : 'قريباً';
+  const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '';
+  const downloadHref = latest ? safeURL(latest.download_url) : '';
+  const platformLabel = formatPlatform(app.platform);
+
+  return `
+    <article class="app-card ${isFeaturedStyle ? 'featured-card' : ''}">
+      <div>
+        <div class="app-card-head">
+          <div class="app-icon-box">${renderAppIcon(app, cat)}</div>
+          <div class="app-title-wrap">
+            <div class="app-title-row">
+              <h3 class="app-title">${escapeHTML(app.name)}</h3>
+              ${app.featured ? '<span class="featured-star">★ مميز</span>' : ''}
+            </div>
+            <div class="app-sub">${escapeHTML(subtitle || platformLabel)}</div>
+          </div>
+        </div>
+        <p class="app-summary" style="margin-top:14px">${escapeHTML(cardSummary)}</p>
+      </div>
+
+      <div>
+        <div class="app-meta-line">
+          <span class="meta-strong">${escapeHTML(platformLabel)}</span>
+          <span class="meta-sep">·</span>
+          <span class="tabular">الإصدار: <span class="meta-strong ltr-text">${escapeHTML(versionText)}</span></span>
+          ${sizeText ? `<span class="meta-sep">·</span><span class="tabular">${escapeHTML(sizeText)}</span>` : ''}
+        </div>
+        <div class="card-actions" style="margin-top:14px">
+          <button type="button" class="btn btn-secondary" data-details-id="${escapeHTML(app.id)}">التفاصيل</button>
+          ${downloadHref
+            ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تحميل</a>`
+            : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
+          }
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderCategories() {
+  const el = document.getElementById('categories');
+  if (isLoading) {
+    el.innerHTML = Array.from({ length: 4 })
+      .map(() => '<div class="skel" style="width:96px;height:38px;border-radius:10px"></div>')
+      .join('');
+    return;
+  }
+
+  const countByCat = new Map();
+  for (const app of appsList) {
+    const key = String(app.category_id);
+    countByCat.set(key, (countByCat.get(key) || 0) + 1);
+  }
+
   const buttons = [
-    `<button type="button" class="category ${activeCategoryId === 'all' ? 'active' : ''}" data-category-id="all">الكل</button>`,
-    ...categoriesList.map(c=>`
-      <button type="button" class="category ${String(c.id) === String(activeCategoryId) ? 'active' : ''}" data-category-id="${escapeHTML(c.id)}">${escapeHTML(c.name)}</button>
-    `)
+    `<button type="button" class="category-btn ${activeCategoryId === 'all' ? 'active' : ''}" data-category-id="all">
+      <span class="cat-icon" aria-hidden="true">❖</span>
+      <span>الكل</span>
+      <span class="cat-count tabular">${appsList.length}</span>
+    </button>`,
+    ...categoriesList.map((c) => {
+      const active = String(c.id) === String(activeCategoryId);
+      const count = countByCat.get(String(c.id)) || 0;
+      return `
+        <button type="button" class="category-btn ${active ? 'active' : ''}" data-category-id="${escapeHTML(c.id)}">
+          ${c.icon ? `<span class="cat-icon" aria-hidden="true">${escapeHTML(c.icon)}</span>` : ''}
+          <span>${escapeHTML(c.name)}</span>
+          <span class="cat-count tabular">${count}</span>
+        </button>
+      `;
+    })
   ];
-  el.innerHTML = buttons.join("");
+  el.innerHTML = buttons.join('');
 }
 
-function setCategory(categoryId){
+function renderFeaturedApps() {
+  const section = document.getElementById('featuredSection');
+  const grid = document.getElementById('featuredGrid');
+
+  if (isLoading || loadError) {
+    section.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  const featuredApps = appsList.filter((a) => a.featured === true);
+  document.getElementById('featuredCount').textContent = String(featuredApps.length);
+
+  if (!featuredApps.length) {
+    section.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  section.classList.remove('hidden');
+  grid.innerHTML = featuredApps.map((a) => buildAppCardHTML(a, true)).join('');
+}
+
+function setCategory(categoryId) {
   activeCategoryId = categoryId;
   renderCategories();
   renderApps();
 }
 
-function renderApps(){
-  const grid = document.getElementById("appGrid");
-  const resultCountEl = document.getElementById("resultCount");
-  const appCountEl = document.getElementById("appCount");
+function renderSkeletonGrid() {
+  return Array.from({ length: 6 }).map(() => `
+    <div class="skeleton-card" aria-hidden="true">
+      <div style="display:flex;gap:14px;align-items:center">
+        <div class="skel" style="width:60px;height:60px;border-radius:15px;flex-shrink:0"></div>
+        <div style="flex:1">
+          <div class="skel" style="height:16px;width:62%;margin-bottom:8px"></div>
+          <div class="skel" style="height:12px;width:44%"></div>
+        </div>
+      </div>
+      <div class="skel" style="height:13px;width:92%;margin-top:18px"></div>
+      <div class="skel" style="height:13px;width:74%;margin-top:8px"></div>
+      <div style="display:flex;gap:10px;margin-top:20px">
+        <div class="skel" style="height:38px;flex:1;border-radius:10px"></div>
+        <div class="skel" style="height:38px;flex:1;border-radius:10px"></div>
+      </div>
+    </div>
+  `).join('');
+}
 
-  if(isLoading){
-    resultCountEl.textContent = "جاري التحميل...";
-    appCountEl.textContent = "...";
-    grid.innerHTML = '<div class="empty">جاري تحميل التطبيقات...</div>';
+function renderApps() {
+  const grid = document.getElementById('appGrid');
+  const resultCountEl = document.getElementById('resultCount');
+  const appCountEl = document.getElementById('appCount');
+  const categoryCountEl = document.getElementById('categoryCount');
+  const featuredCountEl = document.getElementById('featuredCount');
+
+  if (isLoading) {
+    resultCountEl.textContent = 'جاري تحميل الكتالوج...';
+    appCountEl.textContent = '...';
+    categoryCountEl.textContent = '...';
+    featuredCountEl.textContent = '...';
+    clearFiltersBtn.classList.add('hidden');
+    grid.innerHTML = renderSkeletonGrid();
     return;
   }
 
-  if(loadError){
-    resultCountEl.textContent = "تعذر التحميل";
-    appCountEl.textContent = "0";
+  if (loadError) {
+    resultCountEl.textContent = 'تعذر التحميل';
+    appCountEl.textContent = '0';
+    categoryCountEl.textContent = '0';
+    featuredCountEl.textContent = '0';
+    clearFiltersBtn.classList.add('hidden');
     grid.innerHTML = `
-      <div class="empty">
-        <p style="margin:0 0 14px">${escapeHTML(loadError)}</p>
-        <button type="button" class="btn btn-secondary" data-retry="true" style="max-width:170px">إعادة المحاولة</button>
+      <div class="state-panel error-panel">
+        <div class="state-icon" aria-hidden="true">!</div>
+        <h3>تعذر تحميل التطبيقات</h3>
+        <p>${escapeHTML(loadError)}</p>
+        <button type="button" class="btn btn-primary" data-retry="true">إعادة المحاولة</button>
       </div>
     `;
     return;
   }
 
-  const query = document.getElementById("search").value.trim().toLowerCase();
-  const filtered = appsList.filter(a=>{
-    const matchesCategory = activeCategoryId === "all" || String(a.category_id) === String(activeCategoryId);
+  const query = searchInput.value.trim().toLowerCase();
+  const hasFilters = activeCategoryId !== 'all' || query.length > 0;
+  clearFiltersBtn.classList.toggle('hidden', !hasFilters);
+
+  const filtered = appsList.filter((a) => {
+    const matchesCategory = activeCategoryId === 'all' || String(a.category_id) === String(activeCategoryId);
     const cat = categoriesById.get(String(a.category_id));
     const text = [
       a.name,
@@ -328,205 +1373,330 @@ function renderApps(){
       a.short_description,
       a.description,
       a.platform,
-      cat ? cat.name : "",
-      cat ? cat.name_en : ""
-    ].filter(Boolean).join(" ").toLowerCase();
+      cat ? cat.name : '',
+      cat ? cat.name_en : ''
+    ].filter(Boolean).join(' ').toLowerCase();
     return matchesCategory && text.includes(query);
   });
 
-  resultCountEl.textContent = `${filtered.length} تطبيق`;
   appCountEl.textContent = String(appsList.length);
+  categoryCountEl.textContent = String(categoriesList.length);
+  resultCountEl.textContent = `${filtered.length} من ${appsList.length} تطبيق`;
 
-  if(!appsList.length){
-    grid.innerHTML = '<div class="empty">لا توجد تطبيقات منشورة حالياً.</div>';
-    return;
-  }
-
-  if(!filtered.length){
-    grid.innerHTML = '<div class="empty">لا توجد تطبيقات مطابقة لبحثك.</div>';
-    return;
-  }
-
-  grid.innerHTML = filtered.map(a=>{
-    const cat = categoriesById.get(String(a.category_id));
-    const catName = cat ? cat.name : "";
-    const subtitle = [a.name_en, catName].filter(Boolean).join(" · ");
-    const cardSummary = a.short_description || a.description || "";
-    const latest = a.latestVersion;
-    const versionText = latest && latest.version ? latest.version : "قريباً";
-    const downloadHref = latest ? safeURL(latest.download_url) : "";
-
-    return `
-      <article class="card">
-        <div class="app-top">
-          <div class="app-icon">${renderAppIcon(a, cat)}</div>
-          <div>
-            <div class="app-name">${escapeHTML(a.name)}</div>
-            <div class="app-category">${escapeHTML(subtitle)}</div>
-          </div>
-        </div>
-        <p class="description">${escapeHTML(cardSummary)}</p>
-        <div class="meta">
-          <span>${escapeHTML(a.platform || "Android")}</span>
-          <span>الإصدار: ${escapeHTML(versionText)}</span>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn btn-secondary" data-details-id="${escapeHTML(a.id)}">التفاصيل</button>
-          ${downloadHref
-            ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تحميل</a>`
-            : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
-          }
-        </div>
-      </article>
+  if (!appsList.length) {
+    grid.innerHTML = `
+      <div class="state-panel">
+        <div class="state-icon" aria-hidden="true">📦</div>
+        <h3>لا توجد تطبيقات منشورة حالياً</h3>
+        <p>سيتم عرض التطبيقات هنا فور نشرها واعتمادها عبر لوحة الإدارة.</p>
+      </div>
     `;
-  }).join("");
+    return;
+  }
+
+  if (!filtered.length) {
+    grid.innerHTML = `
+      <div class="state-panel">
+        <div class="state-icon" aria-hidden="true">⌕</div>
+        <h3>لم يتم العثور على تطبيقات مطابقة</h3>
+        <p>جرّب تعديل كلمات البحث أو اختيار تصنيف آخر.</p>
+        <button type="button" class="btn btn-secondary" data-clear-filters="true">عرض جميع التطبيقات</button>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((a) => buildAppCardHTML(a, false)).join('');
 }
 
-function showDetails(id){
-  const a = appsList.find(x=>String(x.id) === String(id));
-  if(!a) return;
+function showDetails(id) {
+  const a = appsList.find((x) => String(x.id) === String(id));
+  if (!a) return;
 
   const cat = categoriesById.get(String(a.category_id));
-  const catName = cat ? cat.name : "";
-  const subtitle = [a.name_en, catName].filter(Boolean).join(" · ");
+  const catName = cat ? cat.name : '';
+  const subtitle = [a.name_en, catName].filter(Boolean).join(' · ');
   const latest = a.latestVersion;
-  const versionText = latest && latest.version ? latest.version : "قريباً";
-  const sizeText = latest ? formatFileSize(latest.file_size_bytes) : "";
-  const downloadHref = latest ? safeURL(latest.download_url) : "";
+  const versionText = latest && latest.version ? latest.version : 'قريباً';
+  const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '';
+  const downloadHref = latest ? safeURL(latest.download_url) : '';
   const screenshots = parseScreenshots(a.screenshots);
-  const iconHref = safeURL(a.icon_url);
-
-  const iconHtml = iconHref
-    ? `<div class="app-icon" style="margin-top:25px">${renderAppIcon(a, cat)}</div>`
-    : `<div style="font-size:42px;margin-top:25px">${escapeHTML((cat && cat.icon) || "📱")}</div>`;
+  const platformLabel = formatPlatform(a.platform);
+  const publishedVersions = Array.isArray(a.publishedVersions) ? a.publishedVersions : [];
 
   const screenshotsHtml = screenshots.length
     ? `
-      <div style="margin:14px 0">
-        <p style="margin:0 0 8px;font-weight:bold;font-size:13px">صور التطبيق</p>
-        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
-          ${screenshots.map(src=>`
-            <a href="${escapeHTML(src)}" target="_blank" rel="noopener noreferrer" style="flex-shrink:0">
-              <img src="${escapeHTML(src)}" alt="${escapeHTML(a.name)}" style="height:130px;width:auto;border-radius:10px;border:1px solid var(--border);display:block">
+      <div class="modal-section">
+        <h4 class="modal-section-title">لقطات الشاشة</h4>
+        <div class="screenshots-strip">
+          ${screenshots.map((src, idx) => `
+            <a class="screenshot-link" href="${escapeHTML(src)}" target="_blank" rel="noopener noreferrer">
+              <img
+                src="${escapeHTML(src)}"
+                alt="${escapeHTML(a.name)} - صورة ${idx + 1}"
+                referrerpolicy="no-referrer"
+                onerror="this.closest('a').classList.add('hidden')"
+              >
             </a>
-          `).join("")}
+          `).join('')}
         </div>
       </div>
     `
-    : "";
+    : '';
 
   const releaseNotesHtml = latest && latest.release_notes
-    ? `<p style="font-size:13px;color:#526078"><strong>ملاحظات الإصدار:</strong> ${escapeHTML(latest.release_notes)}</p>`
-    : "";
+    ? `
+      <div class="modal-section">
+        <h4 class="modal-section-title">ما الجديد في الإصدار ${escapeHTML(versionText)}</h4>
+        <div class="release-notes-box">${escapeHTML(latest.release_notes)}</div>
+      </div>
+    `
+    : '';
 
-  document.getElementById("modalContent").innerHTML = `
-    ${iconHtml}
-    <h2 style="margin-bottom:4px">${escapeHTML(a.name)}</h2>
-    ${subtitle ? `<p style="color:#718096;margin-top:0">${escapeHTML(subtitle)}</p>` : ""}
-    <p>${escapeHTML(a.description || a.short_description || "")}</p>
-    <p>المنصة: ${escapeHTML(a.platform || "Android")}</p>
-    <p>الإصدار: ${escapeHTML(versionText)}</p>
-    ${sizeText ? `<p>حجم الملف: ${escapeHTML(sizeText)}</p>` : ""}
-    ${latest && latest.min_android_version ? `<p>أقل إصدار أندرويد: ${escapeHTML(latest.min_android_version)}</p>` : ""}
+  const versionsHistoryHtml = publishedVersions.length
+    ? `
+      <div class="modal-section">
+        <h4 class="modal-section-title">سجل الإصدارات المنشورة</h4>
+        <div class="versions-history">
+          ${publishedVersions.map((ver) => {
+            const verHref = safeURL(ver.download_url);
+            const verSize = formatFileSize(ver.file_size_bytes);
+            const verDate = formatDateAr(ver.published_at || ver.created_at);
+            return `
+              <div class="version-history-row">
+                <div>
+                  <strong class="tabular ltr-text">v${escapeHTML(ver.version)}</strong>
+                  ${ver.is_latest ? '<span style="color:#2563EB;font-size:12px;font-weight:700;margin-inline-start:6px">الأحدث</span>' : ''}
+                  <div class="version-history-meta tabular">
+                    ${[verDate, verSize, ver.min_android_version ? `Android ${ver.min_android_version}` : ''].filter(Boolean).join(' · ') || 'إصدار منشور'}
+                  </div>
+                </div>
+                ${verHref
+                  ? `<a class="btn btn-secondary" style="padding:7px 13px;font-size:12.5px" href="${escapeHTML(verHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
+                  : '<span style="font-size:12px;color:#94A3B8">غير متاح</span>'
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-hero">
+      <div class="modal-app-id">
+        <div class="app-icon-box modal-icon">${renderAppIcon(a, cat)}</div>
+        <div>
+          <h2 id="modalAppTitle">${escapeHTML(a.name)}</h2>
+          ${subtitle ? `<div class="modal-app-sub">${escapeHTML(subtitle)}</div>` : ''}
+          ${a.featured ? '<div class="featured-star" style="margin-top:4px">★ تطبيق مميز</div>' : ''}
+        </div>
+      </div>
+      <div class="modal-download-box">
+        ${downloadHref
+          ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تحميل التطبيق</a>`
+          : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
+        }
+        <span class="modal-download-note tabular">${escapeHTML([versionText, sizeText].filter(Boolean).join(' · '))}</span>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h4 class="modal-section-title">نبذة عن التطبيق</h4>
+      <p class="modal-description">${escapeHTML(a.description || a.short_description || 'لا يوجد وصف مفصل مضاف لهذا التطبيق حالياً.')}</p>
+    </div>
+
+    <div class="modal-section">
+      <h4 class="modal-section-title">المعلومات التقنية</h4>
+      <div class="specs-grid">
+        <div class="spec-item">
+          <span>المنصة</span>
+          <strong>${escapeHTML(platformLabel)}</strong>
+        </div>
+        <div class="spec-item">
+          <span>الإصدار الأحدث</span>
+          <strong class="tabular ltr-text">${escapeHTML(versionText)}</strong>
+        </div>
+        <div class="spec-item">
+          <span>حجم الملف</span>
+          <strong class="tabular">${escapeHTML(sizeText || 'غير محدد')}</strong>
+        </div>
+        ${latest && latest.build_number ? `
+          <div class="spec-item">
+            <span>رقم البناء</span>
+            <strong class="tabular">${escapeHTML(latest.build_number)}</strong>
+          </div>
+        ` : ''}
+        ${latest && latest.min_android_version ? `
+          <div class="spec-item">
+            <span>الحد الأدنى للنظام</span>
+            <strong class="tabular ltr-text">${escapeHTML(latest.min_android_version)}</strong>
+          </div>
+        ` : ''}
+        ${latest && (latest.published_at || latest.created_at) ? `
+          <div class="spec-item">
+            <span>تاريخ النشر</span>
+            <strong class="tabular">${escapeHTML(formatDateAr(latest.published_at || latest.created_at))}</strong>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+
     ${releaseNotesHtml}
     ${screenshotsHtml}
-    <div class="actions" style="margin-top:16px">
-      ${downloadHref
-        ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تحميل APK</a>`
-        : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
-      }
-    </div>
+    ${versionsHistoryHtml}
   `;
-  document.getElementById("details").showModal();
+
+  detailsDialog.showModal();
 }
 
-async function loadStoreData(){
+async function loadStoreData() {
   isLoading = true;
-  loadError = "";
+  loadError = '';
   renderCategories();
+  renderFeaturedApps();
   renderApps();
 
-  try{
+  try {
     const [categoriesRes, appsRes, versionsRes] = await Promise.all([
       supabase
-        .from("categories")
-        .select("id, name, name_en, slug, description, icon, sort_order, created_at")
-        .order("sort_order", { ascending: true })
-        .order("name", { ascending: true }),
+        .from('categories')
+        .select('id, name, name_en, slug, description, icon, sort_order, created_at')
+        .order('sort_order', { ascending: true })
+        .order('name', { ascending: true }),
       supabase
-        .from("apps")
-        .select("id, category_id, name, name_en, slug, short_description, description, icon_url, screenshots, platform, status, featured, sort_order, created_at, updated_at")
-        .eq("status", "published")
-        .order("featured", { ascending: false })
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false }),
+        .from('apps')
+        .select('id, category_id, name, name_en, slug, short_description, description, icon_url, screenshots, platform, status, featured, sort_order, created_at, updated_at')
+        .eq('status', 'published')
+        .order('featured', { ascending: false })
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
       supabase
-        .from("app_versions")
-        .select("id, app_id, version, build_number, release_notes, download_url, file_size_bytes, min_android_version, is_latest, is_published, published_at, created_at")
-        .eq("is_published", true)
-        .eq("is_latest", true)
-        .order("published_at", { ascending: false })
-        .order("created_at", { ascending: false })
+        .from('app_versions')
+        .select('id, app_id, version, build_number, release_notes, download_url, file_size_bytes, min_android_version, is_latest, is_published, published_at, created_at')
+        .eq('is_published', true)
+        .order('is_latest', { ascending: false })
+        .order('published_at', { ascending: false })
+        .order('created_at', { ascending: false })
     ]);
 
-    if(categoriesRes.error) throw categoriesRes.error;
-    if(appsRes.error) throw appsRes.error;
-    if(versionsRes.error) throw versionsRes.error;
+    if (categoriesRes.error) throw categoriesRes.error;
+    if (appsRes.error) throw appsRes.error;
+    if (versionsRes.error) throw versionsRes.error;
 
     categoriesList = categoriesRes.data ?? [];
-    categoriesById = new Map(categoriesList.map(c=>[String(c.id), c]));
+    categoriesById = new Map(categoriesList.map((c) => [String(c.id), c]));
 
     const latestVersionByAppId = new Map();
-    for(const v of (versionsRes.data ?? [])){
-      if(v.is_published !== true || v.is_latest !== true) continue;
+    const publishedVersionsByAppId = new Map();
+
+    for (const v of (versionsRes.data ?? [])) {
+      if (v.is_published !== true) continue;
       const key = String(v.app_id);
-      if(!latestVersionByAppId.has(key)){
+      if (!publishedVersionsByAppId.has(key)) {
+        publishedVersionsByAppId.set(key, []);
+      }
+      publishedVersionsByAppId.get(key).push(v);
+
+      if (v.is_latest === true && !latestVersionByAppId.has(key)) {
         latestVersionByAppId.set(key, v);
       }
     }
 
     appsList = (appsRes.data ?? [])
-      .filter(a=>a.status === "published")
-      .map(a=>({
+      .filter((a) => a.status === 'published')
+      .map((a) => ({
         ...a,
-        latestVersion: latestVersionByAppId.get(String(a.id)) || null
+        latestVersion: latestVersionByAppId.get(String(a.id)) || null,
+        publishedVersions: publishedVersionsByAppId.get(String(a.id)) || []
       }));
 
-    if(activeCategoryId !== "all" && !categoriesById.has(String(activeCategoryId))){
-      activeCategoryId = "all";
+    if (activeCategoryId !== 'all' && !categoriesById.has(String(activeCategoryId))) {
+      activeCategoryId = 'all';
     }
 
     isLoading = false;
-  }catch(err){
-    console.error("Failed to load store data:", err);
+  } catch (err) {
+    console.error('Failed to load store data:', err);
     isLoading = false;
-    loadError = "تعذر الاتصال بقاعدة البيانات حالياً. يرجى المحاولة مرة أخرى.";
+    loadError = 'تعذر الاتصال بقاعدة البيانات حالياً. يرجى المحاولة لاحقاً أو إعادة المحاولة.';
   }
 
+  renderCategories();
+  renderFeaturedApps();
+  renderApps();
+}
+
+function resetFilters() {
+  activeCategoryId = 'all';
+  searchInput.value = '';
+  headerSearchInput.value = '';
   renderCategories();
   renderApps();
 }
 
-document.getElementById("categories").addEventListener("click", (e)=>{
-  const btn = e.target.closest("[data-category-id]");
-  if(!btn) return;
-  setCategory(btn.getAttribute("data-category-id"));
+document.getElementById('categories').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-category-id]');
+  if (!btn) return;
+  setCategory(btn.getAttribute('data-category-id'));
 });
 
-document.getElementById("appGrid").addEventListener("click", (e)=>{
-  const retryBtn = e.target.closest("[data-retry]");
-  if(retryBtn){
+function handleCardGridClick(e) {
+  const retryBtn = e.target.closest('[data-retry]');
+  if (retryBtn) {
     loadStoreData();
     return;
   }
-  const detailsBtn = e.target.closest("[data-details-id]");
-  if(detailsBtn){
-    showDetails(detailsBtn.getAttribute("data-details-id"));
+  const clearBtn = e.target.closest('[data-clear-filters]');
+  if (clearBtn) {
+    resetFilters();
+    return;
+  }
+  const detailsBtn = e.target.closest('[data-details-id]');
+  if (detailsBtn) {
+    showDetails(detailsBtn.getAttribute('data-details-id'));
+  }
+}
+
+document.getElementById('appGrid').addEventListener('click', handleCardGridClick);
+document.getElementById('featuredGrid').addEventListener('click', handleCardGridClick);
+clearFiltersBtn.addEventListener('click', resetFilters);
+
+searchInput.addEventListener('input', () => {
+  headerSearchInput.value = searchInput.value;
+  renderApps();
+});
+
+headerSearchInput.addEventListener('input', () => {
+  searchInput.value = headerSearchInput.value;
+  renderApps();
+});
+
+headerSearchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('apps').scrollIntoView({ behavior: 'smooth' });
   }
 });
 
-document.getElementById("search").addEventListener("input", renderApps);
-document.getElementById("year").textContent = new Date().getFullYear();
+document.getElementById('heroSearchForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  renderApps();
+  document.getElementById('apps').scrollIntoView({ behavior: 'smooth' });
+});
+
+document.getElementById('modalCloseBtn').addEventListener('click', () => {
+  detailsDialog.close();
+});
+
+detailsDialog.addEventListener('click', (e) => {
+  if (e.target === detailsDialog) {
+    detailsDialog.close();
+  }
+});
+
+document.getElementById('year').textContent = new Date().getFullYear();
 
 window.renderApps = renderApps;
 window.showDetails = showDetails;

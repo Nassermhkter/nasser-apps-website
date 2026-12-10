@@ -1,6 +1,6 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
 
-const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB (Supabase standard plan/object limit)
+const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 const ALLOWED_PLATFORMS = ['android', 'web', 'ios', 'windows', 'other'];
 const PLATFORM_LABELS = {
   android: 'Android',
@@ -8,6 +8,25 @@ const PLATFORM_LABELS = {
   ios: 'iOS',
   windows: 'Windows',
   other: 'أخرى'
+};
+
+const TAB_META = {
+  overview: {
+    title: 'نظرة عامة على المنصة',
+    subtitle: 'ملخص التطبيقات والتصنيفات وحالة الإصدارات المنشورة'
+  },
+  apps: {
+    title: 'إدارة التطبيقات',
+    subtitle: 'إضافة وتعديل ونشر وأرشفة التطبيقات في المتجر'
+  },
+  categories: {
+    title: 'إدارة التصنيفات',
+    subtitle: 'تنظيم تصنيفات المتجر وأيقوناتها وترتيب ظهورها'
+  },
+  versions: {
+    title: 'الإصدارات ورفع APK',
+    subtitle: 'رفع حزم APK إلى التخزين وإدارة المسودات والنشر الذري'
+  }
 };
 
 let authCheckSeq = 0;
@@ -20,7 +39,7 @@ const state = {
   categories: [],
   apps: [],
   versions: [],
-  activeTab: 'apps',
+  activeTab: 'overview',
   selectedVersionAppId: '',
   confirmResolver: null,
   isUploading: false
@@ -30,7 +49,17 @@ const els = {
   authGate: document.getElementById('authGate'),
   accessDeniedView: document.getElementById('accessDeniedView'),
   adminShell: document.getElementById('adminShell'),
+  adminSidebar: document.getElementById('adminSidebar'),
+  sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+  mobileMenuBtn: document.getElementById('mobileMenuBtn'),
+  sidebarCloseBtn: document.getElementById('sidebarCloseBtn'),
+  activeSectionTitle: document.getElementById('activeSectionTitle'),
+  activeSectionSubtitle: document.getElementById('activeSectionSubtitle'),
+  refreshDataBtn: document.getElementById('refreshDataBtn'),
+  quickAddAppBtn: document.getElementById('quickAddAppBtn'),
+
   adminBadge: document.getElementById('adminBadge'),
+  adminEmailDisplay: document.getElementById('adminEmailDisplay'),
   signOutBtn: document.getElementById('signOutBtn'),
   deniedSignOutBtn: document.getElementById('deniedSignOutBtn'),
   deniedMessage: document.getElementById('deniedMessage'),
@@ -44,12 +73,18 @@ const els = {
 
   globalAlert: document.getElementById('globalAlert'),
 
+  navAppsCount: document.getElementById('navAppsCount'),
+  navCategoriesCount: document.getElementById('navCategoriesCount'),
+  navVersionsCount: document.getElementById('navVersionsCount'),
+
   statTotalApps: document.getElementById('statTotalApps'),
   statPublishedApps: document.getElementById('statPublishedApps'),
   statDraftArchivedApps: document.getElementById('statDraftArchivedApps'),
   statCategories: document.getElementById('statCategories'),
   statPublishedVersions: document.getElementById('statPublishedVersions'),
   statDraftVersions: document.getElementById('statDraftVersions'),
+  overviewRecentApps: document.getElementById('overviewRecentApps'),
+  overviewRecentVersions: document.getElementById('overviewRecentVersions'),
 
   appForm: document.getElementById('appForm'),
   appEditId: document.getElementById('appEditId'),
@@ -63,6 +98,7 @@ const els = {
   appStatus: document.getElementById('appStatus'),
   appSortOrder: document.getElementById('appSortOrder'),
   appIconUrl: document.getElementById('appIconUrl'),
+  appIconPreview: document.getElementById('appIconPreview'),
   appShortDesc: document.getElementById('appShortDesc'),
   appDesc: document.getElementById('appDesc'),
   appScreenshots: document.getElementById('appScreenshots'),
@@ -88,6 +124,13 @@ const els = {
   categoriesListContainer: document.getElementById('categoriesListContainer'),
   categoriesCountBadge: document.getElementById('categoriesCountBadge'),
 
+  selectedAppBannerIcon: document.getElementById('selectedAppBannerIcon'),
+  selectedAppBannerName: document.getElementById('selectedAppBannerName'),
+  selectedAppBannerMeta: document.getElementById('selectedAppBannerMeta'),
+  apkNoAppNotice: document.getElementById('apkNoAppNotice'),
+  apkUploadBox: document.getElementById('apkUploadBox'),
+  apkTargetAppText: document.getElementById('apkTargetAppText'),
+
   versionForm: document.getElementById('versionForm'),
   versionEditId: document.getElementById('versionEditId'),
   versionFormTitle: document.getElementById('versionFormTitle'),
@@ -97,7 +140,9 @@ const els = {
   verBuildNumber: document.getElementById('verBuildNumber'),
   verMinAndroid: document.getElementById('verMinAndroid'),
   verFileSize: document.getElementById('verFileSize'),
+  verFileSizeFormatted: document.getElementById('verFileSizeFormatted'),
   verDownloadUrl: document.getElementById('verDownloadUrl'),
+  verDownloadPreview: document.getElementById('verDownloadPreview'),
   verReleaseNotes: document.getElementById('verReleaseNotes'),
   verSaveBtn: document.getElementById('verSaveBtn'),
   versionAppSelect: document.getElementById('versionAppSelect'),
@@ -108,6 +153,8 @@ const els = {
   apkUploadBtn: document.getElementById('apkUploadBtn'),
   apkFileInfo: document.getElementById('apkFileInfo'),
   apkProgressWrap: document.getElementById('apkProgressWrap'),
+  apkProgressStatusLabel: document.getElementById('apkProgressStatusLabel'),
+  apkProgressPercent: document.getElementById('apkProgressPercent'),
   apkProgressBar: document.getElementById('apkProgressBar'),
   apkProgressText: document.getElementById('apkProgressText'),
   apkUploadStatus: document.getElementById('apkUploadStatus'),
@@ -119,7 +166,9 @@ const els = {
   confirmCancelBtn: document.getElementById('confirmCancelBtn')
 };
 
-document.getElementById('year').textContent = new Date().getFullYear();
+document.querySelectorAll('.year-copy').forEach((el) => {
+  el.textContent = String(new Date().getFullYear());
+});
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -171,6 +220,30 @@ function formatFileSize(bytes) {
   return `${(num / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+function formatDateShort(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function renderIconMarkup(iconUrl, fallbackEmoji = '📱', alt = '') {
+  const href = safeURL(iconUrl);
+  const safeFallback = escapeHTML(fallbackEmoji || '📱');
+  if (!href) {
+    return `<span>${safeFallback}</span>`;
+  }
+  return `
+    <img
+      src="${escapeHTML(href)}"
+      alt="${escapeHTML(alt)}"
+      referrerpolicy="no-referrer"
+      onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
+    >
+    <span class="hidden">${safeFallback}</span>
+  `;
+}
+
 function showAlert(el, message, type = 'info') {
   if (!message) {
     el.className = 'alert hidden';
@@ -186,6 +259,27 @@ function showGlobalAlert(message, type = 'info') {
   if (message) {
     els.globalAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+}
+
+function setMobileSidebarOpen(isOpen) {
+  els.adminSidebar.classList.toggle('is-open', isOpen);
+  els.sidebarBackdrop.classList.toggle('hidden', !isOpen);
+}
+
+function switchTab(tab) {
+  if (!TAB_META[tab]) return;
+  state.activeTab = tab;
+
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+  });
+  document.querySelectorAll('.tab-panel').forEach((p) => {
+    p.classList.toggle('hidden', p.id !== `tab-${tab}`);
+  });
+
+  els.activeSectionTitle.textContent = TAB_META[tab].title;
+  els.activeSectionSubtitle.textContent = TAB_META[tab].subtitle;
+  setMobileSidebarOpen(false);
 }
 
 function confirmAction(title, message, okLabel = 'تأكيد', danger = false) {
@@ -232,6 +326,9 @@ function clearAdminState() {
   els.appsListContainer.innerHTML = '';
   els.categoriesListContainer.innerHTML = '';
   els.versionsListContainer.innerHTML = '';
+  els.overviewRecentApps.innerHTML = '';
+  els.overviewRecentVersions.innerHTML = '';
+  els.adminEmailDisplay.textContent = '';
   showGlobalAlert('');
 }
 
@@ -243,6 +340,10 @@ function showView(viewName) {
   const showAdminHeaderControls = viewName === 'admin';
   els.adminBadge.classList.toggle('hidden', !showAdminHeaderControls);
   els.signOutBtn.classList.toggle('hidden', !showAdminHeaderControls);
+
+  if (viewName !== 'admin') {
+    setMobileSidebarOpen(false);
+  }
 }
 
 async function verifyAdminAndBoot(session) {
@@ -292,8 +393,10 @@ async function verifyAdminAndBoot(session) {
   }
 
   state.profile = profile;
-  els.adminBadge.textContent = profile.display_name || session.user.email || 'مدير النظام';
+  els.adminBadge.textContent = profile.display_name || 'مدير النظام';
+  els.adminEmailDisplay.textContent = session.user.email || '';
   showView('admin');
+  switchTab(state.activeTab || 'overview');
   await loadAllAdminData(currentAuthSeq);
 }
 
@@ -318,7 +421,6 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
         .order('created_at', { ascending: false })
     ]);
 
-    // Ignore stale responses if auth state or a newer load superseded this request
     if (expectedAuthSeq !== authCheckSeq || currentDataSeq !== dataLoadSeq) {
       return;
     }
@@ -355,11 +457,15 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
 
 function renderAll() {
   renderStats();
+  renderOverview();
   renderCategorySelects();
   renderCategoriesList();
   renderAppsList();
   renderVersionAppSelects();
+  updateVersionUploadState();
   renderVersionsList();
+  updateAppIconPreview();
+  updateVersionFileHelpers();
 }
 
 function renderStats() {
@@ -376,6 +482,80 @@ function renderStats() {
   els.statCategories.textContent = String(totalCategories);
   els.statPublishedVersions.textContent = String(publishedVersions);
   els.statDraftVersions.textContent = String(draftVersions);
+
+  els.navAppsCount.textContent = String(totalApps);
+  els.navCategoriesCount.textContent = String(totalCategories);
+  els.navVersionsCount.textContent = String(state.versions.length);
+}
+
+function renderOverview() {
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+  const appMap = new Map(state.apps.map((a) => [String(a.id), a]));
+  const statusLabels = {
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
+  };
+
+  const recentApps = state.apps.slice(0, 5);
+  if (!recentApps.length) {
+    els.overviewRecentApps.innerHTML = '<div class="empty-box">لا توجد تطبيقات مضافة بعد.</div>';
+  } else {
+    els.overviewRecentApps.innerHTML = recentApps.map((a) => {
+      const cat = catMap.get(String(a.category_id));
+      const st = statusLabels[a.status] || { text: a.status, cls: '' };
+      return `
+        <div class="item-row">
+          <div class="item-main">
+            <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+            <div>
+              <div class="item-title">${escapeHTML(a.name)}</div>
+              <div class="item-meta">
+                <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+                <span class="meta-sep">·</span>
+                <span>${escapeHTML(PLATFORM_LABELS[normalizePlatform(a.platform)] || a.platform)}</span>
+                ${cat ? `<span class="meta-sep">·</span><span>${escapeHTML(cat.name)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-overview-app-versions="${escapeHTML(a.id)}">الإصدارات</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const recentVersions = state.versions.slice(0, 5);
+  if (!recentVersions.length) {
+    els.overviewRecentVersions.innerHTML = '<div class="empty-box">لا توجد إصدارات مسجلة بعد.</div>';
+  } else {
+    els.overviewRecentVersions.innerHTML = recentVersions.map((v) => {
+      const parent = appMap.get(String(v.app_id));
+      return `
+        <div class="item-row">
+          <div class="item-main">
+            <div class="item-icon">📦</div>
+            <div>
+              <div class="item-title">
+                <span>${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</span>
+                <span class="tabular ltr-text" style="color:var(--blue)">v${escapeHTML(v.version)}</span>
+              </div>
+              <div class="item-meta">
+                <span class="status-tag ${v.is_published ? 'status-published' : 'status-draft'}">${v.is_published ? 'منشور' : 'مسودة'}</span>
+                ${v.is_latest ? '<span class="status-tag status-latest">الأحدث</span>' : ''}
+                <span class="meta-sep">·</span>
+                <span class="tabular">${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            ${parent ? `<button type="button" class="btn btn-secondary btn-sm" data-overview-app-versions="${escapeHTML(parent.id)}">فتح</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 }
 
 function renderCategorySelects() {
@@ -427,24 +607,23 @@ function renderAppsList() {
     return matchesStatus && matchesCategory && text.includes(query);
   });
 
-  els.appsCountBadge.textContent = String(filtered.length);
+  els.appsCountBadge.textContent = `${filtered.length} تطبيق`;
 
   if (!filtered.length) {
-    els.appsListContainer.innerHTML = '<div class="empty-box">لا توجد تطبيقات مطابقة.</div>';
+    els.appsListContainer.innerHTML = '<div class="empty-box">لا توجد تطبيقات مطابقة لمعايير التصفية الحالية.</div>';
     return;
   }
 
   const statusLabels = {
-    published: { text: 'منشور', cls: 'badge-published' },
-    draft: { text: 'مسودة', cls: 'badge-draft' },
-    archived: { text: 'مؤرشف', cls: 'badge-archived' }
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
   };
 
   els.appsListContainer.innerHTML = filtered
     .map((a) => {
       const cat = catMap.get(String(a.category_id));
       const st = statusLabels[a.status] || { text: a.status, cls: '' };
-      const iconHref = safeURL(a.icon_url);
       const appVersionsCount = state.versions.filter((v) => String(v.app_id) === String(a.id)).length;
       const latestVer = state.versions.find(
         (v) => String(v.app_id) === String(a.id) && v.is_published === true && v.is_latest === true
@@ -453,22 +632,22 @@ function renderAppsList() {
       return `
         <article class="item-row">
           <div class="item-main">
-            <div class="item-icon">
-              ${
-                iconHref
-                  ? `<img src="${escapeHTML(iconHref)}" alt="${escapeHTML(a.name)}">`
-                  : escapeHTML((cat && cat.icon) || '📱')
-              }
-            </div>
+            <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
             <div>
-              <div class="item-title">${escapeHTML(a.name)} ${a.featured ? '⭐' : ''}</div>
+              <div class="item-title">
+                <span>${escapeHTML(a.name)}</span>
+                ${a.featured ? '<span style="color:#B47807;font-size:12px">★ مميز</span>' : ''}
+              </div>
               <div class="item-sub">${escapeHTML([a.name_en, a.slug, cat ? cat.name : ''].filter(Boolean).join(' · '))}</div>
               <div class="item-meta">
-                <span class="badge ${st.cls}">${escapeHTML(st.text)}</span>
-                <span class="badge">${escapeHTML(PLATFORM_LABELS[String(a.platform || '').toLowerCase()] || a.platform || 'Android')}</span>
-                <span class="badge">الترتيب: ${escapeHTML(a.sort_order ?? 0)}</span>
-                <span class="badge">الإصدارات: ${appVersionsCount}</span>
-                ${latestVer ? `<span class="badge badge-latest">الأحدث: ${escapeHTML(latestVer.version)}</span>` : ''}
+                <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+                <span class="meta-sep">·</span>
+                <span>${escapeHTML(PLATFORM_LABELS[normalizePlatform(a.platform)] || a.platform || 'Android')}</span>
+                <span class="meta-sep">·</span>
+                <span class="tabular">الترتيب ${escapeHTML(a.sort_order ?? 0)}</span>
+                <span class="meta-sep">·</span>
+                <span class="tabular">${appVersionsCount} إصدار</span>
+                ${latestVer ? `<span class="status-tag status-latest tabular ltr-text">الأحدث: ${escapeHTML(latestVer.version)}</span>` : ''}
               </div>
             </div>
           </div>
@@ -489,7 +668,7 @@ function renderAppsList() {
 }
 
 function renderCategoriesList() {
-  els.categoriesCountBadge.textContent = String(state.categories.length);
+  els.categoriesCountBadge.textContent = `${state.categories.length} تصنيف`;
 
   if (!state.categories.length) {
     els.categoriesListContainer.innerHTML = '<div class="empty-box">لا توجد تصنيفات مضافة بعد.</div>';
@@ -508,8 +687,9 @@ function renderCategoriesList() {
               <div class="item-sub">${escapeHTML([c.name_en, c.slug].filter(Boolean).join(' · '))}</div>
               ${c.description ? `<div class="item-sub" style="margin-top:4px">${escapeHTML(c.description)}</div>` : ''}
               <div class="item-meta">
-                <span class="badge">الترتيب: ${escapeHTML(c.sort_order ?? 0)}</span>
-                <span class="badge">التطبيقات المرتبطة: ${linkedApps}</span>
+                <span class="tabular">الترتيب ${escapeHTML(c.sort_order ?? 0)}</span>
+                <span class="meta-sep">·</span>
+                <span class="tabular">${linkedApps} تطبيق مرتبط</span>
               </div>
             </div>
           </div>
@@ -527,14 +707,15 @@ function renderCategoriesList() {
 
 function renderVersionAppSelects() {
   if (!state.apps.length) {
-    els.verAppId.innerHTML = '<option value="">لا توجد تطبيقات</option>';
+    els.verAppId.innerHTML = '<option value="">لا توجد تطبيقات — أضف تطبيقاً أولاً</option>';
     els.versionAppSelect.innerHTML = '<option value="">لا توجد تطبيقات</option>';
     return;
   }
 
-  const optionsHtml = state.apps
-    .map((a) => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)} (${escapeHTML(a.slug)})</option>`)
-    .join('');
+  const optionsHtml = [
+    '<option value="">-- اختر التطبيق الأساسي --</option>',
+    ...state.apps.map((a) => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)} (${escapeHTML(a.slug)})</option>`)
+  ].join('');
 
   els.verAppId.innerHTML = optionsHtml;
   els.versionAppSelect.innerHTML = optionsHtml;
@@ -544,44 +725,119 @@ function renderVersionAppSelects() {
     if (!els.versionEditId.value) {
       els.verAppId.value = state.selectedVersionAppId;
     }
+  } else {
+    els.versionAppSelect.value = '';
+    if (!els.versionEditId.value) {
+      els.verAppId.value = '';
+    }
   }
+}
+
+function getSelectedVersionTargetApp() {
+  const targetId = els.verAppId.value || state.selectedVersionAppId;
+  if (!targetId) return null;
+  return state.apps.find((a) => String(a.id) === String(targetId)) || null;
+}
+
+function updateVersionUploadState() {
+  const app = getSelectedVersionTargetApp();
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+  const hasApps = state.apps.length > 0;
+  const canUseForm = Boolean(app);
+
+  if (app) {
+    const cat = catMap.get(String(app.category_id));
+    const statusText = app.status === 'published' ? 'منشور' : app.status === 'draft' ? 'مسودة' : 'مؤرشف';
+    els.selectedAppBannerIcon.innerHTML = renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name);
+    els.selectedAppBannerName.textContent = app.name;
+    els.selectedAppBannerMeta.textContent = [
+      app.name_en,
+      app.slug,
+      PLATFORM_LABELS[normalizePlatform(app.platform)] || app.platform,
+      `الحالة: ${statusText}`
+    ].filter(Boolean).join(' · ');
+    els.apkTargetAppText.textContent = `الرفع إلى: ${app.name} (${app.slug})`;
+    showAlert(els.apkNoAppNotice, '');
+  } else {
+    els.selectedAppBannerIcon.innerHTML = '<span>📱</span>';
+    els.selectedAppBannerName.textContent = hasApps ? 'لم يتم اختيار تطبيق' : 'لا توجد تطبيقات مضافة بعد';
+    els.selectedAppBannerMeta.textContent = hasApps
+      ? 'اختر التطبيق الأساسي من القائمة لتفعيل إضافة الإصدار ورفع APK'
+      : 'انتقل إلى قسم التطبيقات لإضافة أول تطبيق قبل رفع الحزم';
+    els.apkTargetAppText.textContent = 'بانتظار اختيار التطبيق';
+    showAlert(
+      els.apkNoAppNotice,
+      hasApps
+        ? 'تم تعطيل حقول إضافة الإصدار ورفع ملف APK مؤقتاً حتى تختار التطبيق الأساسي من القائمة.'
+        : 'لا توجد تطبيقات في النظام بعد. أضف تطبيقاً أولاً من قسم "التطبيقات" لتفعيل رفع APK وإضافة الإصدارات.',
+      'warning'
+    );
+  }
+
+  els.apkUploadBox.classList.toggle('is-disabled', !canUseForm);
+  const fieldsToToggle = [
+    els.verNumber,
+    els.verBuildNumber,
+    els.verMinAndroid,
+    els.verFileSize,
+    els.apkFileInput,
+    els.verDownloadUrl,
+    els.verReleaseNotes
+  ];
+  fieldsToToggle.forEach((field) => {
+    field.disabled = !canUseForm;
+  });
+
+  els.apkUploadBtn.disabled = !canUseForm || state.isUploading;
+  els.verSaveBtn.disabled = !canUseForm || state.isUploading;
 }
 
 function renderVersionsList() {
   const appId = els.versionAppSelect.value || state.selectedVersionAppId;
   const filtered = state.versions.filter((v) => String(v.app_id) === String(appId));
 
-  els.versionsCountBadge.textContent = String(filtered.length);
+  els.versionsCountBadge.textContent = `${filtered.length} إصدار`;
 
-  if (!appId || !state.apps.length) {
+  if (!state.apps.length) {
     els.versionsListContainer.innerHTML = '<div class="empty-box">أضف تطبيقاً أولاً لإدارة إصداراته.</div>';
     return;
   }
 
+  if (!appId) {
+    els.versionsListContainer.innerHTML = '<div class="empty-box">اختر التطبيق من الأعلى لعرض إصداراته وإدارتها.</div>';
+    return;
+  }
+
   if (!filtered.length) {
-    els.versionsListContainer.innerHTML = '<div class="empty-box">لا توجد إصدارات مسجلة لهذا التطبيق.</div>';
+    els.versionsListContainer.innerHTML = '<div class="empty-box">لا توجد إصدارات مسجلة لهذا التطبيق بعد.</div>';
     return;
   }
 
   els.versionsListContainer.innerHTML = filtered
     .map((v) => {
       const dlHref = safeURL(v.download_url);
+      const createdDate = formatDateShort(v.published_at || v.created_at);
       return `
         <article class="item-row">
           <div class="item-main">
             <div class="item-icon">📦</div>
-            <div>
-              <div class="item-title">الإصدار ${escapeHTML(v.version)}</div>
-              <div class="item-sub">${escapeHTML(v.release_notes || 'بدون ملاحظات إصدار')}</div>
-              <div class="item-meta">
-                <span class="badge ${v.is_published ? 'badge-published' : 'badge-draft'}">
+            <div style="min-width:0;flex:1">
+              <div class="item-title">
+                <span>الإصدار</span>
+                <span class="tabular ltr-text">${escapeHTML(v.version)}</span>
+                <span class="status-tag ${v.is_published ? 'status-published' : 'status-draft'}">
                   ${v.is_published ? 'منشور' : 'مسودة'}
                 </span>
-                ${v.is_latest ? '<span class="badge badge-latest">الأحدث (is_latest)</span>' : ''}
-                ${v.build_number ? `<span class="badge">Build: ${escapeHTML(v.build_number)}</span>` : ''}
-                ${v.min_android_version ? `<span class="badge">Android: ${escapeHTML(v.min_android_version)}</span>` : ''}
-                <span class="badge">الحجم: ${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
+                ${v.is_latest ? '<span class="status-tag status-latest">الأحدث (is_latest)</span>' : ''}
               </div>
+              <div class="item-sub">${escapeHTML(v.release_notes || 'بدون ملاحظات إصدار')}</div>
+              <div class="item-meta">
+                ${v.build_number ? `<span class="tabular">Build ${escapeHTML(v.build_number)}</span><span class="meta-sep">·</span>` : ''}
+                ${v.min_android_version ? `<span class="ltr-text">Android ${escapeHTML(v.min_android_version)}</span><span class="meta-sep">·</span>` : ''}
+                <span class="tabular">الحجم: ${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
+                ${createdDate ? `<span class="meta-sep">·</span><span class="tabular">${escapeHTML(createdDate)}</span>` : ''}
+              </div>
+              ${dlHref ? `<div class="item-sub ltr-text" style="margin-top:4px;word-break:break-all;color:#2563EB">${escapeHTML(dlHref)}</div>` : ''}
             </div>
           </div>
           <div class="item-actions">
@@ -605,6 +861,31 @@ function renderVersionsList() {
     .join('');
 }
 
+function updateAppIconPreview() {
+  const href = safeURL(els.appIconUrl.value);
+  els.appIconPreview.innerHTML = renderIconMarkup(href, '📱', 'معاينة الأيقونة');
+}
+
+function updateVersionFileHelpers() {
+  const bytes = Number(els.verFileSize.value);
+  if (Number.isFinite(bytes) && bytes > 0) {
+    els.verFileSizeFormatted.textContent = `الحجم المقروء: ${formatFileSize(bytes)}`;
+  } else {
+    els.verFileSizeFormatted.textContent = '';
+  }
+
+  const dlHref = safeURL(els.verDownloadUrl.value);
+  if (dlHref) {
+    els.verDownloadPreview.href = dlHref;
+    els.verDownloadPreview.textContent = `معاينة الرابط: ${dlHref}`;
+    els.verDownloadPreview.classList.remove('hidden');
+  } else {
+    els.verDownloadPreview.removeAttribute('href');
+    els.verDownloadPreview.textContent = '';
+    els.verDownloadPreview.classList.add('hidden');
+  }
+}
+
 function resetAppForm() {
   els.appForm.reset();
   els.appEditId.value = '';
@@ -614,6 +895,7 @@ function resetAppForm() {
   els.appFormTitle.textContent = 'إضافة تطبيق جديد';
   els.appSaveBtn.textContent = 'حفظ التطبيق';
   els.appCancelEditBtn.classList.add('hidden');
+  updateAppIconPreview();
 }
 
 function resetCategoryForm() {
@@ -631,13 +913,19 @@ function resetVersionForm() {
   els.versionFormTitle.textContent = 'إضافة إصدار جديد (مسودة)';
   els.verSaveBtn.textContent = 'حفظ كمسودة';
   els.verCancelEditBtn.classList.add('hidden');
-  if (state.selectedVersionAppId) {
+  if (state.selectedVersionAppId && state.apps.some((a) => String(a.id) === String(state.selectedVersionAppId))) {
     els.verAppId.value = state.selectedVersionAppId;
+  } else {
+    els.verAppId.value = '';
   }
+  els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
   els.apkProgressWrap.classList.add('hidden');
   els.apkProgressBar.style.width = '0%';
+  els.apkProgressPercent.textContent = '0%';
   els.apkProgressText.textContent = '0%';
   showAlert(els.apkUploadStatus, '');
+  updateVersionFileHelpers();
+  updateVersionUploadState();
 }
 
 function parseScreenshotsInput(raw) {
@@ -656,18 +944,54 @@ function parseScreenshotsInput(raw) {
   return valid;
 }
 
-// Tabs switching
-document.querySelector('.tabs').addEventListener('click', (e) => {
+// Sidebar / Navigation & Mobile Drawer
+document.querySelector('.sidebar-nav').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-tab]');
   if (!btn) return;
-  const tab = btn.getAttribute('data-tab');
-  state.activeTab = tab;
-  document.querySelectorAll('.tab-btn').forEach((b) => {
-    b.classList.toggle('active', b.getAttribute('data-tab') === tab);
-  });
-  document.querySelectorAll('.tab-panel').forEach((p) => {
-    p.classList.toggle('hidden', p.id !== `tab-${tab}`);
-  });
+  switchTab(btn.getAttribute('data-tab'));
+});
+
+document.addEventListener('click', (e) => {
+  const jumpBtn = e.target.closest('[data-jump-tab]');
+  if (jumpBtn) {
+    switchTab(jumpBtn.getAttribute('data-jump-tab'));
+    return;
+  }
+  const ovVerBtn = e.target.closest('[data-overview-app-versions]');
+  if (ovVerBtn) {
+    const id = ovVerBtn.getAttribute('data-overview-app-versions');
+    state.selectedVersionAppId = String(id);
+    els.versionAppSelect.value = String(id);
+    if (!els.versionEditId.value) {
+      els.verAppId.value = String(id);
+    }
+    updateVersionUploadState();
+    renderVersionsList();
+    switchTab('versions');
+  }
+});
+
+els.mobileMenuBtn.addEventListener('click', () => setMobileSidebarOpen(true));
+els.sidebarCloseBtn.addEventListener('click', () => setMobileSidebarOpen(false));
+els.sidebarBackdrop.addEventListener('click', () => setMobileSidebarOpen(false));
+
+els.refreshDataBtn.addEventListener('click', async () => {
+  els.refreshDataBtn.disabled = true;
+  els.refreshDataBtn.textContent = 'جاري التحديث...';
+  try {
+    await loadAllAdminData();
+    showGlobalAlert('تم تحديث البيانات بنجاح.', 'success');
+  } finally {
+    els.refreshDataBtn.disabled = false;
+    els.refreshDataBtn.textContent = 'تحديث البيانات';
+  }
+});
+
+els.quickAddAppBtn.addEventListener('click', () => {
+  delete els.appSlug.dataset.manual;
+  resetAppForm();
+  switchTab('apps');
+  els.appName.focus();
 });
 
 // Login / Logout
@@ -686,7 +1010,6 @@ els.loginForm.addEventListener('submit', async (e) => {
     if (error) {
       throw error;
     }
-    // Session verification and dashboard boot are handled once via onAuthStateChange('SIGNED_IN')
   } catch (err) {
     showAlert(els.loginMessage, `فشل تسجيل الدخول: ${err.message || 'تحقق من البيانات'}`, 'error');
   } finally {
@@ -714,7 +1037,7 @@ async function handleSignOut() {
 els.signOutBtn.addEventListener('click', handleSignOut);
 els.deniedSignOutBtn.addEventListener('click', handleSignOut);
 
-// Auto-slug helpers
+// Auto-slug helpers & Live Form Previews
 els.appNameEn.addEventListener('input', () => {
   if (!els.appEditId.value && !els.appSlug.dataset.manual) {
     els.appSlug.value = slugify(els.appNameEn.value);
@@ -723,6 +1046,7 @@ els.appNameEn.addEventListener('input', () => {
 els.appSlug.addEventListener('input', () => {
   els.appSlug.dataset.manual = els.appSlug.value.trim() ? '1' : '';
 });
+els.appIconUrl.addEventListener('input', updateAppIconPreview);
 
 els.catNameEn.addEventListener('input', () => {
   if (!els.categoryEditId.value && !els.catSlug.dataset.manual) {
@@ -732,6 +1056,9 @@ els.catNameEn.addEventListener('input', () => {
 els.catSlug.addEventListener('input', () => {
   els.catSlug.dataset.manual = els.catSlug.value.trim() ? '1' : '';
 });
+
+els.verFileSize.addEventListener('input', updateVersionFileHelpers);
+els.verDownloadUrl.addEventListener('input', updateVersionFileHelpers);
 
 // App Form Submit
 els.appForm.addEventListener('submit', async (e) => {
@@ -831,6 +1158,7 @@ els.appsListContainer.addEventListener('click', async (e) => {
     els.appFormTitle.textContent = `تعديل: ${app.name}`;
     els.appSaveBtn.textContent = 'تحديث التطبيق';
     els.appCancelEditBtn.classList.remove('hidden');
+    updateAppIconPreview();
     els.appForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
@@ -840,9 +1168,12 @@ els.appsListContainer.addEventListener('click', async (e) => {
     const id = versionsBtn.getAttribute('data-app-versions');
     state.selectedVersionAppId = String(id);
     els.versionAppSelect.value = String(id);
-    els.verAppId.value = String(id);
+    if (!els.versionEditId.value) {
+      els.verAppId.value = String(id);
+    }
+    updateVersionUploadState();
     renderVersionsList();
-    document.querySelector('[data-tab="versions"]').click();
+    switchTab('versions');
     return;
   }
 
@@ -1027,13 +1358,23 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
   }
 });
 
-// Version App Selector
+// Version App Selectors (Synchronized Banner + Form)
 els.versionAppSelect.addEventListener('change', () => {
   state.selectedVersionAppId = els.versionAppSelect.value;
   if (!els.versionEditId.value) {
     els.verAppId.value = state.selectedVersionAppId;
   }
+  updateVersionUploadState();
   renderVersionsList();
+});
+
+els.verAppId.addEventListener('change', () => {
+  if (!els.versionEditId.value) {
+    state.selectedVersionAppId = els.verAppId.value;
+    els.versionAppSelect.value = els.verAppId.value;
+    renderVersionsList();
+  }
+  updateVersionUploadState();
 });
 
 // APK File Selection & Upload to Bucket `apks`
@@ -1041,28 +1382,31 @@ els.apkFileInput.addEventListener('change', () => {
   showAlert(els.apkUploadStatus, '');
   const file = els.apkFileInput.files && els.apkFileInput.files[0];
   if (!file) {
-    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط — تنبيه: فحص الامتداد يتحقق من اسم الملف فقط ولا يضمن سلامة محتواه).';
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
     return;
   }
 
   if (!file.name.toLowerCase().endsWith('.apk')) {
     showAlert(els.apkUploadStatus, 'يرجى اختيار ملف بصيغة .apk فقط.', 'error');
     els.apkFileInput.value = '';
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
     return;
   }
 
   if (file.size > MAX_APK_SIZE_BYTES) {
     showAlert(
       els.apkUploadStatus,
-      `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى المسموح به حالياً (${formatFileSize(MAX_APK_SIZE_BYTES)}). يرجى تقليص حجم الملف أو ترقية حد التخزين.`,
+      `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى المسموح به حالياً (${formatFileSize(MAX_APK_SIZE_BYTES)}).`,
       'error'
     );
     els.apkFileInput.value = '';
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
     return;
   }
 
   els.apkFileInfo.textContent = `الملف المختار: ${file.name} (${formatFileSize(file.size)})`;
   els.verFileSize.value = String(file.size);
+  updateVersionFileHelpers();
 });
 
 function uploadApkWithProgress(objectPath, file, accessToken) {
@@ -1083,7 +1427,8 @@ function uploadApkWithProgress(objectPath, file, accessToken) {
       if (event.lengthComputable && event.total > 0) {
         const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
         els.apkProgressBar.style.width = `${pct}%`;
-        els.apkProgressText.textContent = `جاري الرفع: ${pct}% (${formatFileSize(event.loaded)} / ${formatFileSize(event.total)})`;
+        els.apkProgressPercent.textContent = `${pct}%`;
+        els.apkProgressText.textContent = `تم رفع ${formatFileSize(event.loaded)} من ${formatFileSize(event.total)}`;
       }
     };
 
@@ -1107,7 +1452,7 @@ function uploadApkWithProgress(objectPath, file, accessToken) {
       reject(new Error(msg));
     };
 
-    xhr.onerror = () => reject(new Error('انقطع الاتصال بالشبكة أثناء رفع ملف APK.'));
+    xhr.onerror = () => reject(new Error('انقطع الاتصال بالشبكة أثناء رفع ملف APK. لم يتم مسح بيانات النموذج.'));
     xhr.onabort = () => reject(new Error('تم إلغاء عملية الرفع.'));
     xhr.send(file);
   });
@@ -1117,13 +1462,20 @@ els.apkUploadBtn.addEventListener('click', async () => {
   if (state.isUploading) return;
   showAlert(els.apkUploadStatus, '');
 
+  const app = state.apps.find((a) => String(a.id) === String(els.verAppId.value));
+  if (!app) {
+    showAlert(els.apkUploadStatus, 'يجب اختيار التطبيق الأساسي أولاً قبل رفع ملف APK.', 'warning');
+    updateVersionUploadState();
+    return;
+  }
+
   const file = els.apkFileInput.files && els.apkFileInput.files[0];
   if (!file) {
     showAlert(els.apkUploadStatus, 'اختر ملف APK أولاً قبل بدء الرفع.', 'warning');
     return;
   }
   if (!file.name.toLowerCase().endsWith('.apk')) {
-    showAlert(els.apkUploadStatus, 'الملف المختار يجب أن يكون بصيغة .apk.', 'error');
+    showAlert(els.apkUploadStatus, 'الملف المختار يجب أن يكون بصيغة .apk فقط.', 'error');
     return;
   }
   if (file.size > MAX_APK_SIZE_BYTES) {
@@ -1132,12 +1484,6 @@ els.apkUploadBtn.addEventListener('click', async () => {
       `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى الحالي (${formatFileSize(MAX_APK_SIZE_BYTES)}).`,
       'error'
     );
-    return;
-  }
-
-  const app = state.apps.find((a) => String(a.id) === String(els.verAppId.value));
-  if (!app) {
-    showAlert(els.apkUploadStatus, 'اختر التطبيق المرتبط بهذا الإصدار أولاً.', 'warning');
     return;
   }
 
@@ -1150,8 +1496,10 @@ els.apkUploadBtn.addEventListener('click', async () => {
   els.apkUploadBtn.disabled = true;
   els.verSaveBtn.disabled = true;
   els.apkProgressWrap.classList.remove('hidden');
+  els.apkProgressStatusLabel.textContent = 'جاري الرفع...';
+  els.apkProgressPercent.textContent = '0%';
   els.apkProgressBar.style.width = '0%';
-  els.apkProgressText.textContent = 'جاري تهيئة الرفع...';
+  els.apkProgressText.textContent = 'جاري تهيئة الاتصال...';
 
   try {
     const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
@@ -1168,23 +1516,28 @@ els.apkUploadBtn.addEventListener('click', async () => {
 
     els.verDownloadUrl.value = pubData.publicUrl;
     els.verFileSize.value = String(file.size);
+    els.apkProgressStatusLabel.textContent = 'اكتمل الرفع';
+    els.apkProgressPercent.textContent = '100%';
     els.apkProgressBar.style.width = '100%';
-    els.apkProgressText.textContent = 'اكتمل الرفع بنسبة 100%';
-    showAlert(els.apkUploadStatus, 'تم رفع ملف APK بنجاح وتعبئة رابط التنزيل العام.', 'success');
+    els.apkProgressText.textContent = `تم رفع ${formatFileSize(file.size)} بنجاح`;
+    updateVersionFileHelpers();
+    showAlert(els.apkUploadStatus, 'تم رفع ملف APK بنجاح وتعبئة رابط التنزيل العام وحجم الملف.', 'success');
   } catch (err) {
+    // Keep all form data intact on temporary upload error
+    els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
     showAlert(els.apkUploadStatus, `خطأ أثناء الرفع: ${err.message}`, 'error');
   } finally {
     state.isUploading = false;
-    els.apkUploadBtn.disabled = false;
-    els.verSaveBtn.disabled = false;
+    updateVersionUploadState();
   }
 });
 
-// Version Form Submit (Always saves new versions as unpublished draft)
+// Version Form Submit (Always saves new versions as unpublished draft; preserves form data on error)
 els.versionForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!els.verAppId.value) {
-    showGlobalAlert('اختر التطبيق أولاً.', 'warning');
+    showGlobalAlert('يجب اختيار التطبيق الأساسي أولاً قبل حفظ الإصدار.', 'warning');
+    updateVersionUploadState();
     return;
   }
 
@@ -1214,7 +1567,6 @@ els.versionForm.addEventListener('submit', async (e) => {
       if (error) throw error;
       showGlobalAlert('تم تحديث بيانات الإصدار بنجاح.', 'success');
     } else {
-      // Never auto-publish on creation; admin must explicitly confirm publishing via RPC.
       const insertPayload = {
         ...payload,
         is_published: false,
@@ -1229,9 +1581,10 @@ els.versionForm.addEventListener('submit', async (e) => {
     resetVersionForm();
     await loadAllAdminData();
   } catch (err) {
-    showGlobalAlert(`تعذر حفظ الإصدار: ${err.message}`, 'error');
+    // Do NOT reset form on error so admin keeps entered values
+    showGlobalAlert(`تعذر حفظ الإصدار (تم الحفاظ على بيانات النموذج): ${err.message}`, 'error');
   } finally {
-    els.verSaveBtn.disabled = false;
+    updateVersionUploadState();
   }
 });
 
@@ -1256,6 +1609,8 @@ els.versionsListContainer.addEventListener('click', async (e) => {
     els.versionFormTitle.textContent = `تعديل الإصدار: ${ver.version}`;
     els.verSaveBtn.textContent = 'تحديث بيانات الإصدار';
     els.verCancelEditBtn.classList.remove('hidden');
+    updateVersionFileHelpers();
+    updateVersionUploadState();
     els.versionForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
