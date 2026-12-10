@@ -1,6 +1,12 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
 
 const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_ICON_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+const TUS_CHUNK_SIZE_BYTES = 6 * 1024 * 1024; // Mandatory 6 MB chunk size for Supabase Storage TUS
+const TUS_STALL_TIMEOUT_MS = 45 * 1000;
+const XHR_UPLOAD_TIMEOUT_MS = 120 * 1000;
+const ICON_UPLOAD_TIMEOUT_MS = 60 * 1000;
+const ALLOWED_ICON_MIMES = ['image/png', 'image/jpeg', 'image/webp'];
 const ALLOWED_PLATFORMS = ['android', 'web', 'ios', 'windows', 'other'];
 const PLATFORM_LABELS = {
   android: 'Android',
@@ -17,7 +23,7 @@ const TAB_META = {
   },
   apps: {
     title: 'إدارة التطبيقات',
-    subtitle: 'إضافة وتعديل ونشر وأرشفة التطبيقات في المتجر'
+    subtitle: 'إضافة وتعديل ونشر وأرشفة التطبيقات ورفع الشعار'
   },
   categories: {
     title: 'إدارة التصنيفات',
@@ -25,13 +31,14 @@ const TAB_META = {
   },
   versions: {
     title: 'الإصدارات ورفع APK',
-    subtitle: 'رفع حزم APK إلى التخزين وإدارة المسودات والنشر الذري'
+    subtitle: 'رفع حزم APK عبر البروتوكول المستأنف ومتابعة التقدم'
   }
 };
 
 let authCheckSeq = 0;
 let dataLoadSeq = 0;
 let isForcingSignOut = false;
+let tusModulePromise = null;
 
 const state = {
   session: null,
@@ -42,7 +49,10 @@ const state = {
   activeTab: 'overview',
   selectedVersionAppId: '',
   confirmResolver: null,
-  isUploading: false
+  isUploading: false,
+  isIconUploading: false,
+  pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
+  pendingAppIcon: null    // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
 };
 
 const els = {
@@ -99,6 +109,14 @@ const els = {
   appSortOrder: document.getElementById('appSortOrder'),
   appIconUrl: document.getElementById('appIconUrl'),
   appIconPreview: document.getElementById('appIconPreview'),
+  appIconFileInput: document.getElementById('appIconFileInput'),
+  appIconCameraInput: document.getElementById('appIconCameraInput'),
+  appIconGalleryBtn: document.getElementById('appIconGalleryBtn'),
+  appIconCameraBtn: document.getElementById('appIconCameraBtn'),
+  appIconUploadBtn: document.getElementById('appIconUploadBtn'),
+  appIconRemoveBtn: document.getElementById('appIconRemoveBtn'),
+  appIconFileInfo: document.getElementById('appIconFileInfo'),
+  appIconUploadStatus: document.getElementById('appIconUploadStatus'),
   appShortDesc: document.getElementById('appShortDesc'),
   appDesc: document.getElementById('appDesc'),
   appScreenshots: document.getElementById('appScreenshots'),
@@ -138,6 +156,7 @@ const els = {
   verAppId: document.getElementById('verAppId'),
   verNumber: document.getElementById('verNumber'),
   verBuildNumber: document.getElementById('verBuildNumber'),
+  verBuildNumberHint: document.getElementById('verBuildNumberHint'),
   verMinAndroid: document.getElementById('verMinAndroid'),
   verFileSize: document.getElementById('verFileSize'),
   verFileSizeFormatted: document.getElementById('verFileSizeFormatted'),
@@ -151,6 +170,7 @@ const els = {
 
   apkFileInput: document.getElementById('apkFileInput'),
   apkUploadBtn: document.getElementById('apkUploadBtn'),
+  apkRetryBtn: document.getElementById('apkRetryBtn'),
   apkFileInfo: document.getElementById('apkFileInfo'),
   apkProgressWrap: document.getElementById('apkProgressWrap'),
   apkProgressStatusLabel: document.getElementById('apkProgressStatusLabel'),
@@ -158,6 +178,7 @@ const els = {
   apkProgressBar: document.getElementById('apkProgressBar'),
   apkProgressText: document.getElementById('apkProgressText'),
   apkUploadStatus: document.getElementById('apkUploadStatus'),
+  apkUploadVerificationNote: document.getElementById('apkUploadVerificationNote'),
 
   confirmDialog: document.getElementById('confirmDialog'),
   confirmTitle: document.getElementById('confirmTitle'),
@@ -225,6 +246,70 @@ function formatDateShort(isoStr) {
   const d = new Date(isoStr);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function parsePositiveInteger(value) {
+  const trimmed = String(value ?? '').trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) return null;
+  return parsed;
+}
+
+function buildVersionPayload({
+  appId,
+  version,
+  buildNumberRaw,
+  minAndroidVersion,
+  fileSizeRaw,
+  downloadUrl,
+  releaseNotes,
+  existingVersion = null
+}) {
+  const cleanAppId = String(appId ?? '').trim();
+  if (!cleanAppId) {
+    throw new Error('يجب اختيار التطبيق الأساسي أولاً قبل حفظ الإصدار.');
+  }
+
+  const cleanVersion = String(version ?? '').trim();
+  if (!cleanVersion) {
+    throw new Error('يرجى إدخال رقم الإصدار (Version).');
+  }
+
+  const trimmedBuildRaw = String(buildNumberRaw ?? '').trim();
+  let buildNumber = parsePositiveInteger(trimmedBuildRaw);
+
+  if (buildNumber === null && !trimmedBuildRaw && existingVersion) {
+    buildNumber = parsePositiveInteger(existingVersion.build_number);
+  }
+
+  if (buildNumber === null) {
+    throw new Error('رقم البناء (Build Number) إلزامي ويجب أن يكون رقماً صحيحاً موجباً (1 أو أكبر).');
+  }
+
+  const safeDownloadUrl = safeURL(downloadUrl);
+  if (!safeDownloadUrl) {
+    throw new Error('رابط التنزيل غير صالح. ارفع ملف APK أو أدخل رابط https:// صحيح.');
+  }
+
+  const trimmedFileSize = String(fileSizeRaw ?? '').trim();
+  let fileSizeBytes = null;
+  if (trimmedFileSize) {
+    if (!/^\d+$/.test(trimmedFileSize)) {
+      throw new Error('حجم الملف بالبايت يجب أن يكون رقماً صحيحاً.');
+    }
+    fileSizeBytes = Number.parseInt(trimmedFileSize, 10);
+  }
+
+  return {
+    app_id: cleanAppId,
+    version: cleanVersion,
+    build_number: buildNumber,
+    min_android_version: String(minAndroidVersion ?? '').trim() || null,
+    file_size_bytes: fileSizeBytes,
+    download_url: safeDownloadUrl,
+    release_notes: String(releaseNotes ?? '').trim() || null
+  };
 }
 
 function renderIconMarkup(iconUrl, fallbackEmoji = '📱', alt = '') {
@@ -317,12 +402,34 @@ els.confirmDialog.addEventListener('cancel', () => {
   }
 });
 
+function clearPendingAppIcon() {
+  if (state.pendingAppIcon && state.pendingAppIcon.previewUrl) {
+    try {
+      URL.revokeObjectURL(state.pendingAppIcon.previewUrl);
+    } catch {
+      // ignore revoke errors
+    }
+  }
+  state.pendingAppIcon = null;
+  els.appIconFileInput.value = '';
+  els.appIconCameraInput.value = '';
+}
+
+function clearPendingApkUpload() {
+  state.pendingApkUpload = null;
+  els.apkRetryBtn.classList.add('hidden');
+  els.apkUploadVerificationNote.classList.add('hidden');
+  els.apkUploadVerificationNote.textContent = '';
+}
+
 function clearAdminState() {
   state.profile = null;
   state.categories = [];
   state.apps = [];
   state.versions = [];
   state.selectedVersionAppId = '';
+  clearPendingAppIcon();
+  clearPendingApkUpload();
   els.appsListContainer.innerHTML = '';
   els.categoriesListContainer.innerHTML = '';
   els.versionsListContainer.innerHTML = '';
@@ -363,7 +470,6 @@ async function verifyAdminAndBoot(session) {
     .eq('user_id', session.user.id)
     .maybeSingle();
 
-  // Discard stale verification result if a newer auth event occurred
   if (currentAuthSeq !== authCheckSeq) {
     return;
   }
@@ -544,6 +650,7 @@ function renderOverview() {
               <div class="item-meta">
                 <span class="status-tag ${v.is_published ? 'status-published' : 'status-draft'}">${v.is_published ? 'منشور' : 'مسودة'}</span>
                 ${v.is_latest ? '<span class="status-tag status-latest">الأحدث</span>' : ''}
+                ${v.build_number ? `<span class="meta-sep">·</span><span class="tabular">Build ${escapeHTML(v.build_number)}</span>` : ''}
                 <span class="meta-sep">·</span>
                 <span class="tabular">${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
               </div>
@@ -757,6 +864,14 @@ function updateVersionUploadState() {
       `الحالة: ${statusText}`
     ].filter(Boolean).join(' · ');
     els.apkTargetAppText.textContent = `الرفع إلى: ${app.name} (${app.slug})`;
+    const appBuilds = state.versions
+      .filter((v) => String(v.app_id) === String(app.id))
+      .map((v) => parsePositiveInteger(v.build_number))
+      .filter((n) => n !== null);
+    const maxBuild = appBuilds.length ? Math.max(...appBuilds) : 0;
+    els.verBuildNumberHint.textContent = maxBuild > 0
+      ? `إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (أعلى رقم بناء مسجل: ${maxBuild}).`
+      : 'إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).';
     showAlert(els.apkNoAppNotice, '');
   } else {
     els.selectedAppBannerIcon.innerHTML = '<span>📱</span>';
@@ -765,6 +880,7 @@ function updateVersionUploadState() {
       ? 'اختر التطبيق الأساسي من القائمة لتفعيل إضافة الإصدار ورفع APK'
       : 'انتقل إلى قسم التطبيقات لإضافة أول تطبيق قبل رفع الحزم';
     els.apkTargetAppText.textContent = 'بانتظار اختيار التطبيق';
+    els.verBuildNumberHint.textContent = 'إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).';
     showAlert(
       els.apkNoAppNotice,
       hasApps
@@ -789,6 +905,7 @@ function updateVersionUploadState() {
   });
 
   els.apkUploadBtn.disabled = !canUseForm || state.isUploading;
+  els.apkRetryBtn.disabled = !canUseForm || state.isUploading;
   els.verSaveBtn.disabled = !canUseForm || state.isUploading;
 }
 
@@ -862,8 +979,17 @@ function renderVersionsList() {
 }
 
 function updateAppIconPreview() {
+  if (state.pendingAppIcon && state.pendingAppIcon.previewUrl) {
+    els.appIconPreview.innerHTML = `<img src="${escapeHTML(state.pendingAppIcon.previewUrl)}" alt="معاينة شعار التطبيق المرفوع">`;
+    els.appIconUploadBtn.classList.toggle('hidden', Boolean(state.pendingAppIcon.uploaded));
+    els.appIconRemoveBtn.classList.remove('hidden');
+    return;
+  }
+
   const href = safeURL(els.appIconUrl.value);
   els.appIconPreview.innerHTML = renderIconMarkup(href, '📱', 'معاينة الأيقونة');
+  els.appIconUploadBtn.classList.add('hidden');
+  els.appIconRemoveBtn.classList.toggle('hidden', !href);
 }
 
 function updateVersionFileHelpers() {
@@ -895,6 +1021,9 @@ function resetAppForm() {
   els.appFormTitle.textContent = 'إضافة تطبيق جديد';
   els.appSaveBtn.textContent = 'حفظ التطبيق';
   els.appCancelEditBtn.classList.add('hidden');
+  clearPendingAppIcon();
+  els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
+  showAlert(els.appIconUploadStatus, '');
   updateAppIconPreview();
 }
 
@@ -918,6 +1047,7 @@ function resetVersionForm() {
   } else {
     els.verAppId.value = '';
   }
+  clearPendingApkUpload();
   els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
   els.apkProgressWrap.classList.add('hidden');
   els.apkProgressBar.style.width = '0%';
@@ -944,11 +1074,769 @@ function parseScreenshotsInput(raw) {
   return valid;
 }
 
-// Sidebar / Navigation & Mobile Drawer
-document.querySelector('.sidebar-nav').addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-tab]');
-  if (!btn) return;
-  switchTab(btn.getAttribute('data-tab'));
+// ---------- Mobile Logo Crop & Upload Helpers (Bucket: apks/icons/) ----------
+
+function validateAppIconFile(file) {
+  if (!file) {
+    return { valid: false, error: 'لم يتم اختيار أي صورة.' };
+  }
+  const lowerName = String(file.name || '').toLowerCase();
+  const hasAllowedExt = /\.(png|jpe?g|webp)$/i.test(lowerName);
+  const hasAllowedMime = ALLOWED_ICON_MIMES.includes(String(file.type || '').toLowerCase());
+
+  if (!hasAllowedExt && !hasAllowedMime) {
+    return { valid: false, error: 'صيغة الصورة غير مدعومة. يرجى اختيار صورة بصيغة PNG أو JPG أو WEBP فقط.' };
+  }
+  if (file.size <= 0) {
+    return { valid: false, error: 'ملف الصورة المختار فارغ.' };
+  }
+  if (file.size > MAX_ICON_SIZE_BYTES) {
+    return {
+      valid: false,
+      error: `حجم الصورة (${formatFileSize(file.size)}) يتجاوز الحد الأقصى المسموح به لشعار التطبيق (${formatFileSize(MAX_ICON_SIZE_BYTES)}).`
+    };
+  }
+  return { valid: true };
+}
+
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const tempUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(tempUrl);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(tempUrl);
+      reject(new Error('تعذر قراءة الصورة المختارة. تأكد أنها صورة صالحة.'));
+    };
+    img.src = tempUrl;
+  });
+}
+
+function canvasToBlob(canvas, mimeType, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('تعذر تجهيز الصورة للمعاينة والرفع.'));
+          return;
+        }
+        resolve(blob);
+      },
+      mimeType,
+      quality
+    );
+  });
+}
+
+async function prepareSquareAppIcon(file) {
+  const validation = validateAppIconFile(file);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const lowerName = String(file.name || '').toLowerCase();
+  let targetMime = String(file.type || '').toLowerCase();
+  if (!ALLOWED_ICON_MIMES.includes(targetMime)) {
+    if (lowerName.endsWith('.png')) targetMime = 'image/png';
+    else if (lowerName.endsWith('.webp')) targetMime = 'image/webp';
+    else targetMime = 'image/jpeg';
+  }
+
+  const img = await loadImageFromFile(file);
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  if (!srcW || !srcH) {
+    throw new Error('أبعاد الصورة غير صالحة.');
+  }
+
+  // If already exact square & <= 512px, keep original file intact
+  if (srcW === srcH && srcW <= 512) {
+    return {
+      blob: file,
+      mimeType: targetMime,
+      width: srcW,
+      height: srcH
+    };
+  }
+
+  const side = Math.min(srcW, srcH);
+  const sx = Math.floor((srcW - side) / 2);
+  const sy = Math.floor((srcH - side) / 2);
+  const targetSize = Math.min(512, side);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetSize;
+  canvas.height = targetSize;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+
+  let blob = await canvasToBlob(canvas, targetMime, 0.92);
+  if (blob.size > MAX_ICON_SIZE_BYTES && targetMime === 'image/png') {
+    blob = await canvasToBlob(canvas, 'image/webp', 0.9);
+    targetMime = 'image/webp';
+  }
+  if (blob.size > MAX_ICON_SIZE_BYTES) {
+    throw new Error(`حجم الشعار بعد الضبط (${formatFileSize(blob.size)}) يتجاوز حد 2 MB.`);
+  }
+
+  return {
+    blob,
+    mimeType: targetMime,
+    width: targetSize,
+    height: targetSize
+  };
+}
+
+async function handleAppIconPicked(file) {
+  showAlert(els.appIconUploadStatus, '');
+  if (!file) return;
+
+  try {
+    const prepared = await prepareSquareAppIcon(file);
+    clearPendingAppIcon();
+    const previewUrl = URL.createObjectURL(prepared.blob);
+    const ext = prepared.mimeType === 'image/png' ? 'png' : prepared.mimeType === 'image/webp' ? 'webp' : 'jpg';
+    const baseSlug = slugify(els.appSlug.value || els.appNameEn.value || 'app-icon') || 'app-icon';
+    const randomPart = Math.random().toString(36).slice(2, 8);
+    const objectPath = `icons/${baseSlug}/${Date.now()}_${randomPart}.${ext}`;
+
+    state.pendingAppIcon = {
+      blob: prepared.blob,
+      fileName: `${baseSlug}.${ext}`,
+      mimeType: prepared.mimeType,
+      previewUrl,
+      objectPath,
+      publicUrl: '',
+      uploaded: false
+    };
+
+    els.appIconFileInfo.textContent = `تم تجهيز الشعار (${prepared.width}×${prepared.height} · ${formatFileSize(prepared.blob.size)}). اضغط "رفع الشعار الآن" أو "حفظ التطبيق" للرفع التلقائي.`;
+    updateAppIconPreview();
+  } catch (err) {
+    showAlert(els.appIconUploadStatus, err.message || 'تعذر تجهيز الشعار.', 'error');
+  }
+}
+
+async function uploadStagedAppIcon() {
+  if (!state.pendingAppIcon || state.pendingAppIcon.uploaded) {
+    return state.pendingAppIcon ? state.pendingAppIcon.publicUrl : safeURL(els.appIconUrl.value);
+  }
+  if (state.isIconUploading) {
+    throw new Error('عملية رفع الشعار جارية بالفعل.');
+  }
+
+  await ensurePreUploadConditions();
+  const accessToken = await getFreshAdminAccessToken();
+
+  state.isIconUploading = true;
+  els.appIconUploadBtn.disabled = true;
+  els.appSaveBtn.disabled = true;
+  showAlert(els.appIconUploadStatus, 'جاري رفع شعار التطبيق إلى Storage...', 'info');
+
+  try {
+    const pending = state.pendingAppIcon;
+    await uploadFormDataWithXHR({
+      objectPath: pending.objectPath,
+      fileOrBlob: pending.blob,
+      fileName: pending.fileName,
+      mimeType: pending.mimeType,
+      accessToken,
+      timeoutMs: ICON_UPLOAD_TIMEOUT_MS
+    });
+
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم رفع الشعار لكن تعذر إنشاء الرابط العام.');
+    }
+
+    pending.publicUrl = pubData.publicUrl;
+    pending.uploaded = true;
+    els.appIconUrl.value = pubData.publicUrl;
+    updateAppIconPreview();
+    showAlert(els.appIconUploadStatus, 'تم رفع الشعار بنجاح وتعبئة icon_url تلقائياً.', 'success');
+    return pubData.publicUrl;
+  } catch (err) {
+    const classified = classifyStorageError(err, 'الشعار');
+    showAlert(els.appIconUploadStatus, classified.message, 'error');
+    throw new Error(classified.message);
+  } finally {
+    state.isIconUploading = false;
+    els.appIconUploadBtn.disabled = false;
+    els.appSaveBtn.disabled = false;
+  }
+}
+
+// ---------- Resilient APK Upload & Connectivity Architecture ----------
+
+function getSupabaseTusEndpoint() {
+  try {
+    const parsed = new URL(SUPABASE_URL);
+    if (parsed.hostname.endsWith('.supabase.co')) {
+      const ref = parsed.hostname.split('.')[0];
+      return `https://${ref}.storage.supabase.co/storage/v1/upload/resumable`;
+    }
+  } catch {
+    // fallback below
+  }
+  return `${SUPABASE_URL}/storage/v1/upload/resumable`;
+}
+
+async function getTusModule() {
+  if (!tusModulePromise) {
+    tusModulePromise = import('https://cdn.jsdelivr.net/npm/tus-js-client@4/+esm').catch((err) => {
+      tusModulePromise = null;
+      throw err;
+    });
+  }
+  return tusModulePromise;
+}
+
+async function ensurePreUploadConditions() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const offlineErr = new Error('لا يوجد اتصال بالإنترنت حالياً. تحقق من الشبكة ثم اضغط إعادة المحاولة.');
+    offlineErr.kind = 'offline';
+    throw offlineErr;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/categories?select=id&limit=1`, {
+      method: 'GET',
+      headers: { apikey: SUPABASE_ANON_KEY },
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!res.ok && res.status >= 500) {
+      const srvErr = new Error(`خادم Supabase غير متاح مؤقتاً (HTTP ${res.status}).`);
+      srvErr.kind = 'server';
+      srvErr.status = res.status;
+      throw srvErr;
+    }
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const toErr = new Error('انتهت مهلة التحقق من الاتصال بخادم Supabase. تحقق من سرعة الإنترنت ثم أعد المحاولة.');
+      toErr.kind = 'timeout';
+      throw toErr;
+    }
+    if (err.kind) throw err;
+    const netErr = new Error('تعذر الوصول إلى خادم Supabase (قد يكون الاتصال مقطوعاً أو محجوباً عبر مانع إعلانات/VPN).');
+    netErr.kind = 'network';
+    throw netErr;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getFreshAdminAccessToken() {
+  const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+  if (sessionErr || !sessionData || !sessionData.session) {
+    const authErr = new Error('انتهت جلسة المدير. يرجى تسجيل الدخول مجدداً.');
+    authErr.kind = 'auth';
+    authErr.status = 401;
+    throw authErr;
+  }
+
+  let activeSession = sessionData.session;
+  const expiresAtMs = (activeSession.expires_at || 0) * 1000;
+  if (expiresAtMs && expiresAtMs < Date.now() + 90 * 1000) {
+    const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+    if (refreshErr || !refreshed || !refreshed.session) {
+      const authErr = new Error('انتهت صلاحية رمز الوصول وتعذر تجديده. يرجى تسجيل الدخول مجدداً.');
+      authErr.kind = 'auth';
+      authErr.status = 401;
+      throw authErr;
+    }
+    activeSession = refreshed.session;
+  }
+
+  state.session = activeSession;
+  return activeSession.access_token;
+}
+
+async function checkStorageObjectExists(objectPath, expectedSize = 0) {
+  const { data: pubData } = supabase.storage.from('apks').getPublicUrl(objectPath);
+  const publicUrl = pubData && pubData.publicUrl ? pubData.publicUrl : '';
+  if (!publicUrl) return { checked: false, exists: false, publicUrl: '' };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(publicUrl, {
+      method: 'HEAD',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (res.ok) {
+      const rawLen = res.headers.get('content-length');
+      const len = rawLen !== null ? Number(rawLen) : 0;
+      const sizeMatches = !expectedSize || rawLen === null || len === expectedSize;
+      return { checked: true, exists: true, sizeMatches, contentLength: len, publicUrl };
+    }
+    if (res.status === 400 || res.status === 404) {
+      return { checked: true, exists: false, publicUrl };
+    }
+    return { checked: false, exists: false, status: res.status, publicUrl };
+  } catch {
+    return { checked: false, exists: false, publicUrl };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function classifyStorageError(err, subject = 'ملف APK') {
+  const status = Number(
+    err?.status ||
+    err?.originalResponse?.getStatus?.() ||
+    0
+  );
+  let bodyMsg = '';
+  try {
+    const rawBody = err?.originalResponse?.getBody?.() || err?.responseText || '';
+    if (rawBody) {
+      const parsed = JSON.parse(rawBody);
+      bodyMsg = parsed?.message || parsed?.error || rawBody;
+    }
+  } catch {
+    bodyMsg = String(err?.originalResponse?.getBody?.() || '');
+  }
+  const rawMessage = `${err?.message || ''} ${bodyMsg}`.trim();
+  const lower = rawMessage.toLowerCase();
+
+  if (err?.kind === 'timeout' || lower.includes('timeout') || lower.includes('المهلة')) {
+    return {
+      kind: 'timeout',
+      message: `انتهت مهلة رفع ${subject} دون استجابة من الخادم. بيانات النموذج محفوظة — تحقق من الشبكة واضغط إعادة المحاولة.`
+    };
+  }
+
+  if (status === 401 || status === 403 || err?.kind === 'auth' || lower.includes('row-level security') || lower.includes('unauthorized') || lower.includes('forbidden') || lower.includes('jwt')) {
+    return {
+      kind: 'auth',
+      message: `تم رفض صلاحية رفع ${subject} (HTTP ${status || 403}). تأكد من صلاحية جلسة المدير وسياسات Storage.`
+    };
+  }
+
+  if (status === 413 || lower.includes('payload too large') || lower.includes('maximum size')) {
+    return {
+      kind: 'size',
+      message: `حجم ${subject} يتجاوز الحد المسموح به في خادم التخزين (413 Payload Too Large).`
+    };
+  }
+
+  if (status === 415 || lower.includes('mime type') || lower.includes('not supported')) {
+    return {
+      kind: 'mime',
+      message: subject === 'الشعار'
+        ? 'رفض الخادم صيغة الصورة (415) لأن إعدادات Bucket "apks" الحالية قد تقيد أنواع الملفات بـ APK فقط. يمكنك إدخال رابط خارجي في icon_url أو تحديث أنواع MIME المسموحة في Storage.'
+        : `نوع ${subject} غير مدعوم في إعدادات Bucket (HTTP 415).`
+    };
+  }
+
+  if (status === 409 || lower.includes('already exists') || lower.includes('duplicate')) {
+    return {
+      kind: 'conflict',
+      message: `يوجد ملف بنفس المسار مسبقاً في Storage (409) مع تفعيل سياسة عدم الكتابة فوق الملفات.`
+    };
+  }
+
+  if (status >= 500) {
+    return {
+      kind: 'server',
+      message: `حدث خطأ من خادم التخزين أثناء رفع ${subject} (HTTP ${status}). بيانات النموذج محفوظة ويمكنك إعادة المحاولة.`
+    };
+  }
+
+  if (err?.kind === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    return {
+      kind: 'offline',
+      message: `لا يوجد اتصال بالإنترنت حالياً أثناء محاولة رفع ${subject}. تم الاحتفاظ ببيانات النموذج والملف المختار — تحقق من الشبكة ثم اضغط إعادة المحاولة.`
+    };
+  }
+
+  if (
+    err?.kind === 'network' ||
+    status === 0 ||
+    lower.includes('network') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('انقطع الاتصال')
+  ) {
+    return {
+      kind: 'network',
+      message: `انقطع الاتصال بالشبكة أثناء رفع ${subject}. تم الاحتفاظ ببيانات النموذج والملف المختار لتتمكن من إعادة المحاولة.`
+    };
+  }
+
+  return {
+    kind: 'server',
+    message: rawMessage || `تعذر إكمال رفع ${subject}.`
+  };
+}
+
+function uploadViaTus(objectPath, file, accessToken, onProgress) {
+  return new Promise(async (resolve, reject) => {
+    let tus;
+    try {
+      tus = await getTusModule();
+    } catch (importErr) {
+      const e = new Error('TUS_UNAVAILABLE');
+      e.cause = importErr;
+      reject(e);
+      return;
+    }
+
+    if (!tus || !tus.isSupported || !tus.Upload) {
+      reject(new Error('TUS_UNAVAILABLE'));
+      return;
+    }
+
+    let settled = false;
+    let lastProgressAt = Date.now();
+    let stallTimer = null;
+    let activeUpload = null;
+
+    const cleanup = () => {
+      if (stallTimer) {
+        clearInterval(stallTimer);
+        stallTimer = null;
+      }
+    };
+
+    const failOnce = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
+    const succeedOnce = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve();
+    };
+
+    activeUpload = new tus.Upload(file, {
+      endpoint: getSupabaseTusEndpoint(),
+      chunkSize: TUS_CHUNK_SIZE_BYTES,
+      retryDelays: [0, 2000],
+      uploadDataDuringCreation: true,
+      removeFingerprintOnSuccess: true,
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        apikey: SUPABASE_ANON_KEY,
+        'x-upsert': 'false'
+      },
+      metadata: {
+        bucketName: 'apks',
+        objectName: objectPath,
+        contentType: file.type || 'application/vnd.android.package-archive',
+        cacheControl: '3600'
+      },
+      fingerprint: (f, opts) =>
+        Promise.resolve([
+          'nasser-apk-tus',
+          f.name,
+          f.size,
+          f.lastModified,
+          opts?.metadata?.objectName || ''
+        ].join('|')),
+      onError: (err) => {
+        failOnce(err);
+      },
+      onProgress: (bytesUploaded, bytesTotal) => {
+        lastProgressAt = Date.now();
+        if (typeof onProgress === 'function') {
+          onProgress(bytesUploaded, bytesTotal);
+        }
+      },
+      onSuccess: () => {
+        succeedOnce();
+      }
+    });
+
+    stallTimer = setInterval(() => {
+      if (Date.now() - lastProgressAt > TUS_STALL_TIMEOUT_MS) {
+        try {
+          activeUpload.abort(true);
+        } catch {
+          // ignore abort error
+        }
+        const timeoutErr = new Error('Upload stalled timeout');
+        timeoutErr.kind = 'timeout';
+        failOnce(timeoutErr);
+      }
+    }, 3000);
+
+    try {
+      const previousUploads = await activeUpload.findPreviousUploads();
+      if (previousUploads && previousUploads.length > 0) {
+        activeUpload.resumeFromPreviousUpload(previousUploads[0]);
+      }
+      activeUpload.start();
+    } catch (startErr) {
+      failOnce(startErr);
+    }
+  });
+}
+
+function uploadFormDataWithXHR({ objectPath, fileOrBlob, fileName, mimeType, accessToken, timeoutMs, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const encodedPath = objectPath
+      .split('/')
+      .map((part) => encodeURIComponent(part))
+      .join('/');
+
+    const formData = new FormData();
+    formData.append('cacheControl', '3600');
+    const payloadBlob = !fileOrBlob.type && mimeType && typeof fileOrBlob.slice === 'function'
+      ? fileOrBlob.slice(0, fileOrBlob.size, mimeType)
+      : fileOrBlob;
+    formData.append('', payloadBlob, fileName);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/apks/${encodedPath}`, true);
+    xhr.timeout = timeoutMs || XHR_UPLOAD_TIMEOUT_MS;
+    xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+    xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+    xhr.setRequestHeader('x-upsert', 'false');
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0 && typeof onProgress === 'function') {
+        onProgress(event.loaded, event.total);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+        return;
+      }
+      const err = new Error(`HTTP ${xhr.status}`);
+      err.status = xhr.status;
+      err.responseText = xhr.responseText;
+      reject(err);
+    };
+
+    xhr.ontimeout = () => {
+      const err = new Error('Request timeout');
+      err.kind = 'timeout';
+      reject(err);
+    };
+
+    xhr.onerror = () => {
+      const err = new Error('Network error');
+      err.kind = 'network';
+      err.status = 0;
+      reject(err);
+    };
+
+    xhr.onabort = () => {
+      const err = new Error('تم إلغاء عملية الرفع.');
+      err.kind = 'network';
+      reject(err);
+    };
+
+    xhr.send(formData);
+  });
+}
+
+function buildApkFileKey(appId, file, versionStr) {
+  return `${appId}::${versionStr}::${file.name}::${file.size}::${file.lastModified}`;
+}
+
+function getOrCreatePendingApkUpload(app, file) {
+  const versionStr = slugify(els.verNumber.value) || 'release';
+  const fileKey = buildApkFileKey(app.id, file, versionStr);
+
+  if (state.pendingApkUpload && state.pendingApkUpload.fileKey === fileKey) {
+    return state.pendingApkUpload;
+  }
+
+  const appSlug = slugify(app.slug) || String(app.id);
+  const safeName = sanitizeFileName(file.name);
+  const randomSuffix = Math.random().toString(36).slice(2, 8);
+  const objectPath = `${appSlug}/${versionStr}/${Date.now()}_${randomSuffix}_${safeName}`;
+
+  state.pendingApkUpload = {
+    fileKey,
+    file,
+    objectPath,
+    publicUrl: '',
+    uploaded: false
+  };
+  return state.pendingApkUpload;
+}
+
+function setApkProgressUI(loaded, total, labelText = 'جاري الرفع...') {
+  const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+  els.apkProgressWrap.classList.remove('hidden');
+  els.apkProgressStatusLabel.textContent = labelText;
+  els.apkProgressPercent.textContent = `${pct}%`;
+  els.apkProgressBar.style.width = `${pct}%`;
+  els.apkProgressText.textContent = total > 0
+    ? `تم رفع ${formatFileSize(loaded)} من ${formatFileSize(total)}`
+    : 'جاري تهيئة الاتصال...';
+}
+
+async function runApkUploadFlow() {
+  if (state.isUploading) return;
+  showAlert(els.apkUploadStatus, '');
+  els.apkUploadVerificationNote.classList.add('hidden');
+  els.apkUploadVerificationNote.textContent = '';
+
+  const app = state.apps.find((a) => String(a.id) === String(els.verAppId.value));
+  if (!app) {
+    showAlert(els.apkUploadStatus, 'يجب اختيار التطبيق الأساسي أولاً قبل رفع ملف APK.', 'warning');
+    updateVersionUploadState();
+    return;
+  }
+
+  const inputFile = els.apkFileInput.files && els.apkFileInput.files[0];
+  const file = inputFile || (state.pendingApkUpload ? state.pendingApkUpload.file : null);
+  if (!file) {
+    showAlert(els.apkUploadStatus, 'اختر ملف APK أولاً قبل بدء الرفع.', 'warning');
+    return;
+  }
+  if (!file.name.toLowerCase().endsWith('.apk')) {
+    showAlert(els.apkUploadStatus, 'الملف المختار يجب أن يكون بصيغة .apk فقط.', 'error');
+    return;
+  }
+  if (file.size <= 0) {
+    showAlert(els.apkUploadStatus, 'ملف APK المختار فارغ.', 'error');
+    return;
+  }
+  if (file.size > MAX_APK_SIZE_BYTES) {
+    showAlert(
+      els.apkUploadStatus,
+      `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى الحالي (${formatFileSize(MAX_APK_SIZE_BYTES)}).`,
+      'error'
+    );
+    return;
+  }
+
+  const pending = getOrCreatePendingApkUpload(app, file);
+
+  state.isUploading = true;
+  els.apkUploadBtn.disabled = true;
+  els.apkRetryBtn.disabled = true;
+  els.verSaveBtn.disabled = true;
+  setApkProgressUI(0, file.size, 'جاري فحص الاتصال والجلسة...');
+
+  try {
+    await ensurePreUploadConditions();
+    const accessToken = await getFreshAdminAccessToken();
+
+    // Prevent creating duplicate files on retry: check if this exact objectPath already finished uploading
+    const existingCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (existingCheck.exists && existingCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = existingCheck.publicUrl;
+      els.verDownloadUrl.value = existingCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'تم التحقق من الرفع مسبقاً');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تم التأكد أن الملف مرفوع بالفعل على المسار نفسه في Storage.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'الملف مرفوع بالفعل على الخادم، وتمت تعبئة رابط التنزيل دون إنشاء نسخة مكررة.', 'success');
+      return;
+    }
+
+    if (existingCheck.exists && !existingCheck.sizeMatches) {
+      throw Object.assign(new Error('Conflict on existing path'), { status: 409 });
+    }
+
+    setApkProgressUI(0, file.size, 'جاري الرفع عبر البروتوكول المستأنف...');
+
+    try {
+      await uploadViaTus(pending.objectPath, file, accessToken, (loaded, total) => {
+        setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
+      });
+    } catch (tusErr) {
+      if (tusErr && tusErr.message === 'TUS_UNAVAILABLE') {
+        setApkProgressUI(0, file.size, 'جاري الرفع عبر FormData...');
+        await uploadFormDataWithXHR({
+          objectPath: pending.objectPath,
+          fileOrBlob: file,
+          fileName: sanitizeFileName(file.name),
+          mimeType: file.type || 'application/vnd.android.package-archive',
+          accessToken,
+          timeoutMs: XHR_UPLOAD_TIMEOUT_MS,
+          onProgress: (loaded, total) => {
+            setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
+          }
+        });
+      } else {
+        throw tusErr;
+      }
+    }
+
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم الرفع لكن تعذر إنشاء الرابط العام للملف.');
+    }
+
+    pending.uploaded = true;
+    pending.publicUrl = pubData.publicUrl;
+    els.verDownloadUrl.value = pubData.publicUrl;
+    els.verFileSize.value = String(file.size);
+    setApkProgressUI(file.size, file.size, 'اكتمل الرفع');
+    updateVersionFileHelpers();
+    els.apkRetryBtn.classList.add('hidden');
+    els.apkUploadVerificationNote.textContent = `حالة الملف: تم الحفظ بنجاح في Storage (${pending.objectPath}).`;
+    els.apkUploadVerificationNote.classList.remove('hidden');
+    showAlert(els.apkUploadStatus, 'تم رفع ملف APK بنجاح وتعبئة رابط التنزيل العام وحجم الملف.', 'success');
+  } catch (err) {
+    // Check whether the file actually reached Storage before failing
+    const postCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (postCheck.exists && postCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = postCheck.publicUrl;
+      els.verDownloadUrl.value = postCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'اكتمل الرفع (تم التحقق)');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: انقطع الاستجابة بعد اكتمال الرفع، وتم التحقق من وجود الملف في Storage وتعبئة الرابط.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'وصل الملف إلى الخادم بنجاح رغم انقطاع الاتصال اللحظي، وتم تعبئة رابط التنزيل.', 'success');
+      return;
+    }
+
+    const classified = classifyStorageError(err, 'ملف APK');
+    els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
+    showAlert(els.apkUploadStatus, classified.message, 'error');
+
+    if (postCheck.checked && !postCheck.exists) {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: لم يكتمل حفظ الملف في Storage بعد. بيانات النموذج محفوظة ويمكنك الضغط على إعادة المحاولة.';
+    } else {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تعذر التحقق من الخادم بسبب انقطاع الاتصال. بيانات النموذج محفوظة ويمكنك إعادة المحاولة.';
+    }
+    els.apkUploadVerificationNote.classList.remove('hidden');
+
+    if (pending.file) {
+      els.apkRetryBtn.classList.remove('hidden');
+    }
+  } finally {
+    state.isUploading = false;
+    updateVersionUploadState();
+  }
+}
+
+// ---------- Event Listeners ----------
+
+document.querySelectorAll('.sidebar-nav, .mobile-bottom-nav').forEach((navEl) => {
+  navEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    switchTab(btn.getAttribute('data-tab'));
+  });
 });
 
 document.addEventListener('click', (e) => {
@@ -1046,7 +1934,38 @@ els.appNameEn.addEventListener('input', () => {
 els.appSlug.addEventListener('input', () => {
   els.appSlug.dataset.manual = els.appSlug.value.trim() ? '1' : '';
 });
-els.appIconUrl.addEventListener('input', updateAppIconPreview);
+els.appIconUrl.addEventListener('input', () => {
+  if (!state.pendingAppIcon || state.pendingAppIcon.uploaded) {
+    clearPendingAppIcon();
+  }
+  updateAppIconPreview();
+});
+
+// Mobile Logo Uploader Events
+els.appIconGalleryBtn.addEventListener('click', () => els.appIconFileInput.click());
+els.appIconCameraBtn.addEventListener('click', () => els.appIconCameraInput.click());
+els.appIconFileInput.addEventListener('change', () => {
+  const file = els.appIconFileInput.files && els.appIconFileInput.files[0];
+  if (file) handleAppIconPicked(file);
+});
+els.appIconCameraInput.addEventListener('change', () => {
+  const file = els.appIconCameraInput.files && els.appIconCameraInput.files[0];
+  if (file) handleAppIconPicked(file);
+});
+els.appIconUploadBtn.addEventListener('click', async () => {
+  try {
+    await uploadStagedAppIcon();
+  } catch {
+    // message already displayed in appIconUploadStatus
+  }
+});
+els.appIconRemoveBtn.addEventListener('click', () => {
+  clearPendingAppIcon();
+  els.appIconUrl.value = '';
+  els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
+  showAlert(els.appIconUploadStatus, '');
+  updateAppIconPreview();
+});
 
 els.catNameEn.addEventListener('input', () => {
   if (!els.categoryEditId.value && !els.catSlug.dataset.manual) {
@@ -1060,7 +1979,7 @@ els.catSlug.addEventListener('input', () => {
 els.verFileSize.addEventListener('input', updateVersionFileHelpers);
 els.verDownloadUrl.addEventListener('input', updateVersionFileHelpers);
 
-// App Form Submit
+// App Form Submit (auto-uploads staged icon if needed)
 els.appForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!state.categories.length) {
@@ -1070,6 +1989,10 @@ els.appForm.addEventListener('submit', async (e) => {
 
   els.appSaveBtn.disabled = true;
   try {
+    if (state.pendingAppIcon && !state.pendingAppIcon.uploaded) {
+      await uploadStagedAppIcon();
+    }
+
     const iconUrl = els.appIconUrl.value.trim();
     if (iconUrl && !safeURL(iconUrl)) {
       throw new Error('رابط الأيقونة يجب أن يبدأ بـ https:// أو http://');
@@ -1140,6 +2063,12 @@ els.appsListContainer.addEventListener('click', async (e) => {
     const id = editBtn.getAttribute('data-app-edit');
     const app = state.apps.find((a) => String(a.id) === String(id));
     if (!app) return;
+
+    clearPendingAppIcon();
+    showAlert(els.appIconUploadStatus, '');
+    els.appIconFileInfo.textContent = app.icon_url
+      ? 'الشعار الحالي معروض أعلاه. يمكنك استبداله من المعرض أو الكاميرا أو إزالته.'
+      : 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
 
     els.appEditId.value = app.id;
     els.appName.value = app.name || '';
@@ -1377,9 +2306,11 @@ els.verAppId.addEventListener('change', () => {
   updateVersionUploadState();
 });
 
-// APK File Selection & Upload to Bucket `apks`
+// APK File Selection & Upload Buttons
 els.apkFileInput.addEventListener('change', () => {
   showAlert(els.apkUploadStatus, '');
+  clearPendingApkUpload();
+
   const file = els.apkFileInput.files && els.apkFileInput.files[0];
   if (!file) {
     els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
@@ -1388,6 +2319,13 @@ els.apkFileInput.addEventListener('change', () => {
 
   if (!file.name.toLowerCase().endsWith('.apk')) {
     showAlert(els.apkUploadStatus, 'يرجى اختيار ملف بصيغة .apk فقط.', 'error');
+    els.apkFileInput.value = '';
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
+    return;
+  }
+
+  if (file.size <= 0) {
+    showAlert(els.apkUploadStatus, 'ملف APK المختار فارغ.', 'error');
     els.apkFileInput.value = '';
     els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
     return;
@@ -1407,132 +2345,17 @@ els.apkFileInput.addEventListener('change', () => {
   els.apkFileInfo.textContent = `الملف المختار: ${file.name} (${formatFileSize(file.size)})`;
   els.verFileSize.value = String(file.size);
   updateVersionFileHelpers();
-});
 
-function uploadApkWithProgress(objectPath, file, accessToken) {
-  return new Promise((resolve, reject) => {
-    const encodedPath = objectPath
-      .split('/')
-      .map((part) => encodeURIComponent(part))
-      .join('/');
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/apks/${encodedPath}`, true);
-    xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
-    xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
-    xhr.setRequestHeader('x-upsert', 'false');
-    xhr.setRequestHeader('Content-Type', 'application/vnd.android.package-archive');
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
-        els.apkProgressBar.style.width = `${pct}%`;
-        els.apkProgressPercent.textContent = `${pct}%`;
-        els.apkProgressText.textContent = `تم رفع ${formatFileSize(event.loaded)} من ${formatFileSize(event.total)}`;
-      }
-    };
-
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-        return;
-      }
-      let msg = `فشل الرفع (HTTP ${xhr.status})`;
-      try {
-        const parsed = JSON.parse(xhr.responseText);
-        if (parsed && (parsed.message || parsed.error)) {
-          msg = parsed.message || parsed.error;
-        }
-      } catch {
-        // ignore JSON parse error
-      }
-      if (xhr.status === 413) {
-        msg = 'حجم الملف يتجاوز حد التخزين المسموح به في الخادم (413 Payload Too Large).';
-      }
-      reject(new Error(msg));
-    };
-
-    xhr.onerror = () => reject(new Error('انقطع الاتصال بالشبكة أثناء رفع ملف APK. لم يتم مسح بيانات النموذج.'));
-    xhr.onabort = () => reject(new Error('تم إلغاء عملية الرفع.'));
-    xhr.send(file);
-  });
-}
-
-els.apkUploadBtn.addEventListener('click', async () => {
-  if (state.isUploading) return;
-  showAlert(els.apkUploadStatus, '');
-
-  const app = state.apps.find((a) => String(a.id) === String(els.verAppId.value));
-  if (!app) {
-    showAlert(els.apkUploadStatus, 'يجب اختيار التطبيق الأساسي أولاً قبل رفع ملف APK.', 'warning');
-    updateVersionUploadState();
-    return;
-  }
-
-  const file = els.apkFileInput.files && els.apkFileInput.files[0];
-  if (!file) {
-    showAlert(els.apkUploadStatus, 'اختر ملف APK أولاً قبل بدء الرفع.', 'warning');
-    return;
-  }
-  if (!file.name.toLowerCase().endsWith('.apk')) {
-    showAlert(els.apkUploadStatus, 'الملف المختار يجب أن يكون بصيغة .apk فقط.', 'error');
-    return;
-  }
-  if (file.size > MAX_APK_SIZE_BYTES) {
-    showAlert(
-      els.apkUploadStatus,
-      `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى الحالي (${formatFileSize(MAX_APK_SIZE_BYTES)}).`,
-      'error'
-    );
-    return;
-  }
-
-  const versionStr = slugify(els.verNumber.value) || 'release';
-  const appSlug = slugify(app.slug) || String(app.id);
-  const safeName = sanitizeFileName(file.name);
-  const objectPath = `${appSlug}/${versionStr}/${Date.now()}_${safeName}`;
-
-  state.isUploading = true;
-  els.apkUploadBtn.disabled = true;
-  els.verSaveBtn.disabled = true;
-  els.apkProgressWrap.classList.remove('hidden');
-  els.apkProgressStatusLabel.textContent = 'جاري الرفع...';
-  els.apkProgressPercent.textContent = '0%';
-  els.apkProgressBar.style.width = '0%';
-  els.apkProgressText.textContent = 'جاري تهيئة الاتصال...';
-
-  try {
-    const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
-    if (sessionErr || !sessionData || !sessionData.session) {
-      throw new Error('انتهت جلسة المدير. يرجى تسجيل الدخول مجدداً.');
-    }
-
-    await uploadApkWithProgress(objectPath, file, sessionData.session.access_token);
-
-    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(objectPath);
-    if (!pubData || !pubData.publicUrl) {
-      throw new Error('تم الرفع لكن تعذر إنشاء الرابط العام للملف.');
-    }
-
-    els.verDownloadUrl.value = pubData.publicUrl;
-    els.verFileSize.value = String(file.size);
-    els.apkProgressStatusLabel.textContent = 'اكتمل الرفع';
-    els.apkProgressPercent.textContent = '100%';
-    els.apkProgressBar.style.width = '100%';
-    els.apkProgressText.textContent = `تم رفع ${formatFileSize(file.size)} بنجاح`;
-    updateVersionFileHelpers();
-    showAlert(els.apkUploadStatus, 'تم رفع ملف APK بنجاح وتعبئة رابط التنزيل العام وحجم الملف.', 'success');
-  } catch (err) {
-    // Keep all form data intact on temporary upload error
-    els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
-    showAlert(els.apkUploadStatus, `خطأ أثناء الرفع: ${err.message}`, 'error');
-  } finally {
-    state.isUploading = false;
-    updateVersionUploadState();
+  const app = getSelectedVersionTargetApp();
+  if (app) {
+    getOrCreatePendingApkUpload(app, file);
   }
 });
 
-// Version Form Submit (Always saves new versions as unpublished draft; preserves form data on error)
+els.apkUploadBtn.addEventListener('click', runApkUploadFlow);
+els.apkRetryBtn.addEventListener('click', runApkUploadFlow);
+
+// Version Form Submit
 els.versionForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!els.verAppId.value) {
@@ -1543,24 +2366,46 @@ els.versionForm.addEventListener('submit', async (e) => {
 
   els.verSaveBtn.disabled = true;
   try {
-    const downloadUrl = safeURL(els.verDownloadUrl.value);
-    if (!downloadUrl) {
-      throw new Error('رابط التنزيل غير صالح. ارفع ملف APK أو أدخل رابط https:// صحيح.');
+    const editId = els.versionEditId.value;
+    const existingVersion = editId
+      ? state.versions.find((v) => String(v.id) === String(editId)) || null
+      : null;
+
+    const payload = buildVersionPayload({
+      appId: els.verAppId.value,
+      version: els.verNumber.value,
+      buildNumberRaw: els.verBuildNumber.value,
+      minAndroidVersion: els.verMinAndroid.value,
+      fileSizeRaw: els.verFileSize.value,
+      downloadUrl: els.verDownloadUrl.value,
+      releaseNotes: els.verReleaseNotes.value,
+      existingVersion
+    });
+
+    const duplicateLocal = state.versions.find(
+      (v) =>
+        String(v.app_id) === String(payload.app_id) &&
+        Number(v.build_number) === payload.build_number &&
+        (!editId || String(v.id) !== String(editId))
+    );
+    if (duplicateLocal) {
+      const dupVer = duplicateLocal.version ? ` (${duplicateLocal.version})` : '';
+      throw new Error(`رقم البناء (${payload.build_number}) مستخدم بالفعل لإصدار آخر${dupVer} من هذا التطبيق. يرجى إدخال رقم بناء مختلف.`);
     }
 
-    const buildNumRaw = els.verBuildNumber.value.trim();
-    const fileSizeRaw = els.verFileSize.value.trim();
-    const editId = els.versionEditId.value;
-
-    const payload = {
-      app_id: els.verAppId.value,
-      version: els.verNumber.value.trim(),
-      build_number: buildNumRaw ? Number(buildNumRaw) : null,
-      min_android_version: els.verMinAndroid.value.trim() || null,
-      file_size_bytes: fileSizeRaw ? Number(fileSizeRaw) : null,
-      download_url: downloadUrl,
-      release_notes: els.verReleaseNotes.value.trim() || null
-    };
+    let dupQuery = supabase
+      .from('app_versions')
+      .select('id, version')
+      .eq('app_id', payload.app_id)
+      .eq('build_number', payload.build_number);
+    if (editId) {
+      dupQuery = dupQuery.neq('id', editId);
+    }
+    const { data: dupRows, error: dupErr } = await dupQuery.limit(1);
+    if (!dupErr && Array.isArray(dupRows) && dupRows.length > 0) {
+      const dupVer = dupRows[0].version ? ` (${dupRows[0].version})` : '';
+      throw new Error(`رقم البناء (${payload.build_number}) مستخدم بالفعل لإصدار آخر${dupVer} من هذا التطبيق. يرجى إدخال رقم بناء مختلف.`);
+    }
 
     if (editId) {
       const { error } = await supabase.from('app_versions').update(payload).eq('id', editId);
@@ -1577,12 +2422,20 @@ els.versionForm.addEventListener('submit', async (e) => {
       showGlobalAlert('تم حفظ الإصدار الجديد كمسودة. يمكنك نشره وتعيينه كأحدث إصدار بعد المراجعة.', 'success');
     }
 
-    state.selectedVersionAppId = String(els.verAppId.value);
+    state.selectedVersionAppId = String(payload.app_id);
     resetVersionForm();
     await loadAllAdminData();
   } catch (err) {
-    // Do NOT reset form on error so admin keeps entered values
-    showGlobalAlert(`تعذر حفظ الإصدار (تم الحفاظ على بيانات النموذج): ${err.message}`, 'error');
+    let message = err?.message || 'خطأ غير معروف';
+    if (err?.code === '23505') {
+      const errText = `${err.message || ''} ${err.details || ''}`.toLowerCase();
+      if (errText.includes('build_number')) {
+        message = `رقم البناء (${els.verBuildNumber.value.trim()}) مستخدم بالفعل لهذا التطبيق. يرجى إدخال رقم بناء آخر.`;
+      } else {
+        message = 'توجد قيمة مكررة بالفعل لهذا التطبيق (رقم الإصدار أو رقم البناء مستخدم مسبقاً).';
+      }
+    }
+    showGlobalAlert(`تعذر حفظ الإصدار (تم الحفاظ على بيانات النموذج): ${message}`, 'error');
   } finally {
     updateVersionUploadState();
   }

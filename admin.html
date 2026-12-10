@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#101828">
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة الإدارة | Nasser Apps Admin</title>
@@ -31,17 +31,21 @@
   --warning-bg: #FFFBEB;
   --danger: #B91C1C;
   --danger-bg: #FEF2F2;
-  --sidebar-w: 268px;
-  --radius-sm: 9px;
-  --radius-md: 13px;
-  --radius-lg: 16px;
+  --sidebar-w: 272px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-md: 0 10px 26px rgba(16, 24, 40, 0.08);
+  --shadow-md: 0 12px 28px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 24px 60px rgba(16, 24, 40, 0.22);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body {
+html, body {
   margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;
@@ -50,6 +54,7 @@ body {
 }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
+img { max-width: 100%; }
 .hidden { display: none !important; }
 .tabular { font-variant-numeric: tabular-nums; }
 .ltr-text { direction: ltr; unicode-bidi: plaintext; }
@@ -68,7 +73,7 @@ button { cursor: pointer; }
 .gate-header {
   background: var(--navy);
   color: var(--white);
-  padding: 14px 24px;
+  padding: 14px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .gate-header-inner {
@@ -78,21 +83,24 @@ button { cursor: pointer; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 .brand-row {
   display: flex;
   align-items: center;
   gap: 11px;
+  min-width: 0;
 }
 .brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
   background: var(--gold);
   color: var(--navy);
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  font-weight: 700;
 }
 .brand-row strong {
   display: block;
@@ -109,14 +117,14 @@ button { cursor: pointer; }
   flex: 1;
   display: grid;
   place-items: center;
-  padding: 28px 16px;
+  padding: 24px 16px;
 }
 .auth-card {
   width: min(440px, 100%);
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 28px;
+  border-radius: var(--radius-lg);
+  padding: 26px 22px;
   box-shadow: var(--shadow-md);
 }
 .auth-card h2 {
@@ -136,20 +144,23 @@ button { cursor: pointer; }
   color: var(--muted);
 }
 
-/* Buttons */
+/* Touch-Friendly Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
+  min-height: 42px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   padding: 9px 15px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, transform 0.12s;
 }
+.btn:active:not(:disabled) { transform: scale(0.99); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primary { background: var(--blue); color: var(--white); }
 .btn-primary:hover:not(:disabled) { background: var(--blue-hover); }
@@ -163,20 +174,28 @@ button { cursor: pointer; }
 .btn-gold:hover:not(:disabled) { filter: brightness(1.04); }
 .btn-success { background: var(--success-bg); border-color: #BBF7D0; color: var(--success); }
 .btn-success:hover:not(:disabled) { background: #DCFCE7; }
+.btn-warning { background: var(--warning-bg); border-color: #FDE68A; color: var(--warning); }
+.btn-warning:hover:not(:disabled) { background: #FEF3C7; }
 .btn-danger { background: var(--danger-bg); border-color: #FECACA; color: var(--danger); }
 .btn-danger:hover:not(:disabled) { background: #FEE2E2; }
 .btn-outline-light {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.2);
   color: var(--white);
 }
-.btn-outline-light:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); }
-.btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+.btn-outline-light:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 9px;
+}
 
 /* SaaS Dashboard Layout */
 .saas-shell {
   min-height: 100vh;
   display: flex;
+  width: 100%;
   background: var(--bg);
 }
 
@@ -192,9 +211,10 @@ button { cursor: pointer; }
   top: 0;
   bottom: 0;
   right: 0;
-  z-index: 50;
+  z-index: 60;
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   transition: transform 0.22s ease;
+  overflow-y: auto;
 }
 .sidebar-top { padding: 20px 16px; }
 .sidebar-head {
@@ -208,13 +228,14 @@ button { cursor: pointer; }
 }
 .sidebar-close-btn {
   display: none;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--white);
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   place-items: center;
+  font-size: 16px;
 }
 .sidebar-label {
   font-size: 11px;
@@ -225,10 +246,11 @@ button { cursor: pointer; }
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 .nav-item {
   width: 100%;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -244,7 +266,7 @@ button { cursor: pointer; }
   transition: background 0.15s, color 0.15s;
 }
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--white);
 }
 .nav-item.active {
@@ -256,13 +278,14 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 .nav-count {
-  font-size: 11.5px;
+  font-size: 12px;
   color: #9FB0C9;
   font-weight: 600;
 }
-.nav-item.active .nav-count { color: rgba(255, 255, 255, 0.9); }
+.nav-item.active .nav-count { color: rgba(255, 255, 255, 0.92); }
 
 .sidebar-footer {
   padding: 16px;
@@ -273,7 +296,7 @@ button { cursor: pointer; }
 }
 .admin-identity {
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 11px;
   padding: 10px 12px;
 }
@@ -284,7 +307,7 @@ button { cursor: pointer; }
 }
 .admin-identity span {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   color: #B6C2D6;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -299,14 +322,16 @@ button { cursor: pointer; }
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(16, 24, 40, 0.55);
-  z-index: 45;
+  background: rgba(16, 24, 40, 0.6);
+  backdrop-filter: blur(2px);
+  z-index: 55;
 }
 
 /* Workspace Main Area */
 .workspace-main {
   flex: 1;
   min-width: 0;
+  width: 100%;
   margin-right: var(--sidebar-w);
   display: flex;
   flex-direction: column;
@@ -314,65 +339,112 @@ button { cursor: pointer; }
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 30;
-  background: rgba(255, 255, 255, 0.92);
+  z-index: 35;
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
-  padding: 14px 26px;
+  padding: 12px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 12px;
 }
 .topbar-right {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
 }
 .mobile-menu-btn {
   display: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--white);
   color: var(--navy);
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
   place-items: center;
+  flex-shrink: 0;
+  font-size: 18px;
 }
+.topbar-title { min-width: 0; }
 .topbar-title h1 {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
   color: var(--navy);
   line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .topbar-title p {
   margin: 0;
   font-size: 12.5px;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .topbar-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-shrink: 0;
 }
 .workspace-content {
-  padding: 24px 26px 48px;
+  padding: 22px 24px 56px;
   max-width: 1320px;
   width: 100%;
   margin: 0 auto;
 }
 
+/* Mobile Bottom Nav */
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  box-shadow: 0 -4px 20px rgba(16, 24, 40, 0.06);
+}
+.mobile-nav-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 6px 4px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.mobile-nav-btn.active {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
 /* Alerts */
 .alert {
-  border-radius: 11px;
+  border-radius: 12px;
   padding: 12px 15px;
   font-size: 13.5px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   border: 1px solid transparent;
-  line-height: 1.55;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 .alert-error { background: var(--danger-bg); color: var(--danger); border-color: #FECACA; }
 .alert-success { background: var(--success-bg); color: var(--success); border-color: #BBF7D0; }
@@ -386,6 +458,7 @@ button { cursor: pointer; }
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 .panel-head {
   display: flex;
@@ -409,12 +482,12 @@ button { cursor: pointer; }
   font-weight: 600;
 }
 
-.field { margin-bottom: 14px; }
+.field { margin-bottom: 15px; min-width: 0; }
 .field label {
   display: block;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   color: var(--text);
 }
 .field input[type="text"],
@@ -426,14 +499,25 @@ button { cursor: pointer; }
 .field select,
 .field textarea {
   width: 100%;
+  min-height: 44px;
   border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  padding: 9px 12px;
+  border-radius: 10px;
+  padding: 10px 12px;
   background: #FAFBFD;
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 15px;
   outline: none;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.field textarea { min-height: 82px; resize: vertical; }
+.field input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  font-size: 13.5px;
+  padding: 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--white);
 }
 .field input:focus,
 .field select:focus,
@@ -451,17 +535,24 @@ button { cursor: pointer; }
 }
 .field small {
   display: block;
-  margin-top: 4px;
+  margin-top: 5px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .checkbox-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14px;
   font-weight: 500;
   margin: 8px 0 16px;
+}
+.checkbox-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
 }
 .form-grid {
   display: grid;
@@ -472,31 +563,67 @@ button { cursor: pointer; }
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: 10px;
 }
-.icon-preview-row {
+
+/* Mobile Logo Uploader Panel */
+.logo-uploader-card {
+  border: 1px solid var(--border);
+  background: #FAFBFD;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 15px;
+}
+.logo-uploader-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+  flex-wrap: wrap;
 }
-.icon-preview-box {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--blue-soft);
+.logo-preview-stage {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  background: var(--white);
   color: var(--blue);
   display: grid;
   place-items: center;
+  font-size: 28px;
   overflow: hidden;
   flex-shrink: 0;
-  font-size: 18px;
+  box-shadow: var(--shadow-sm);
 }
-.icon-preview-box img {
+.logo-preview-stage img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.logo-uploader-meta {
+  flex: 1;
+  min-width: 180px;
+}
+.logo-uploader-meta strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--navy);
+}
+.logo-uploader-meta small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.logo-uploader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.logo-uploader-actions .btn {
+  flex: 1 1 auto;
 }
 
 /* Overview Tab */
@@ -510,12 +637,13 @@ button { cursor: pointer; }
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
+  padding: 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 .stat-card span {
   display: block;
@@ -526,7 +654,7 @@ button { cursor: pointer; }
 .stat-card strong {
   display: block;
   margin-top: 4px;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   color: var(--navy);
   line-height: 1.15;
@@ -534,7 +662,7 @@ button { cursor: pointer; }
 .stat-icon {
   width: 44px;
   height: 44px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--navy);
@@ -561,7 +689,8 @@ button { cursor: pointer; }
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 14px 16px;
+  padding: 15px 16px;
+  min-height: 64px;
   text-align: right;
   display: flex;
   align-items: center;
@@ -579,7 +708,7 @@ button { cursor: pointer; }
 /* Workspace Split */
 .workspace-grid {
   display: grid;
-  grid-template-columns: 400px minmax(0, 1fr);
+  grid-template-columns: 420px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -590,19 +719,21 @@ button { cursor: pointer; }
   margin-bottom: 16px;
 }
 .toolbar input, .toolbar select {
+  min-height: 44px;
   border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  padding: 9px 11px;
+  border-radius: 10px;
+  padding: 9px 12px;
   background: #FAFBFD;
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 14px;
+  min-width: 0;
 }
 
-/* List / Table Rows */
+/* List / Card Rows */
 .item-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .item-row {
   border: 1px solid var(--border);
@@ -614,6 +745,7 @@ button { cursor: pointer; }
   align-items: flex-start;
   gap: 14px;
   flex-wrap: wrap;
+  min-width: 0;
   transition: border-color 0.15s;
 }
 .item-row:hover { border-color: var(--border-strong); }
@@ -621,19 +753,23 @@ button { cursor: pointer; }
   display: flex;
   align-items: flex-start;
   gap: 13px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.item-main > div:last-child {
   flex: 1;
-  min-width: 240px;
+  min-width: 0;
 }
 .item-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
   background: var(--blue-soft);
   border: 1px solid #DCE7FE;
   color: var(--blue);
   display: grid;
   place-items: center;
-  font-size: 20px;
+  font-size: 22px;
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -645,19 +781,20 @@ button { cursor: pointer; }
 }
 .item-title {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 15.5px;
   color: var(--navy);
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 .item-sub {
   font-size: 12.5px;
   color: var(--muted);
   margin-top: 2px;
+  overflow-wrap: anywhere;
 }
-/* Unboxed Metadata + Crisp Semantic Status */
 .item-meta {
   display: flex;
   align-items: center;
@@ -702,7 +839,7 @@ button { cursor: pointer; }
   background: var(--navy);
   color: var(--white);
   border-radius: var(--radius-lg);
-  padding: 16px 20px;
+  padding: 16px 18px;
   margin-bottom: 18px;
   display: flex;
   align-items: center;
@@ -714,12 +851,13 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   gap: 13px;
-  min-width: 240px;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 .selected-app-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.18);
   display: grid;
@@ -743,16 +881,19 @@ button { cursor: pointer; }
   font-size: 16.5px;
   font-weight: 700;
   color: var(--white);
+  overflow-wrap: anywhere;
 }
 .selected-app-meta {
   font-size: 12px;
   color: #CBD5E1;
+  overflow-wrap: anywhere;
 }
 .selected-app-picker {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 260px;
+  flex: 0 1 310px;
+  min-width: 0;
 }
 .selected-app-picker label {
   font-size: 12.5px;
@@ -761,13 +902,14 @@ button { cursor: pointer; }
 }
 .selected-app-picker select {
   flex: 1;
-  min-width: 190px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(255, 255, 255, 0.1);
   color: var(--white);
   border-radius: 9px;
   padding: 8px 11px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .selected-app-picker select option {
   color: var(--text);
@@ -779,7 +921,7 @@ button { cursor: pointer; }
   border-radius: var(--radius-md);
   padding: 15px;
   background: #FAFBFD;
-  margin-bottom: 14px;
+  margin-bottom: 15px;
   transition: opacity 0.15s, border-color 0.15s;
 }
 .upload-box.is-disabled {
@@ -792,23 +934,29 @@ button { cursor: pointer; }
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
-.upload-box-head strong { font-size: 13px; color: var(--navy); }
-.upload-target-text { font-size: 12px; color: var(--blue); font-weight: 600; }
+.upload-box-head strong { font-size: 13.5px; color: var(--navy); }
+.upload-target-text { font-size: 12px; color: var(--blue); font-weight: 600; overflow-wrap: anywhere; }
+.upload-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.upload-btn-row .btn { flex: 1 1 auto; }
 
 .progress-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--navy);
   font-weight: 600;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 .progress-track {
   width: 100%;
-  height: 10px;
+  height: 11px;
   background: #E2E8F0;
   border-radius: 99px;
   overflow: hidden;
@@ -825,25 +973,25 @@ button { cursor: pointer; }
   margin-top: 6px;
   font-size: 12px;
   color: var(--blue);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 /* Dialog */
 dialog {
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 24px;
-  width: min(440px, 92%);
-  box-shadow: 0 24px 64px rgba(16, 24, 40, 0.25);
+  border-radius: 18px;
+  padding: 22px;
+  width: min(440px, 92vw);
+  box-shadow: var(--shadow-lg);
 }
 dialog::backdrop {
-  background: rgba(16, 24, 40, 0.62);
+  background: rgba(16, 24, 40, 0.64);
   backdrop-filter: blur(3px);
 }
 dialog h3 { margin: 0 0 8px; color: var(--navy); font-size: 18px; }
-dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
+dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
 
-@media (max-width: 1080px) {
+@media (max-width: 1100px) {
   .workspace-grid { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-grid { grid-template-columns: 1fr; }
@@ -851,24 +999,41 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
 }
 
 @media (max-width: 960px) {
-  .sidebar {
-    transform: translateX(100%);
-  }
-  .sidebar.is-open {
-    transform: translateX(0);
-  }
+  .sidebar { transform: translateX(100%); }
+  .sidebar.is-open { transform: translateX(0); }
   .sidebar-close-btn { display: grid; }
-  .workspace-main { margin-right: 0; }
+  .workspace-main { margin-right: 0; padding-bottom: 76px; }
   .mobile-menu-btn { display: grid; }
+  .mobile-bottom-nav { display: grid; }
 }
 
 @media (max-width: 640px) {
-  .topbar { padding: 12px 16px; }
-  .workspace-content { padding: 18px 16px 40px; }
-  .stats-grid { grid-template-columns: 1fr; }
+  .topbar { padding: 10px 14px; }
+  .topbar-title h1 { font-size: 16px; }
+  .topbar-title p { display: none; }
+  .topbar-actions .btn-secondary { display: none; }
+  .workspace-content { padding: 16px 14px 36px; }
+  .card { padding: 16px; border-radius: 15px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card { padding: 14px; }
+  .stat-card strong { font-size: 22px; }
+  .stat-icon { width: 38px; height: 38px; }
   .form-grid { grid-template-columns: 1fr; }
   .toolbar { grid-template-columns: 1fr; }
-  .selected-app-picker { width: 100%; }
+  .selected-app-banner { padding: 14px; }
+  .selected-app-picker { width: 100%; flex: 1 1 100%; }
+  .item-row { padding: 14px; }
+  .item-actions { width: 100%; }
+  .item-actions .btn,
+  .logo-uploader-actions .btn,
+  .upload-btn-row .btn {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
 }
 </style>
 </head>
@@ -934,7 +1099,7 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
     <div class="auth-card">
       <h2>صلاحية غير كافية</h2>
       <p id="deniedMessage">هذا الحساب لا يملك صلاحية المدير (role = admin) للوصول إلى لوحة الإدارة.</p>
-      <p id="deniedUserEmail" style="font-size:12.5px;color:#475467;font-weight:600"></p>
+      <p id="deniedUserEmail" style="font-size:12.5px;color:#475467;font-weight:600;overflow-wrap:anywhere"></p>
       <div class="form-actions">
         <button id="deniedSignOutBtn" type="button" class="btn btn-danger" style="flex:1">تسجيل الخروج</button>
         <a href="./index.html" class="btn btn-secondary" style="flex:1">العودة للمتجر</a>
@@ -1097,7 +1262,7 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
           <button type="button" class="quick-action-btn" data-jump-tab="apps">
             <div>
               <strong>إدارة التطبيقات</strong>
-              <small>إضافة، تعديل، نشر، أو أرشفة التطبيقات</small>
+              <small>إضافة، تعديل، رفع الشعار، والنشر</small>
             </div>
             <span>←</span>
           </button>
@@ -1187,18 +1352,34 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
                   </select>
                 </div>
               </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="appSortOrder">الترتيب</label>
-                  <input id="appSortOrder" type="number" value="0" class="tabular">
-                </div>
-                <div class="field">
-                  <label for="appIconUrl">رابط الأيقونة (icon_url)</label>
-                  <div class="icon-preview-row">
-                    <div id="appIconPreview" class="icon-preview-box" aria-hidden="true">📱</div>
-                    <input id="appIconUrl" type="url" class="ltr-text" placeholder="https://...">
+              <div class="field">
+                <label for="appSortOrder">الترتيب</label>
+                <input id="appSortOrder" type="number" value="0" class="tabular">
+              </div>
+
+              <!-- Mobile-Friendly App Logo Picker & Cropper -->
+              <div class="logo-uploader-card">
+                <div class="logo-uploader-top">
+                  <div id="appIconPreview" class="logo-preview-stage" aria-label="معاينة شعار التطبيق">📱</div>
+                  <div class="logo-uploader-meta">
+                    <strong>شعار التطبيق (من الهاتف أو المعرض)</strong>
+                    <small id="appIconFileInfo">PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.</small>
                   </div>
                 </div>
+                <input id="appIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
+                <input id="appIconCameraInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" capture="environment" class="hidden">
+                <div class="logo-uploader-actions">
+                  <button id="appIconGalleryBtn" type="button" class="btn btn-secondary btn-sm">اختيار من المعرض</button>
+                  <button id="appIconCameraBtn" type="button" class="btn btn-secondary btn-sm">التقاط بالكاميرا</button>
+                  <button id="appIconUploadBtn" type="button" class="btn btn-primary btn-sm hidden">رفع الشعار الآن</button>
+                  <button id="appIconRemoveBtn" type="button" class="btn btn-danger btn-sm hidden">إزالة</button>
+                </div>
+                <div id="appIconUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
+              </div>
+
+              <div class="field">
+                <label for="appIconUrl">رابط الأيقونة (icon_url)</label>
+                <input id="appIconUrl" type="url" class="ltr-text" placeholder="https://... (يُملأ تلقائياً بعد رفع الشعار)">
               </div>
               <div class="field">
                 <label for="appShortDesc">وصف مختصر (short_description)</label>
@@ -1337,8 +1518,9 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
                   <input id="verNumber" type="text" required class="ltr-text tabular" placeholder="1.0.0">
                 </div>
                 <div class="field">
-                  <label for="verBuildNumber">رقم البناء (build_number)</label>
-                  <input id="verBuildNumber" type="number" min="1" class="tabular" placeholder="1">
+                  <label for="verBuildNumber">رقم البناء (Build Number) *</label>
+                  <input id="verBuildNumber" type="number" min="1" step="1" inputmode="numeric" required class="tabular" placeholder="1">
+                  <small id="verBuildNumberHint">إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).</small>
                 </div>
               </div>
               <div class="form-grid">
@@ -1363,7 +1545,10 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
                   <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive">
                   <small id="apkFileInfo">الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).</small>
                 </div>
-                <button id="apkUploadBtn" type="button" class="btn btn-secondary btn-sm">بدء رفع APK</button>
+                <div class="upload-btn-row">
+                  <button id="apkUploadBtn" type="button" class="btn btn-secondary btn-sm">بدء رفع APK</button>
+                  <button id="apkRetryBtn" type="button" class="btn btn-warning btn-sm hidden">إعادة المحاولة بدون إعادة الاختيار</button>
+                </div>
                 <div id="apkProgressWrap" class="hidden">
                   <div class="progress-header">
                     <span id="apkProgressStatusLabel">جاري الرفع...</span>
@@ -1375,6 +1560,7 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
                   <small id="apkProgressText" class="tabular" style="display:block;margin-top:6px;color:#475467">0%</small>
                 </div>
                 <div id="apkUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
+                <small id="apkUploadVerificationNote" class="hidden" style="display:block;margin-top:8px;color:#475467"></small>
               </div>
 
               <div class="field">
@@ -1406,6 +1592,41 @@ dialog p { margin: 0 0 18px; color: var(--text-2); font-size: 14px; }
       </section>
     </main>
   </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="التنقل السريع على الهاتف">
+    <button type="button" class="mobile-nav-btn tab-btn active" data-tab="overview">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="9" rx="2" stroke="currentColor" stroke-width="2"/>
+        <rect x="14" y="3" width="7" height="5" rx="2" stroke="currentColor" stroke-width="2"/>
+        <rect x="14" y="12" width="7" height="9" rx="2" stroke="currentColor" stroke-width="2"/>
+        <rect x="3" y="16" width="7" height="5" rx="2" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span>نظرة عامة</span>
+    </button>
+    <button type="button" class="mobile-nav-btn tab-btn" data-tab="apps">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+        <rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+        <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+        <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span>التطبيقات</span>
+    </button>
+    <button type="button" class="mobile-nav-btn tab-btn" data-tab="categories">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 7H20M4 12H20M4 17H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span>التصنيفات</span>
+    </button>
+    <button type="button" class="mobile-nav-btn tab-btn" data-tab="versions">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3V15M12 3L8 7M12 3L16 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 15V18C4 19.6569 5.34315 21 7 21H17C18.6569 21 20 19.6569 20 18V15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span>الإصدارات</span>
+    </button>
+  </nav>
 </div>
 
 <dialog id="confirmDialog">
