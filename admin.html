@@ -1392,6 +1392,312 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
   .logo-uploader-actions { grid-template-columns: 1fr; }
 }
 
+/* Analytics & Telemetry Dashboard */
+.analytics-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.analytics-range-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.analytics-range-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.analytics-range-btn:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.analytics-range-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+.analytics-custom-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.analytics-custom-dates label {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.analytics-custom-dates input[type="date"] {
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  background: var(--white);
+  color: var(--text);
+}
+
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 359px) {
+  .analytics-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.analytics-kpi-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 13px 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.analytics-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  line-height: 1.35;
+}
+
+.analytics-kpi-value {
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.15;
+}
+
+.analytics-kpi-hint {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.analytics-charts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.analytics-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-bottom: 10px;
+}
+
+.analytics-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.analytics-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.analytics-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.analytics-bar-svg {
+  width: 100%;
+  min-width: 320px;
+  height: 210px;
+  display: block;
+}
+
+.analytics-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analytics-breakdown-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.analytics-breakdown-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.analytics-breakdown-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.analytics-breakdown-track {
+  height: 8px;
+  background: #E8EEF7;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.analytics-breakdown-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue), #60A5FA);
+}
+
+.analytics-breakdown-fill.is-gold {
+  background: linear-gradient(90deg, #D97706, var(--gold));
+}
+
+.analytics-table-wrap {
+  display: none;
+  overflow-x: auto;
+}
+
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.analytics-table th,
+.analytics-table td {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  vertical-align: middle;
+}
+
+.analytics-table th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.analytics-app-mobile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analytics-app-mobile-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface);
+}
+
+.analytics-app-mobile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.analytics-app-mobile-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.analytics-app-mobile-stats strong {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.analytics-honesty-note {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.65;
+}
+
+@media (min-width: 640px) {
+  .analytics-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .analytics-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .analytics-table-wrap {
+    display: block;
+  }
+  .analytics-app-mobile-list {
+    display: none;
+  }
+}
+
+@media (min-width: 1140px) {
+  .analytics-kpi-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .analytics-charts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -1509,6 +1815,15 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
           </span>
         </button>
 
+        <button type="button" class="nav-item tab-btn" data-tab="analytics">
+          <span class="nav-item-main">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 20V14M10 20V4M16 20V10M22 20H2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>التحليلات</span>
+          </span>
+        </button>
+
         <button type="button" class="nav-item tab-btn" data-tab="apps">
           <span class="nav-item-main">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -1620,6 +1935,7 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
     <main class="workspace-content">
       <nav class="mobile-section-tabs" aria-label="أقسام الإدارة السريعة">
         <button type="button" class="mobile-tab-chip tab-btn active" data-tab="overview">الرئيسية</button>
+        <button type="button" class="mobile-tab-chip tab-btn" data-tab="analytics">التحليلات</button>
         <button type="button" class="mobile-tab-chip tab-btn" data-tab="apps">التطبيقات</button>
         <button type="button" class="mobile-tab-chip tab-btn" data-tab="categories">التصنيفات</button>
         <button type="button" class="mobile-tab-chip tab-btn" data-tab="versions">الإصدارات</button>
@@ -1726,6 +2042,13 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
             </div>
             <span>←</span>
           </button>
+          <button type="button" class="quick-action-btn" data-jump-tab="analytics">
+            <div>
+              <strong>التحليلات والإحصائيات</strong>
+              <small>الزوار المجهولون وطلبات التنزيل وتشغيل التطبيقات</small>
+            </div>
+            <span>←</span>
+          </button>
           <button type="button" class="quick-action-btn" data-jump-tab="profile">
             <div>
               <strong>ملف المطور</strong>
@@ -1750,6 +2073,179 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
               <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="versions">إدارة الإصدارات</button>
             </div>
             <div id="overviewRecentVersions" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics Tab -->
+      <section id="tab-analytics" class="tab-panel hidden">
+        <div id="analyticsSchemaNotice" class="alert alert-warning hidden">
+          جداول أو دوال التحليلات غير مفعّلة بعد في Supabase. نفّذ سكربت SQL المعتمد في Supabase SQL Editor ثم اضغط «تحديث التحليلات» لعرض البيانات الحية.
+        </div>
+
+        <div id="analyticsStatusAlert" class="alert hidden"></div>
+
+        <div class="analytics-toolbar">
+          <div id="analyticsRangeControls" class="analytics-range-row" role="group" aria-label="الفترة الزمنية للتحليلات">
+            <button type="button" class="analytics-range-btn" data-analytics-range="today">اليوم</button>
+            <button type="button" class="analytics-range-btn" data-analytics-range="7d">7 أيام</button>
+            <button type="button" class="analytics-range-btn active" data-analytics-range="30d">30 يوماً</button>
+            <button type="button" class="analytics-range-btn" data-analytics-range="90d">90 يوماً</button>
+            <button type="button" class="analytics-range-btn" data-analytics-range="all">حتى 366 يوماً</button>
+            <button type="button" class="analytics-range-btn" data-analytics-range="custom">نطاق مخصص</button>
+          </div>
+
+          <div id="analyticsCustomDatesWrap" class="analytics-custom-dates hidden">
+            <label>
+              <span>من</span>
+              <input id="analyticsStartDate" type="date">
+            </label>
+            <label>
+              <span>إلى</span>
+              <input id="analyticsEndDate" type="date">
+            </label>
+            <button id="analyticsApplyCustomBtn" type="button" class="btn btn-primary btn-sm">تطبيق</button>
+          </div>
+
+          <button id="analyticsRefreshBtn" type="button" class="btn btn-secondary btn-sm">تحديث التحليلات</button>
+        </div>
+
+        <section class="analytics-kpi-grid" aria-label="مؤشرات الأداء التحليلية">
+          <article class="analytics-kpi-card">
+            <span class="analytics-kpi-label">مشاهدات الصفحات</span>
+            <strong id="kpiPageViews" class="analytics-kpi-value tabular">0</strong>
+            <span class="analytics-kpi-hint">page_view عبر الواجهة العامة</span>
+          </article>
+          <article class="analytics-kpi-card">
+            <span class="analytics-kpi-label">زوار متميزون (مجهولون)</span>
+            <strong id="kpiUniqueVisitors" class="analytics-kpi-value tabular">0</strong>
+            <span class="analytics-kpi-hint">معرّفات زوار مجهولة — متصفحات/أجهزة</span>
+          </article>
+          <article class="analytics-kpi-card">
+            <span class="analytics-kpi-label">معاينات تفاصيل التطبيقات</span>
+            <strong id="kpiDetailsViews" class="analytics-kpi-value tabular">0</strong>
+            <span class="analytics-kpi-hint">فتح بطاقة التفاصيل (app_details_view)</span>
+          </article>
+          <article class="analytics-kpi-card">
+            <span class="analytics-kpi-label">طلبات التنزيل (Redirected)</span>
+            <strong id="kpiRedirectedDownloads" class="analytics-kpi-value tabular">0</strong>
+            <span class="analytics-kpi-hint">طلبات تنزيل فعلية — Download Requests</span>
+          </article>
+          <article class="analytics-kpi-card">
+            <span class="analytics-kpi-label">تنزيلات مكررة خلال 15ث</span>
+            <strong id="kpiDeduplicatedDownloads" class="analytics-kpi-value tabular">0</strong>
+            <span class="analytics-kpi-hint">محاولات متكررة تم تحويلها دون تضخيم العدّ</span>
+          </article>
+          <article class="analytics-kpi-card">
+            <span class="analytics-kpi-label">أول تشغيل مُبلّغ عنه ذاتياً</span>
+            <strong id="kpiFirstLaunches" class="analytics-kpi-value tabular">0</strong>
+            <span class="analytics-kpi-hint">إشعارات APK عبر client_signed (install_id)</span>
+          </article>
+        </section>
+
+        <div class="analytics-charts-grid">
+          <div class="card">
+            <div class="panel-head">
+              <h3>النشاط اليومي: الزيارات مقابل طلبات التنزيل</h3>
+              <span id="analyticsRangeBadge" class="panel-count tabular">30 يوماً</span>
+            </div>
+            <div class="analytics-chart-legend">
+              <span class="analytics-legend-item">
+                <span class="analytics-legend-swatch" style="background:var(--blue)"></span>
+                <span>مشاهدات الصفحات</span>
+              </span>
+              <span class="analytics-legend-item">
+                <span class="analytics-legend-swatch" style="background:var(--gold)"></span>
+                <span>طلبات التنزيل الفعلية</span>
+              </span>
+            </div>
+            <div id="analyticsDailyChart" class="analytics-svg-wrap">
+              <div class="empty-box">اختر نطاقاً زمنياً لعرض الرسم البياني اليومي.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <h3>توزيع الأجهزة والمتصفحات</h3>
+              <span class="panel-count">حسب الزيارات</span>
+            </div>
+            <div style="display:grid;gap:14px">
+              <div>
+                <h4 style="margin:0 0 8px;font-size:13px;color:var(--navy)">نوع الجهاز</h4>
+                <div id="analyticsDevicesList" class="analytics-breakdown-list">
+                  <div class="empty-box">لا توجد بيانات أجهزة بعد.</div>
+                </div>
+              </div>
+              <div>
+                <h4 style="margin:0 0 8px;font-size:13px;color:var(--navy)">عائلة المتصفح</h4>
+                <div id="analyticsBrowsersList" class="analytics-breakdown-list">
+                  <div class="empty-box">لا توجد بيانات متصفحات بعد.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="analytics-charts-grid">
+          <div class="card">
+            <div class="panel-head">
+              <h3>أكثر الصفحات ومصادر التنزيل</h3>
+            </div>
+            <div style="display:grid;gap:14px">
+              <div>
+                <h4 style="margin:0 0 8px;font-size:13px;color:var(--navy)">الصفحات الأكثر زيارة</h4>
+                <div id="analyticsTopPagesList" class="analytics-breakdown-list">
+                  <div class="empty-box">لا توجد زيارات مسجلة بعد.</div>
+                </div>
+              </div>
+              <div>
+                <h4 style="margin:0 0 8px;font-size:13px;color:var(--navy)">نقاط طلب التنزيل (Source)</h4>
+                <div id="analyticsDownloadSourcesList" class="analytics-breakdown-list">
+                  <div class="empty-box">لا توجد طلبات تنزيل مسجلة بعد.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <h3>مصادر الإحالة الخارجية (Referrers)</h3>
+              <span class="panel-count">اسم النطاق فقط</span>
+            </div>
+            <div id="analyticsReferrersList" class="analytics-breakdown-list">
+              <div class="empty-box">لا توجد إحالات خارجية مسجلة في هذه الفترة.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-head">
+            <h3>أداء التطبيقات (التفاصيل، التنزيلات، وأحداث التثبيت)</h3>
+            <span id="analyticsAppsCountBadge" class="panel-count tabular">0</span>
+          </div>
+
+          <div class="analytics-table-wrap">
+            <table class="analytics-table">
+              <thead>
+                <tr>
+                  <th>التطبيق</th>
+                  <th>الحالة</th>
+                  <th>مشاهدات التفاصيل</th>
+                  <th>طلبات التنزيل (Redirected)</th>
+                  <th>مكرر (15ث)</th>
+                  <th>أول تشغيل مُبلّغ</th>
+                  <th>فتح التطبيق</th>
+                </tr>
+              </thead>
+              <tbody id="analyticsAppsTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="analyticsAppsMobileList" class="analytics-app-mobile-list"></div>
+
+          <div class="analytics-honesty-note">
+            <strong>توضيح دقة القياس:</strong>
+            أرقام «الزوار المتميزين» تمثل معرّفات متصفحات/أجهزة مجهولة (<span class="ltr-text">visitor_id</span>) وليسوا أشخاصاً حقيقيين، وأرقام «التنزيلات» تقيس <strong>طلبات التنزيل الموثّقة</strong> (<span class="ltr-text">Download Requests</span>) قبل التحويل إلى رابط الـ APK، بينما أرقام «أول تشغيل / فتح التطبيق» فهي إشعارات <strong>مُبلّغ عنها ذاتياً من التطبيق</strong> (<span class="ltr-text">client_signed</span>) وتُميّز عن التحقق الكامل مثل Play Integrity.
           </div>
         </div>
       </section>

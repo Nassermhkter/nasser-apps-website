@@ -2694,6 +2694,123 @@ const PLATFORM_LABELS = {
 
 const VIEW_MODE_STORAGE_KEY = 'nasser_apps_view_mode_v1';
 const ALLOWED_VIEW_MODES = ['grid', 'list', 'cards'];
+const ANALYTICS_VISITOR_KEY = 'nasser_apps_visitor_id_v1';
+const ANALYTICS_SESSION_KEY = 'nasser_apps_session_v1';
+const ANALYTICS_SESSION_TTL_MS = 30 * 60 * 1000;
+const UUID_V4_CHECK = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function generateUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().toLowerCase();
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return '00000000-0000-4000-8000-000000000000';
+}
+
+function getAnalyticsVisitorId() {
+  try {
+    const existing = localStorage.getItem(ANALYTICS_VISITOR_KEY);
+    if (existing && UUID_V4_CHECK.test(existing)) {
+      return existing.toLowerCase();
+    }
+    const created = generateUuid();
+    localStorage.setItem(ANALYTICS_VISITOR_KEY, created);
+    return created;
+  } catch {
+    return generateUuid();
+  }
+}
+
+function getAnalyticsSessionId() {
+  const now = Date.now();
+  try {
+    const raw = sessionStorage.getItem(ANALYTICS_SESSION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.session_id === 'string' &&
+        UUID_V4_CHECK.test(parsed.session_id) &&
+        Number.isFinite(parsed.last_activity) &&
+        now - parsed.last_activity < ANALYTICS_SESSION_TTL_MS
+      ) {
+        sessionStorage.setItem(
+          ANALYTICS_SESSION_KEY,
+          JSON.stringify({ session_id: parsed.session_id.toLowerCase(), last_activity: now })
+        );
+        return parsed.session_id.toLowerCase();
+      }
+    }
+    const created = generateUuid();
+    sessionStorage.setItem(
+      ANALYTICS_SESSION_KEY,
+      JSON.stringify({ session_id: created, last_activity: now })
+    );
+    return created;
+  } catch {
+    return generateUuid();
+  }
+}
+
+function getExternalReferrerDomain() {
+  try {
+    if (!document.referrer) return null;
+    const refHost = new URL(document.referrer).hostname.toLowerCase();
+    const curHost = window.location.hostname.toLowerCase();
+    if (!refHost || refHost === curHost) return null;
+    return refHost.slice(0, 255);
+  } catch {
+    return null;
+  }
+}
+
+function buildTrackedDownloadUrl(appId, versionId, source = 'direct', eventId = '') {
+  if (!appId) return '';
+  const params = new URLSearchParams();
+  params.set('app_id', String(appId));
+  if (versionId) params.set('version_id', String(versionId));
+  params.set('visitor_id', getAnalyticsVisitorId());
+  params.set('session_id', getAnalyticsSessionId());
+  params.set('source', source || 'direct');
+  if (eventId && UUID_V4_CHECK.test(eventId)) {
+    params.set('event_id', eventId.toLowerCase());
+  }
+  return `/api/download?${params.toString()}`;
+}
+
+function trackAnalyticsVisit({ eventType, appId = null } = {}) {
+  try {
+    const pagePath = (window.location.pathname || '/').slice(0, 255);
+    if (pagePath.toLowerCase().startsWith('/admin')) return;
+    if (eventType === 'app_details_view' && !UUID_V4_CHECK.test(String(appId || ''))) return;
+
+    const payload = {
+      event_id: generateUuid(),
+      visitor_id: getAnalyticsVisitorId(),
+      session_id: getAnalyticsSessionId(),
+      event_type: eventType,
+      page_path: pagePath,
+      app_id: eventType === 'app_details_view' ? String(appId).toLowerCase() : null,
+      referrer_domain: getExternalReferrerDomain()
+    };
+
+    fetch('/api/analytics/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(() => {});
+  } catch {
+    // Analytics must never interrupt storefront UX
+  }
+}
 
 const DEFAULT_DEVELOPER_PROFILE = {
   display_name: 'Nasser Mokhter',
@@ -3295,7 +3412,10 @@ function buildAppCardHTML(app, isFeaturedStyle = false, viewMode = 'grid') {
   const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '';
   const buildText = latest && latest.build_number ? `Build ${latest.build_number}` : '';
   const dateText = latest && (latest.published_at || latest.created_at) ? formatDateAr(latest.published_at || latest.created_at) : '';
-  const downloadHref = latest ? safeURL(latest.download_url) : '';
+  const rawDownloadHref = latest ? safeURL(latest.download_url) : '';
+  const downloadHref = rawDownloadHref
+    ? buildTrackedDownloadUrl(app.id, latest.id, 'card')
+    : '';
   const platformLabel = formatPlatform(app.platform);
   const screenshots = parseScreenshots(app.screenshots);
   const coverSrc = screenshots[0] || '';
@@ -3352,7 +3472,7 @@ function buildAppCardHTML(app, isFeaturedStyle = false, viewMode = 'grid') {
         <div class="card-actions">
           <button type="button" class="btn btn-secondary" data-details-id="${escapeHTML(app.id)}" aria-label="عرض تفاصيل ${escapeHTML(app.name)}">التفاصيل</button>
           ${downloadHref
-            ? `<a class="btn btn-primary card-download-btn" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
+            ? `<a class="btn btn-primary card-download-btn" href="${escapeHTML(downloadHref)}" data-dl-app-id="${escapeHTML(app.id)}" data-dl-version-id="${escapeHTML(latest.id)}" data-dl-source="card" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
             : `<button type="button" class="btn btn-disabled card-download-btn" disabled>قريباً</button>`
           }
         </div>
@@ -3616,7 +3736,13 @@ function renderModalContent(a, { loadingDetails = false } = {}) {
   const latest = a.latestVersion;
   const versionText = latest && latest.version ? latest.version : 'قريباً';
   const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '';
-  const downloadHref = latest ? safeURL(latest.download_url) : '';
+  const rawDownloadHref = latest ? safeURL(latest.download_url) : '';
+  const downloadHrefBottom = rawDownloadHref
+    ? buildTrackedDownloadUrl(a.id, latest.id, 'modal_bottom')
+    : '';
+  const downloadHrefBox = rawDownloadHref
+    ? buildTrackedDownloadUrl(a.id, latest.id, 'modal_box')
+    : '';
   const screenshots = parseScreenshots(a.screenshots);
   const platformLabel = formatPlatform(a.platform);
   const publishedVersions = Array.isArray(a.publishedVersions) ? a.publishedVersions : [];
@@ -3667,7 +3793,10 @@ function renderModalContent(a, { loadingDetails = false } = {}) {
         <h4 class="modal-section-title">سجل الإصدارات المنشورة</h4>
         <div class="versions-history">
           ${publishedVersions.map((ver) => {
-            const verHref = safeURL(ver.download_url);
+            const rawVerHref = safeURL(ver.download_url);
+            const verHref = rawVerHref
+              ? buildTrackedDownloadUrl(a.id, ver.id, 'version_history')
+              : '';
             const verSize = formatFileSize(ver.file_size_bytes);
             const verDate = formatDateAr(ver.published_at || ver.created_at);
             return `
@@ -3680,7 +3809,7 @@ function renderModalContent(a, { loadingDetails = false } = {}) {
                   </div>
                 </div>
                 ${verHref
-                  ? `<a class="btn btn-secondary" style="min-height:40px;padding:7px 14px;font-size:13px" href="${escapeHTML(verHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
+                  ? `<a class="btn btn-secondary" style="min-height:40px;padding:7px 14px;font-size:13px" href="${escapeHTML(verHref)}" data-dl-app-id="${escapeHTML(a.id)}" data-dl-version-id="${escapeHTML(ver.id)}" data-dl-source="version_history" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
                   : '<span style="font-size:12px;color:#94A3B8">غير متاح</span>'
                 }
               </div>
@@ -3701,8 +3830,8 @@ function renderModalContent(a, { loadingDetails = false } = {}) {
         <strong>${escapeHTML(a.name)}</strong>
         <span class="tabular">${escapeHTML([versionText === 'قريباً' ? versionText : `v${versionText}`, sizeText || platformLabel].filter(Boolean).join(' · '))}</span>
       </div>
-      ${downloadHref
-        ? `<a class="btn btn-primary modal-bottom-cta" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل APK الآن</a>`
+      ${downloadHrefBottom
+        ? `<a class="btn btn-primary modal-bottom-cta" href="${escapeHTML(downloadHrefBottom)}" data-dl-app-id="${escapeHTML(a.id)}" data-dl-version-id="${escapeHTML(latest.id)}" data-dl-source="modal_bottom" target="_blank" rel="noopener noreferrer" download>تنزيل APK الآن</a>`
         : `<button type="button" class="btn btn-disabled modal-bottom-cta" disabled>قريباً</button>`
       }
     `;
@@ -3719,8 +3848,8 @@ function renderModalContent(a, { loadingDetails = false } = {}) {
         </div>
       </div>
       <div class="modal-download-box">
-        ${downloadHref
-          ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل APK الآن</a>`
+        ${downloadHrefBox
+          ? `<a class="btn btn-primary" href="${escapeHTML(downloadHrefBox)}" data-dl-app-id="${escapeHTML(a.id)}" data-dl-version-id="${escapeHTML(latest.id)}" data-dl-source="modal_box" target="_blank" rel="noopener noreferrer" download>تنزيل APK الآن</a>`
           : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
         }
         <span class="modal-download-note tabular">${escapeHTML([versionText, sizeText].filter(Boolean).join(' · '))}</span>
@@ -3887,6 +4016,8 @@ function showDetails(id, { pushHistory = true } = {}) {
   if (needsFetch) {
     fetchAppDetails(a.id);
   }
+
+  trackAnalyticsVisit({ eventType: 'app_details_view', appId: a.id });
 }
 
 async function loadStoreData({ force = false, background = false } = {}) {
@@ -4269,8 +4400,18 @@ window.renderApps = renderApps;
 window.showDetails = showDetails;
 window.loadStoreData = loadStoreData;
 
+document.addEventListener('click', (e) => {
+  const dlLink = e.target.closest('a[data-dl-app-id]');
+  if (!dlLink) return;
+  const appId = dlLink.getAttribute('data-dl-app-id');
+  const versionId = dlLink.getAttribute('data-dl-version-id') || '';
+  const source = dlLink.getAttribute('data-dl-source') || 'direct';
+  dlLink.setAttribute('href', buildTrackedDownloadUrl(appId, versionId, source, generateUuid()));
+}, true);
+
 applyViewMode(activeViewMode, { persist: false });
 bootStorefront();
+trackAnalyticsVisit({ eventType: 'page_view' });
 </script>
 <script>
 setTimeout(function () {

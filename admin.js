@@ -21,6 +21,10 @@ const TAB_META = {
     title: 'نظرة عامة على المنصة',
     subtitle: 'ملخص التطبيقات والتصنيفات وحالة الإصدارات المنشورة'
   },
+  analytics: {
+    title: 'الإحصائيات والتحليلات',
+    subtitle: 'زيارات الموقع وطلبات التنزيل الموثّقة وأحداث تشغيل التطبيقات'
+  },
   apps: {
     title: 'إدارة التطبيقات',
     subtitle: 'إضافة وتعديل ونشر وأرشفة التطبيقات ورفع الشعار'
@@ -108,7 +112,16 @@ const state = {
   pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
   pendingIconSource: null, // { file, img, mimeType, srcW, srcH, zoom, offsetX, offsetY }
   pendingAvatar: null,
-  pendingAvatarSource: null
+  pendingAvatarSource: null,
+  analytics: {
+    range: '30d',
+    customStart: '',
+    customEnd: '',
+    loading: false,
+    loaded: false,
+    schemaMissing: false,
+    data: null
+  }
 };
 
 const els = {
@@ -292,7 +305,32 @@ const els = {
   updatesPendingList: document.getElementById('updatesPendingList'),
   updatesPendingCount: document.getElementById('updatesPendingCount'),
   updatesLatestList: document.getElementById('updatesLatestList'),
-  updatesLatestCount: document.getElementById('updatesLatestCount')
+  updatesLatestCount: document.getElementById('updatesLatestCount'),
+
+  analyticsSchemaNotice: document.getElementById('analyticsSchemaNotice'),
+  analyticsStatusAlert: document.getElementById('analyticsStatusAlert'),
+  analyticsRangeControls: document.getElementById('analyticsRangeControls'),
+  analyticsCustomDatesWrap: document.getElementById('analyticsCustomDatesWrap'),
+  analyticsStartDate: document.getElementById('analyticsStartDate'),
+  analyticsEndDate: document.getElementById('analyticsEndDate'),
+  analyticsApplyCustomBtn: document.getElementById('analyticsApplyCustomBtn'),
+  analyticsRefreshBtn: document.getElementById('analyticsRefreshBtn'),
+  analyticsRangeBadge: document.getElementById('analyticsRangeBadge'),
+  kpiPageViews: document.getElementById('kpiPageViews'),
+  kpiUniqueVisitors: document.getElementById('kpiUniqueVisitors'),
+  kpiDetailsViews: document.getElementById('kpiDetailsViews'),
+  kpiRedirectedDownloads: document.getElementById('kpiRedirectedDownloads'),
+  kpiDeduplicatedDownloads: document.getElementById('kpiDeduplicatedDownloads'),
+  kpiFirstLaunches: document.getElementById('kpiFirstLaunches'),
+  analyticsDailyChart: document.getElementById('analyticsDailyChart'),
+  analyticsDevicesList: document.getElementById('analyticsDevicesList'),
+  analyticsBrowsersList: document.getElementById('analyticsBrowsersList'),
+  analyticsTopPagesList: document.getElementById('analyticsTopPagesList'),
+  analyticsDownloadSourcesList: document.getElementById('analyticsDownloadSourcesList'),
+  analyticsReferrersList: document.getElementById('analyticsReferrersList'),
+  analyticsAppsCountBadge: document.getElementById('analyticsAppsCountBadge'),
+  analyticsAppsTableBody: document.getElementById('analyticsAppsTableBody'),
+  analyticsAppsMobileList: document.getElementById('analyticsAppsMobileList')
 };
 
 document.querySelectorAll('.year-copy').forEach((el) => {
@@ -520,6 +558,12 @@ function switchTab(tab) {
   els.activeSectionTitle.textContent = TAB_META[tab].title;
   els.activeSectionSubtitle.textContent = TAB_META[tab].subtitle;
   setMobileSidebarOpen(false);
+
+  if (tab === 'analytics' && state.session && state.profile?.role === 'admin') {
+    if (!state.analytics.loaded && !state.analytics.loading) {
+      loadAnalyticsSummary();
+    }
+  }
 }
 
 function confirmAction(title, message, okLabel = 'تأكيد', danger = false) {
@@ -616,6 +660,11 @@ function clearAdminState() {
   els.overviewRecentApps.innerHTML = '';
   els.overviewRecentVersions.innerHTML = '';
   els.adminEmailDisplay.textContent = '';
+  state.analytics.loaded = false;
+  state.analytics.schemaMissing = false;
+  state.analytics.data = null;
+  if (els.analyticsSchemaNotice) els.analyticsSchemaNotice.classList.add('hidden');
+  if (els.analyticsStatusAlert) showAlert(els.analyticsStatusAlert, '');
   showGlobalAlert('');
 }
 
@@ -763,6 +812,9 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
     }
 
     renderAll();
+    if (state.activeTab === 'analytics') {
+      loadAnalyticsSummary();
+    }
   } catch (err) {
     if (expectedAuthSeq !== authCheckSeq || currentDataSeq !== dataLoadSeq) {
       return;
@@ -786,6 +838,304 @@ function renderAll() {
   updateVersionFileHelpers();
   populateDeveloperProfileForm();
   renderFeaturedOrderList();
+}
+
+const DEVICE_LABELS = {
+  mobile: 'هاتف محمول (Mobile)',
+  tablet: 'جهاز لوحي (Tablet)',
+  desktop: 'حاسوب (Desktop)',
+  unknown: 'غير محدد'
+};
+
+const SOURCE_LABELS = {
+  card: 'زر التنزيل في البطاقة (card)',
+  modal_bottom: 'شريط التنزيل السفلي (modal_bottom)',
+  modal_box: 'صندوق تفاصيل التطبيق (modal_box)',
+  version_history: 'سجل الإصدارات (version_history)',
+  direct: 'رابط مباشر (direct)',
+  api: 'واجهة برمجية (api)'
+};
+
+function computeAnalyticsDateBounds() {
+  const now = new Date();
+  const range = state.analytics.range || '30d';
+
+  if (range === 'custom') {
+    const startStr = (els.analyticsStartDate?.value || state.analytics.customStart || '').trim();
+    const endStr = (els.analyticsEndDate?.value || state.analytics.customEnd || '').trim();
+    if (!startStr || !endStr) {
+      throw new Error('يرجى تحديد تاريخ البداية وتاريخ النهاية للنطاق المخصص.');
+    }
+    const startDate = new Date(`${startStr}T00:00:00.000Z`);
+    const endDate = new Date(`${endStr}T23:59:59.999Z`);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      throw new Error('صيغة التاريخ المدخلة غير صالحة.');
+    }
+    if (startDate > now) {
+      throw new Error('لا يمكن أن يكون تاريخ البداية في المستقبل.');
+    }
+    if (startDate > endDate) {
+      throw new Error('تاريخ البداية يجب أن يسبق أو يساوي تاريخ النهاية.');
+    }
+    const diffDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
+    if (diffDays > 366) {
+      throw new Error('الحد الأقصى للنطاق التحليلي هو 366 يوماً.');
+    }
+    return {
+      p_start: startDate.toISOString(),
+      p_end: endDate > now ? now.toISOString() : endDate.toISOString(),
+      label: `${startStr} → ${endStr}`
+    };
+  }
+
+  let days = 30;
+  let label = 'آخر 30 يوماً';
+  if (range === 'today') {
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+    return { p_start: todayStart.toISOString(), p_end: now.toISOString(), label: 'اليوم' };
+  }
+  if (range === '7d') {
+    days = 7;
+    label = 'آخر 7 أيام';
+  } else if (range === '90d') {
+    days = 90;
+    label = 'آخر 90 يوماً';
+  } else if (range === 'all') {
+    days = 365;
+    label = 'حتى 366 يوماً';
+  }
+
+  const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  return { p_start: start.toISOString(), p_end: now.toISOString(), label };
+}
+
+function formatInt(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.max(0, Math.round(num)).toLocaleString('en-US') : '0';
+}
+
+function renderBreakdownList(container, items, labelMapper, { gold = false, emptyText = 'لا توجد بيانات مسجلة.' } = {}) {
+  if (!container) return;
+  const rows = Array.isArray(items) ? items.filter((item) => Number(item?.count ?? item?.views ?? item?.visits ?? 0) > 0) : [];
+  if (!rows.length) {
+    container.innerHTML = `<div class="empty-box">${escapeHTML(emptyText)}</div>`;
+    return;
+  }
+  const maxVal = Math.max(...rows.map((r) => Number(r.count ?? r.views ?? r.visits ?? 0)), 1);
+  container.innerHTML = rows.slice(0, 8).map((row) => {
+    const count = Number(row.count ?? row.views ?? row.visits ?? 0);
+    const pct = Math.max(4, Math.round((count / maxVal) * 100));
+    const rawName = row.device_type ?? row.browser_family ?? row.page_path ?? row.referrer_domain ?? row.source ?? row.label ?? 'غير معروف';
+    const label = labelMapper ? labelMapper(String(rawName)) : String(rawName);
+    return `
+      <div class="analytics-breakdown-row">
+        <div class="analytics-breakdown-top">
+          <span class="analytics-breakdown-name">${escapeHTML(label)}</span>
+          <strong class="tabular">${escapeHTML(formatInt(count))}</strong>
+        </div>
+        <div class="analytics-breakdown-track">
+          <div class="analytics-breakdown-fill ${gold ? 'is-gold' : ''}" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderDailyBarChart(series) {
+  if (!els.analyticsDailyChart) return;
+  const rows = Array.isArray(series) ? series : [];
+  if (!rows.length) {
+    els.analyticsDailyChart.innerHTML = '<div class="empty-box">لا توجد أحداث يومية مسجلة خلال هذا النطاق الزمني.</div>';
+    return;
+  }
+
+  const visibleRows = rows.slice(-30);
+  const maxVal = Math.max(
+    ...visibleRows.map((d) => Math.max(Number(d.page_views ?? d.visits ?? 0), Number(d.redirected_downloads ?? d.downloads ?? d.download_requests ?? 0))),
+    1
+  );
+  const width = Math.max(360, visibleRows.length * 24 + 40);
+  const height = 210;
+  const plotBottom = 178;
+  const plotHeight = 148;
+  const stepX = (width - 36) / visibleRows.length;
+  const barW = Math.max(5, Math.min(10, Math.floor((stepX - 6) / 2)));
+
+  const barsSvg = visibleRows.map((d, idx) => {
+    const visits = Number(d.page_views ?? d.visits ?? 0);
+    const downloads = Number(d.redirected_downloads ?? d.downloads ?? d.download_requests ?? 0);
+    const xBase = 24 + idx * stepX;
+    const hV = visits > 0 ? Math.max(3, Math.round((visits / maxVal) * plotHeight)) : 0;
+    const hD = downloads > 0 ? Math.max(3, Math.round((downloads / maxVal) * plotHeight)) : 0;
+    const dayStr = String(d.day || d.date || '').slice(5, 10);
+    const showLabel = visibleRows.length <= 10 || idx === 0 || idx === visibleRows.length - 1 || idx % Math.ceil(visibleRows.length / 6) === 0;
+    return `
+      <g>
+        <title>${escapeHTML(`${String(d.day || d.date || '')}: ${formatInt(visits)} زيارة · ${formatInt(downloads)} تنزيل`)}</title>
+        <rect x="${xBase}" y="${plotBottom - hV}" width="${barW}" height="${hV}" rx="2" fill="#1D4ED8"></rect>
+        <rect x="${xBase + barW + 2}" y="${plotBottom - hD}" width="${barW}" height="${hD}" rx="2" fill="#E3B341"></rect>
+        ${showLabel ? `<text x="${xBase + barW}" y="198" text-anchor="middle" font-size="10" fill="#64748B">${escapeHTML(dayStr)}</text>` : ''}
+      </g>
+    `;
+  }).join('');
+
+  els.analyticsDailyChart.innerHTML = `
+    <svg class="analytics-bar-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="رسم بياني للزيارات وطلبات التنزيل اليومية">
+      <line x1="20" y1="${plotBottom}" x2="${width - 10}" y2="${plotBottom}" stroke="#E2E8F0" stroke-width="1"></line>
+      <line x1="20" y1="${plotBottom - plotHeight / 2}" x2="${width - 10}" y2="${plotBottom - plotHeight / 2}" stroke="#F1F5F9" stroke-dasharray="3 3" stroke-width="1"></line>
+      ${barsSvg}
+    </svg>
+  `;
+}
+
+function renderAnalyticsDashboard(payload, rangeLabel = '') {
+  const data = payload && typeof payload === 'object' ? payload : {};
+  const totals = data.totals || data.kpis || data.summary || data;
+
+  if (els.analyticsRangeBadge && rangeLabel) {
+    els.analyticsRangeBadge.textContent = rangeLabel;
+  }
+
+  if (els.kpiPageViews) els.kpiPageViews.textContent = formatInt(totals.total_page_views ?? totals.page_views ?? 0);
+  if (els.kpiUniqueVisitors) els.kpiUniqueVisitors.textContent = formatInt(totals.unique_visitors ?? 0);
+  if (els.kpiDetailsViews) els.kpiDetailsViews.textContent = formatInt(totals.total_app_details_views ?? totals.app_details_views ?? 0);
+  if (els.kpiRedirectedDownloads) els.kpiRedirectedDownloads.textContent = formatInt(totals.redirected_downloads ?? totals.total_download_requests ?? 0);
+  if (els.kpiDeduplicatedDownloads) els.kpiDeduplicatedDownloads.textContent = formatInt(totals.deduplicated_downloads ?? 0);
+  if (els.kpiFirstLaunches) els.kpiFirstLaunches.textContent = formatInt(totals.first_launch_count ?? totals.first_launches ?? 0);
+
+  renderDailyBarChart(data.daily || data.daily_series || data.timeseries || []);
+  renderBreakdownList(els.analyticsDevicesList, data.devices || data.device_breakdown || [], (k) => DEVICE_LABELS[k] || k, {
+    emptyText: 'لا توجد بيانات أجهزة مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsBrowsersList, data.browsers || data.browser_breakdown || [], null, {
+    emptyText: 'لا توجد بيانات متصفحات مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsTopPagesList, data.top_pages || [], null, {
+    emptyText: 'لا توجد زيارات صفحات مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsDownloadSourcesList, data.download_sources || [], (k) => SOURCE_LABELS[k] || k, {
+    gold: true,
+    emptyText: 'لا توجد طلبات تنزيل مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsReferrersList, data.top_referrers || data.referrers || [], null, {
+    emptyText: 'لا توجد إحالات خارجية مسجلة في هذه الفترة.'
+  });
+
+  const appRows = Array.isArray(data.apps || data.per_app) ? (data.apps || data.per_app) : [];
+  if (els.analyticsAppsCountBadge) els.analyticsAppsCountBadge.textContent = String(appRows.length);
+
+  const statusLabels = {
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
+  };
+
+  if (els.analyticsAppsTableBody) {
+    if (!appRows.length) {
+      els.analyticsAppsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px">لا توجد أحداث تطبيقات مسجلة في هذا النطاق.</td></tr>';
+    } else {
+      els.analyticsAppsTableBody.innerHTML = appRows.map((row) => {
+        const appName = row.app_name || row.name || 'تطبيق';
+        const st = statusLabels[row.status] || { text: row.status || '—', cls: '' };
+        return `
+          <tr>
+            <td><strong>${escapeHTML(appName)}</strong></td>
+            <td><span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span></td>
+            <td class="tabular">${escapeHTML(formatInt(row.details_views ?? row.app_details_views ?? 0))}</td>
+            <td class="tabular"><strong>${escapeHTML(formatInt(row.redirected_downloads ?? row.downloads ?? 0))}</strong></td>
+            <td class="tabular">${escapeHTML(formatInt(row.deduplicated_downloads ?? 0))}</td>
+            <td class="tabular">${escapeHTML(formatInt(row.first_launches ?? row.first_launch_count ?? 0))}</td>
+            <td class="tabular">${escapeHTML(formatInt(row.active_opens ?? row.app_open_count ?? 0))}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  if (els.analyticsAppsMobileList) {
+    if (!appRows.length) {
+      els.analyticsAppsMobileList.innerHTML = '<div class="empty-box">لا توجد أحداث تطبيقات مسجلة في هذا النطاق.</div>';
+    } else {
+      els.analyticsAppsMobileList.innerHTML = appRows.map((row) => {
+        const appName = row.app_name || row.name || 'تطبيق';
+        const st = statusLabels[row.status] || { text: row.status || '—', cls: '' };
+        return `
+          <div class="analytics-app-mobile-card">
+            <div class="analytics-app-mobile-head">
+              <strong>${escapeHTML(appName)}</strong>
+              <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+            </div>
+            <div class="analytics-app-mobile-stats">
+              <span>التفاصيل: <strong class="tabular">${escapeHTML(formatInt(row.details_views ?? row.app_details_views ?? 0))}</strong></span>
+              <span>التنزيلات: <strong class="tabular">${escapeHTML(formatInt(row.redirected_downloads ?? row.downloads ?? 0))}</strong></span>
+              <span>مكرر 15ث: <strong class="tabular">${escapeHTML(formatInt(row.deduplicated_downloads ?? 0))}</strong></span>
+              <span>أول تشغيل: <strong class="tabular">${escapeHTML(formatInt(row.first_launches ?? row.first_launch_count ?? 0))}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+async function loadAnalyticsSummary() {
+  if (!state.session || state.profile?.role !== 'admin') return;
+  if (els.analyticsStatusAlert) showAlert(els.analyticsStatusAlert, '');
+
+  let bounds;
+  try {
+    bounds = computeAnalyticsDateBounds();
+  } catch (validationErr) {
+    if (els.analyticsStatusAlert) {
+      showAlert(els.analyticsStatusAlert, validationErr.message, 'warning');
+    }
+    return;
+  }
+
+  state.analytics.loading = true;
+  if (els.analyticsRefreshBtn) {
+    els.analyticsRefreshBtn.disabled = true;
+    els.analyticsRefreshBtn.textContent = 'جاري التحميل...';
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('get_admin_analytics_summary', {
+      p_start: bounds.p_start,
+      p_end: bounds.p_end
+    });
+
+    if (error) throw error;
+
+    state.analytics.schemaMissing = false;
+    state.analytics.loaded = true;
+    state.analytics.data = data || {};
+    if (els.analyticsSchemaNotice) els.analyticsSchemaNotice.classList.add('hidden');
+    renderAnalyticsDashboard(state.analytics.data, bounds.label);
+  } catch (err) {
+    const msg = String(err?.message || '');
+    const isMissingFn =
+      err?.code === 'PGRST202' ||
+      err?.code === '42883' ||
+      msg.includes('get_admin_analytics_summary') ||
+      isMissingRelationError(err);
+
+    if (isMissingFn) {
+      state.analytics.schemaMissing = true;
+      if (els.analyticsSchemaNotice) els.analyticsSchemaNotice.classList.remove('hidden');
+      renderAnalyticsDashboard({}, bounds.label);
+    } else {
+      console.error('Analytics load error:', err);
+      if (els.analyticsStatusAlert) {
+        showAlert(els.analyticsStatusAlert, `تعذر تحميل التحليلات: ${msg || 'خطأ غير معروف'}`, 'error');
+      }
+    }
+  } finally {
+    state.analytics.loading = false;
+    if (els.analyticsRefreshBtn) {
+      els.analyticsRefreshBtn.disabled = false;
+      els.analyticsRefreshBtn.textContent = 'تحديث التحليلات';
+    }
+  }
 }
 
 function renderStats() {
@@ -2471,6 +2821,47 @@ els.refreshDataBtn.addEventListener('click', async () => {
   }
 });
 
+if (els.analyticsRangeControls) {
+  els.analyticsRangeControls.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-analytics-range]');
+    if (!btn) return;
+    const nextRange = btn.getAttribute('data-analytics-range') || '30d';
+    state.analytics.range = nextRange;
+
+    els.analyticsRangeControls.querySelectorAll('[data-analytics-range]').forEach((item) => {
+      item.classList.toggle('active', item.getAttribute('data-analytics-range') === nextRange);
+    });
+
+    if (els.analyticsCustomDatesWrap) {
+      els.analyticsCustomDatesWrap.classList.toggle('hidden', nextRange !== 'custom');
+    }
+
+    if (nextRange !== 'custom') {
+      loadAnalyticsSummary();
+    } else if (els.analyticsStartDate && els.analyticsEndDate && !els.analyticsStartDate.value) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const weekAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      els.analyticsStartDate.value = weekAgoIso;
+      els.analyticsEndDate.value = todayIso;
+    }
+  });
+}
+
+if (els.analyticsApplyCustomBtn) {
+  els.analyticsApplyCustomBtn.addEventListener('click', () => {
+    state.analytics.range = 'custom';
+    state.analytics.customStart = els.analyticsStartDate?.value || '';
+    state.analytics.customEnd = els.analyticsEndDate?.value || '';
+    loadAnalyticsSummary();
+  });
+}
+
+if (els.analyticsRefreshBtn) {
+  els.analyticsRefreshBtn.addEventListener('click', () => {
+    loadAnalyticsSummary();
+  });
+}
+
 els.quickAddAppBtn.addEventListener('click', () => {
   delete els.appSlug.dataset.manual;
   resetAppForm();
@@ -3099,12 +3490,12 @@ els.appsListContainer.addEventListener('click', async (e) => {
 
     const linkedVersions = state.versions.filter((v) => String(v.app_id) === String(id)).length;
     const extraNote = linkedVersions > 0
-      ? ` تنبيه: يوجد ${linkedVersions} إصدار مرتبط بهذا التطبيق (قد يمنع قيد قاعدة البيانات الحذف قبل حذف الإصدارات، ولن يتم حذف ملفات APK من Storage تلقائياً).`
-      : ' لن يتم حذف أي ملفات APK من Storage تلقائياً.';
+      ? ` تنبيه: يوجد ${linkedVersions} إصدار وسجلات تحليلية مرتبطة بهذا التطبيق، وقاعدة البيانات تحمي السجلات التاريخية من الحذف النهائي (يفضّل الأرشفة لإخفائه من المتجر مع حفظ الإحصائيات).`
+      : ' إذا وُجدت سجلات زيارات أو تنزيلات تاريخية لهذا التطبيق فستمنع قاعدة البيانات الحذف النهائي لحماية الإحصائيات (يفضّل الأرشفة).';
 
     const confirmed = await confirmAction(
       'تأكيد حذف التطبيق',
-      `هل أنت متأكد من حذف تطبيق "${app.name}"؟${extraNote}`,
+      `هل أنت متأكد من محاولة حذف تطبيق "${app.name}"؟${extraNote}`,
       'حذف نهائي',
       true
     );
@@ -3118,7 +3509,38 @@ els.appsListContainer.addEventListener('click', async (e) => {
       showGlobalAlert(`تم حذف تطبيق "${app.name}".`, 'success');
       await loadAllAdminData();
     } catch (err) {
-      showGlobalAlert(`تعذر حذف التطبيق: ${err.message}`, 'error');
+      const errCode = String(err?.code || '');
+      const errMsg = String(err?.message || '');
+      const isFkProtected =
+        errCode === '23503' ||
+        errMsg.toLowerCase().includes('foreign key') ||
+        errMsg.toLowerCase().includes('violates');
+
+      if (isFkProtected && app.status !== 'archived') {
+        const archiveInstead = await confirmAction(
+          'السجلات التاريخية محمية',
+          `لا يمكن حذف "${app.name}" لوجود إصدارات أو سجلات تحليلات تاريخية مرتبطة به. هل تريد أرشفته الآن لإخفائه من المتجر مع الحفاظ على جميع الإحصائيات؟`,
+          'أرشفة التطبيق',
+          false
+        );
+        if (archiveInstead) {
+          const { error: archErr } = await supabase
+            .from('apps')
+            .update({ status: 'archived', updated_at: new Date().toISOString() })
+            .eq('id', id);
+          if (!archErr) {
+            showGlobalAlert(`تمت أرشفة "${app.name}" وحفظ سجلاته التحليلية.`, 'success');
+            await loadAllAdminData();
+            return;
+          }
+        }
+      }
+      showGlobalAlert(
+        isFkProtected
+          ? `تعذر حذف "${app.name}" لحماية السجلات التاريخية المرتبطة به. استخدم الأرشفة لإخفائه من المتجر.`
+          : `تعذر حذف التطبيق: ${errMsg}`,
+        'warning'
+      );
     } finally {
       deleteBtn.disabled = false;
     }

@@ -1,11 +1,15 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import visitHandler from './api/analytics/visit.js';
+import downloadHandler from './api/download.js';
+import appEventHandler from './api/app-event.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', true);
 const PORT = Number(process.env.PORT) || 3000;
 
 const STATIC_FILES = {
@@ -15,6 +19,22 @@ const STATIC_FILES = {
   supabasePublicJs: path.join(__dirname, 'supabase-public.js'),
   supabaseClientJs: path.join(__dirname, 'supabase-client.js')
 };
+
+app.all('/api/analytics/visit', (req, res, next) => {
+  Promise.resolve(visitHandler(req, res)).catch(next);
+});
+
+app.all('/api/download', (req, res, next) => {
+  Promise.resolve(downloadHandler(req, res)).catch(next);
+});
+
+app.all('/api/app-event', (req, res, next) => {
+  Promise.resolve(appEventHandler(req, res)).catch(next);
+});
+
+app.use(['/lib', '/api'], (req, res) => {
+  res.status(404).type('application/json; charset=utf-8').send(JSON.stringify({ ok: false, error: 'Not Found' }));
+});
 
 app.get(['/', '/index.html'], (req, res) => {
   res.type('text/html; charset=utf-8').sendFile(STATIC_FILES.indexHtml);
