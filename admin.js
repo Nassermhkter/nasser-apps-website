@@ -1,0 +1,4082 @@
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
+
+const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_ICON_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+const TUS_CHUNK_SIZE_BYTES = 6 * 1024 * 1024; // Mandatory 6 MB chunk size for Supabase Storage TUS
+const TUS_STALL_TIMEOUT_MS = 45 * 1000;
+const XHR_UPLOAD_TIMEOUT_MS = 120 * 1000;
+const ICON_UPLOAD_TIMEOUT_MS = 60 * 1000;
+const ALLOWED_ICON_MIMES = ['image/png', 'image/jpeg', 'image/webp'];
+const ALLOWED_PLATFORMS = ['android', 'web', 'ios', 'windows', 'other'];
+const PLATFORM_LABELS = {
+  android: 'Android',
+  web: 'Web',
+  ios: 'iOS',
+  windows: 'Windows',
+  other: 'أخرى'
+};
+
+const TAB_META = {
+  overview: {
+    title: 'نظرة عامة على المنصة',
+    subtitle: 'ملخص التطبيقات والتصنيفات وحالة الإصدارات المنشورة'
+  },
+  analytics: {
+    title: 'الإحصائيات والتحليلات',
+    subtitle: 'زيارات الموقع وطلبات التنزيل الموثّقة وأحداث تشغيل التطبيقات'
+  },
+  apps: {
+    title: 'إدارة التطبيقات',
+    subtitle: 'إضافة وتعديل ونشر وأرشفة التطبيقات ورفع الشعار'
+  },
+  categories: {
+    title: 'إدارة التصنيفات',
+    subtitle: 'تنظيم تصنيفات المتجر وأيقوناتها وترتيب ظهورها'
+  },
+  versions: {
+    title: 'الإصدارات',
+    subtitle: 'مراجعة سجل الإصدارات والنشر الذري وإدارة المسودات'
+  },
+  apk: {
+    title: 'رفع حزمة APK',
+    subtitle: 'رفع ملف APK عبر البروتوكول المستأنف وتعبئة رابط التنزيل تلقائياً'
+  },
+  updates: {
+    title: 'مركز التحديثات',
+    subtitle: 'نشر الإصدارات المعلقة ومتابعة آخر تحديث لكل تطبيق'
+  },
+  platform: {
+    title: 'إعدادات المنصة',
+    subtitle: 'ضبط طريقة العرض الافتراضية وترتيب التطبيقات المميزة'
+  },
+  profile: {
+    title: 'ملف المطور',
+    subtitle: 'إدارة الصورة الشخصية والنبذة وقنوات التواصل'
+  }
+};
+
+const PROPOSED_PROFILE_SQL = `CREATE TABLE IF NOT EXISTS public.developer_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  display_name text NOT NULL DEFAULT 'Nasser Mokhter',
+  headline text,
+  bio text,
+  avatar_url text,
+  skills text[] NOT NULL DEFAULT '{}',
+  email text,
+  phone text,
+  whatsapp text,
+  social_links jsonb NOT NULL DEFAULT '{}'::jsonb,
+  default_view_mode text NOT NULL DEFAULT 'grid' CHECK (default_view_mode IN ('grid', 'list', 'cards')),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.developer_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can view developer settings" ON public.developer_settings;
+CREATE POLICY "Public can view developer settings"
+  ON public.developer_settings FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "Admins manage developer settings" ON public.developer_settings;
+CREATE POLICY "Admins manage developer settings"
+  ON public.developer_settings FOR ALL
+  TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+GRANT SELECT ON TABLE public.developer_settings TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON TABLE public.developer_settings TO authenticated;`;
+
+let authCheckSeq = 0;
+let dataLoadSeq = 0;
+let isForcingSignOut = false;
+let tusModulePromise = null;
+
+const state = {
+  session: null,
+  profile: null,
+  categories: [],
+  apps: [],
+  versions: [],
+  developerSettings: null,
+  profileTableMissing: false,
+  activeTab: 'overview',
+  selectedVersionAppId: '',
+  confirmResolver: null,
+  isUploading: false,
+  isIconUploading: false,
+  isAvatarUploading: false,
+  cropTarget: 'app',      // 'app' | 'avatar'
+  pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
+  pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
+  pendingIconSource: null, // { file, img, mimeType, srcW, srcH, zoom, offsetX, offsetY }
+  pendingAvatar: null,
+  pendingAvatarSource: null,
+  analytics: {
+    range: '30d',
+    customStart: '',
+    customEnd: '',
+    loading: false,
+    loaded: false,
+    schemaMissing: false,
+    data: null
+  }
+};
+
+const els = {
+  authGate: document.getElementById('authGate'),
+  accessDeniedView: document.getElementById('accessDeniedView'),
+  adminShell: document.getElementById('adminShell'),
+  adminSidebar: document.getElementById('adminSidebar'),
+  sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+  mobileMenuBtn: document.getElementById('mobileMenuBtn'),
+  sidebarCloseBtn: document.getElementById('sidebarCloseBtn'),
+  activeSectionTitle: document.getElementById('activeSectionTitle'),
+  activeSectionSubtitle: document.getElementById('activeSectionSubtitle'),
+  refreshDataBtn: document.getElementById('refreshDataBtn'),
+  quickAddAppBtn: document.getElementById('quickAddAppBtn'),
+
+  adminBadge: document.getElementById('adminBadge'),
+  adminEmailDisplay: document.getElementById('adminEmailDisplay'),
+  adminWelcomeHeading: document.getElementById('adminWelcomeHeading'),
+  signOutBtn: document.getElementById('signOutBtn'),
+  deniedSignOutBtn: document.getElementById('deniedSignOutBtn'),
+  deniedMessage: document.getElementById('deniedMessage'),
+  deniedUserEmail: document.getElementById('deniedUserEmail'),
+
+  loginForm: document.getElementById('loginForm'),
+  loginEmail: document.getElementById('loginEmail'),
+  loginPassword: document.getElementById('loginPassword'),
+  loginSubmitBtn: document.getElementById('loginSubmitBtn'),
+  loginMessage: document.getElementById('loginMessage'),
+
+  globalAlert: document.getElementById('globalAlert'),
+
+  navAppsCount: document.getElementById('navAppsCount'),
+  navCategoriesCount: document.getElementById('navCategoriesCount'),
+  navVersionsCount: document.getElementById('navVersionsCount'),
+  navUpdatesCount: document.getElementById('navUpdatesCount'),
+  tabVersions: document.getElementById('tab-versions'),
+  tabProfile: document.getElementById('tab-profile'),
+  toastContainer: document.getElementById('toastContainer'),
+
+  statTotalApps: document.getElementById('statTotalApps'),
+  statPublishedApps: document.getElementById('statPublishedApps'),
+  statDraftArchivedApps: document.getElementById('statDraftArchivedApps'),
+  statCategories: document.getElementById('statCategories'),
+  statPublishedVersions: document.getElementById('statPublishedVersions'),
+  statDraftVersions: document.getElementById('statDraftVersions'),
+  overviewRecentApps: document.getElementById('overviewRecentApps'),
+  overviewRecentVersions: document.getElementById('overviewRecentVersions'),
+
+  appForm: document.getElementById('appForm'),
+  appEditId: document.getElementById('appEditId'),
+  appFormTitle: document.getElementById('appFormTitle'),
+  appCancelEditBtn: document.getElementById('appCancelEditBtn'),
+  appName: document.getElementById('appName'),
+  appNameEn: document.getElementById('appNameEn'),
+  appSlug: document.getElementById('appSlug'),
+  appCategoryId: document.getElementById('appCategoryId'),
+  appPlatform: document.getElementById('appPlatform'),
+  appStatus: document.getElementById('appStatus'),
+  appSortOrder: document.getElementById('appSortOrder'),
+  appIconUrl: document.getElementById('appIconUrl'),
+  appIconPreview: document.getElementById('appIconPreview'),
+  appIconFileInput: document.getElementById('appIconFileInput'),
+  appIconCameraInput: document.getElementById('appIconCameraInput'),
+  appIconGalleryBtn: document.getElementById('appIconGalleryBtn'),
+  appIconCameraBtn: document.getElementById('appIconCameraBtn'),
+  appIconCropBtn: document.getElementById('appIconCropBtn'),
+  appIconUploadBtn: document.getElementById('appIconUploadBtn'),
+  appIconRemoveBtn: document.getElementById('appIconRemoveBtn'),
+  appIconFileInfo: document.getElementById('appIconFileInfo'),
+  appIconUploadStatus: document.getElementById('appIconUploadStatus'),
+  appShortDesc: document.getElementById('appShortDesc'),
+  appDesc: document.getElementById('appDesc'),
+  appScreenshots: document.getElementById('appScreenshots'),
+  appFeatured: document.getElementById('appFeatured'),
+  appSaveBtn: document.getElementById('appSaveBtn'),
+  appsSearchInput: document.getElementById('appsSearchInput'),
+  appsStatusFilter: document.getElementById('appsStatusFilter'),
+  appsCategoryFilter: document.getElementById('appsCategoryFilter'),
+  appsListContainer: document.getElementById('appsListContainer'),
+  appsCountBadge: document.getElementById('appsCountBadge'),
+
+  categoryForm: document.getElementById('categoryForm'),
+  categoryEditId: document.getElementById('categoryEditId'),
+  categoryFormTitle: document.getElementById('categoryFormTitle'),
+  catCancelEditBtn: document.getElementById('catCancelEditBtn'),
+  catName: document.getElementById('catName'),
+  catNameEn: document.getElementById('catNameEn'),
+  catSlug: document.getElementById('catSlug'),
+  catIcon: document.getElementById('catIcon'),
+  catSortOrder: document.getElementById('catSortOrder'),
+  catDesc: document.getElementById('catDesc'),
+  catSaveBtn: document.getElementById('catSaveBtn'),
+  categoriesListContainer: document.getElementById('categoriesListContainer'),
+  categoriesCountBadge: document.getElementById('categoriesCountBadge'),
+
+  selectedAppBannerIcon: document.getElementById('selectedAppBannerIcon'),
+  selectedAppBannerName: document.getElementById('selectedAppBannerName'),
+  selectedAppBannerMeta: document.getElementById('selectedAppBannerMeta'),
+  apkNoAppNotice: document.getElementById('apkNoAppNotice'),
+  apkUploadBox: document.getElementById('apkUploadBox'),
+  apkTargetAppText: document.getElementById('apkTargetAppText'),
+
+  versionForm: document.getElementById('versionForm'),
+  versionEditId: document.getElementById('versionEditId'),
+  versionFormTitle: document.getElementById('versionFormTitle'),
+  verCancelEditBtn: document.getElementById('verCancelEditBtn'),
+  verAppId: document.getElementById('verAppId'),
+  verNumber: document.getElementById('verNumber'),
+  verBuildNumber: document.getElementById('verBuildNumber'),
+  verBuildNumberHint: document.getElementById('verBuildNumberHint'),
+  verMinAndroid: document.getElementById('verMinAndroid'),
+  verFileSize: document.getElementById('verFileSize'),
+  verFileSizeFormatted: document.getElementById('verFileSizeFormatted'),
+  verDownloadUrl: document.getElementById('verDownloadUrl'),
+  verDownloadPreview: document.getElementById('verDownloadPreview'),
+  verReleaseNotes: document.getElementById('verReleaseNotes'),
+  verSaveBtn: document.getElementById('verSaveBtn'),
+  versionAppSelect: document.getElementById('versionAppSelect'),
+  versionsListContainer: document.getElementById('versionsListContainer'),
+  versionsCountBadge: document.getElementById('versionsCountBadge'),
+
+  apkFileInput: document.getElementById('apkFileInput'),
+  apkUploadBtn: document.getElementById('apkUploadBtn'),
+  apkRetryBtn: document.getElementById('apkRetryBtn'),
+  apkFileInfo: document.getElementById('apkFileInfo'),
+  apkProgressWrap: document.getElementById('apkProgressWrap'),
+  apkProgressStatusLabel: document.getElementById('apkProgressStatusLabel'),
+  apkProgressPercent: document.getElementById('apkProgressPercent'),
+  apkProgressBar: document.getElementById('apkProgressBar'),
+  apkProgressText: document.getElementById('apkProgressText'),
+  apkUploadStatus: document.getElementById('apkUploadStatus'),
+  apkUploadVerificationNote: document.getElementById('apkUploadVerificationNote'),
+
+  confirmDialog: document.getElementById('confirmDialog'),
+  confirmTitle: document.getElementById('confirmTitle'),
+  confirmMessage: document.getElementById('confirmMessage'),
+  confirmOkBtn: document.getElementById('confirmOkBtn'),
+  confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+
+  iconCropDialog: document.getElementById('iconCropDialog'),
+  iconCropCanvas: document.getElementById('iconCropCanvas'),
+  iconCropZoom: document.getElementById('iconCropZoom'),
+  iconCropResetBtn: document.getElementById('iconCropResetBtn'),
+  iconCropMeta: document.getElementById('iconCropMeta'),
+  iconCropApplyBtn: document.getElementById('iconCropApplyBtn'),
+  iconCropCancelBtn: document.getElementById('iconCropCancelBtn'),
+
+  profileSchemaNotice: document.getElementById('profileSchemaNotice'),
+  copyProfileSqlBtn: document.getElementById('copyProfileSqlBtn'),
+  developerProfileForm: document.getElementById('developerProfileForm'),
+  devDisplayName: document.getElementById('devDisplayName'),
+  devHeadline: document.getElementById('devHeadline'),
+  devAvatarPreview: document.getElementById('devAvatarPreview'),
+  devAvatarFileInput: document.getElementById('devAvatarFileInput'),
+  devAvatarCameraInput: document.getElementById('devAvatarCameraInput'),
+  devAvatarGalleryBtn: document.getElementById('devAvatarGalleryBtn'),
+  devAvatarCameraBtn: document.getElementById('devAvatarCameraBtn'),
+  devAvatarCropBtn: document.getElementById('devAvatarCropBtn'),
+  devAvatarUploadBtn: document.getElementById('devAvatarUploadBtn'),
+  devAvatarRemoveBtn: document.getElementById('devAvatarRemoveBtn'),
+  devAvatarFileInfo: document.getElementById('devAvatarFileInfo'),
+  devAvatarUploadStatus: document.getElementById('devAvatarUploadStatus'),
+  devAvatarUrl: document.getElementById('devAvatarUrl'),
+  devBio: document.getElementById('devBio'),
+  devSkills: document.getElementById('devSkills'),
+  devEmail: document.getElementById('devEmail'),
+  devPhone: document.getElementById('devPhone'),
+  devWhatsapp: document.getElementById('devWhatsapp'),
+  devDefaultViewMode: document.getElementById('devDefaultViewMode'),
+  devGithubUrl: document.getElementById('devGithubUrl'),
+  devLinkedinUrl: document.getElementById('devLinkedinUrl'),
+  devXUrl: document.getElementById('devXUrl'),
+  devTelegramUrl: document.getElementById('devTelegramUrl'),
+  devWebsiteUrl: document.getElementById('devWebsiteUrl'),
+  devProfileSaveBtn: document.getElementById('devProfileSaveBtn'),
+  platformViewForm: document.getElementById('platformViewForm'),
+  platformDefaultViewSelect: document.getElementById('platformDefaultViewSelect'),
+  platformViewSaveBtn: document.getElementById('platformViewSaveBtn'),
+  featuredOrderCount: document.getElementById('featuredOrderCount'),
+  featuredOrderList: document.getElementById('featuredOrderList'),
+  updatesPendingList: document.getElementById('updatesPendingList'),
+  updatesPendingCount: document.getElementById('updatesPendingCount'),
+  updatesLatestList: document.getElementById('updatesLatestList'),
+  updatesLatestCount: document.getElementById('updatesLatestCount'),
+
+  analyticsSchemaNotice: document.getElementById('analyticsSchemaNotice'),
+  analyticsStatusAlert: document.getElementById('analyticsStatusAlert'),
+  analyticsRangeControls: document.getElementById('analyticsRangeControls'),
+  analyticsCustomDatesWrap: document.getElementById('analyticsCustomDatesWrap'),
+  analyticsStartDate: document.getElementById('analyticsStartDate'),
+  analyticsEndDate: document.getElementById('analyticsEndDate'),
+  analyticsApplyCustomBtn: document.getElementById('analyticsApplyCustomBtn'),
+  analyticsRefreshBtn: document.getElementById('analyticsRefreshBtn'),
+  analyticsRangeBadge: document.getElementById('analyticsRangeBadge'),
+  kpiPageViews: document.getElementById('kpiPageViews'),
+  kpiUniqueVisitors: document.getElementById('kpiUniqueVisitors'),
+  kpiDetailsViews: document.getElementById('kpiDetailsViews'),
+  kpiRedirectedDownloads: document.getElementById('kpiRedirectedDownloads'),
+  kpiDeduplicatedDownloads: document.getElementById('kpiDeduplicatedDownloads'),
+  kpiFirstLaunches: document.getElementById('kpiFirstLaunches'),
+  analyticsDailyChart: document.getElementById('analyticsDailyChart'),
+  analyticsDevicesList: document.getElementById('analyticsDevicesList'),
+  analyticsBrowsersList: document.getElementById('analyticsBrowsersList'),
+  analyticsTopPagesList: document.getElementById('analyticsTopPagesList'),
+  analyticsDownloadSourcesList: document.getElementById('analyticsDownloadSourcesList'),
+  analyticsReferrersList: document.getElementById('analyticsReferrersList'),
+  analyticsAppsCountBadge: document.getElementById('analyticsAppsCountBadge'),
+  analyticsAppsTableBody: document.getElementById('analyticsAppsTableBody'),
+  analyticsAppsMobileList: document.getElementById('analyticsAppsMobileList')
+};
+
+document.querySelectorAll('.year-copy').forEach((el) => {
+  el.textContent = String(new Date().getFullYear());
+});
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+}
+
+function safeURL(value) {
+  if (!value || typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function slugify(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\-_]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function normalizePlatform(value) {
+  const normalized = String(value ?? '').trim().toLowerCase();
+  return ALLOWED_PLATFORMS.includes(normalized) ? normalized : 'android';
+}
+
+function sanitizeFileName(name) {
+  return String(name ?? 'app.apk')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '_');
+}
+
+function formatFileSize(bytes) {
+  const num = Number(bytes);
+  if (!Number.isFinite(num) || num <= 0) return 'غير محدد';
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  if (num < 1024 * 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(num / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function formatDateShort(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function parsePositiveInteger(value) {
+  const trimmed = String(value ?? '').trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) return null;
+  return parsed;
+}
+
+function buildVersionPayload({
+  appId,
+  version,
+  buildNumberRaw,
+  minAndroidVersion,
+  fileSizeRaw,
+  downloadUrl,
+  releaseNotes,
+  existingVersion = null
+}) {
+  const cleanAppId = String(appId ?? '').trim();
+  if (!cleanAppId) {
+    throw new Error('يجب اختيار التطبيق الأساسي أولاً قبل حفظ الإصدار.');
+  }
+
+  const cleanVersion = String(version ?? '').trim();
+  if (!cleanVersion) {
+    throw new Error('يرجى إدخال رقم الإصدار (Version).');
+  }
+
+  const trimmedBuildRaw = String(buildNumberRaw ?? '').trim();
+  let buildNumber = parsePositiveInteger(trimmedBuildRaw);
+
+  if (buildNumber === null && !trimmedBuildRaw && existingVersion) {
+    buildNumber = parsePositiveInteger(existingVersion.build_number);
+  }
+
+  if (buildNumber === null) {
+    throw new Error('رقم البناء (Build Number) إلزامي ويجب أن يكون رقماً صحيحاً موجباً (1 أو أكبر).');
+  }
+
+  const safeDownloadUrl = safeURL(downloadUrl);
+  if (!safeDownloadUrl) {
+    throw new Error('رابط التنزيل غير صالح. ارفع ملف APK أو أدخل رابط https:// صحيح.');
+  }
+
+  const trimmedFileSize = String(fileSizeRaw ?? '').trim();
+  let fileSizeBytes = null;
+  if (trimmedFileSize) {
+    if (!/^\d+$/.test(trimmedFileSize)) {
+      throw new Error('حجم الملف بالبايت يجب أن يكون رقماً صحيحاً.');
+    }
+    fileSizeBytes = Number.parseInt(trimmedFileSize, 10);
+  }
+
+  return {
+    app_id: cleanAppId,
+    version: cleanVersion,
+    build_number: buildNumber,
+    min_android_version: String(minAndroidVersion ?? '').trim() || null,
+    file_size_bytes: fileSizeBytes,
+    download_url: safeDownloadUrl,
+    release_notes: String(releaseNotes ?? '').trim() || null
+  };
+}
+
+function renderIconMarkup(iconUrl, fallbackEmoji = '📱', alt = '') {
+  const href = safeURL(iconUrl);
+  const safeFallback = escapeHTML(fallbackEmoji || '📱');
+  if (!href) {
+    return `<span>${safeFallback}</span>`;
+  }
+  return `
+    <img
+      src="${escapeHTML(href)}"
+      alt="${escapeHTML(alt)}"
+      referrerpolicy="no-referrer"
+      onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
+    >
+    <span class="hidden">${safeFallback}</span>
+  `;
+}
+
+function showAlert(el, message, type = 'info') {
+  if (!message) {
+    el.className = 'alert hidden';
+    el.textContent = '';
+    return;
+  }
+  el.className = `alert alert-${type}`;
+  el.textContent = message;
+}
+
+function showToast(message, type = 'info') {
+  if (!message || !els.toastContainer) return;
+  const toast = document.createElement('div');
+  const cls = ['success', 'error', 'warning'].includes(type) ? ` toast-${type}` : '';
+  toast.className = `toast-item${cls}`;
+  toast.textContent = message;
+  els.toastContainer.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('is-visible'));
+  setTimeout(() => {
+    toast.classList.remove('is-visible');
+    setTimeout(() => toast.remove(), 220);
+  }, 3400);
+}
+
+function showGlobalAlert(message, type = 'info') {
+  showAlert(els.globalAlert, message, type);
+  if (message) {
+    els.globalAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (['success', 'error', 'warning'].includes(type)) {
+      showToast(message, type);
+    }
+  }
+}
+
+function setMobileSidebarOpen(isOpen) {
+  els.adminSidebar.classList.toggle('is-open', isOpen);
+  els.sidebarBackdrop.classList.toggle('hidden', !isOpen);
+  document.body.classList.toggle('sidebar-open', isOpen);
+}
+
+function setMobileSubview(tabId, subview) {
+  const panel = document.getElementById(`tab-${tabId}`);
+  if (!panel) return;
+  const next = subview === 'form' ? 'form' : 'list';
+  panel.setAttribute('data-mobile-subview', next);
+  panel.querySelectorAll(`[data-subview-target="${tabId}"][data-subview]`).forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-subview') === next);
+  });
+}
+
+function switchTab(tab) {
+  if (!TAB_META[tab]) return;
+  state.activeTab = tab;
+
+  const targetPanelId =
+    tab === 'apk'
+      ? 'tab-versions'
+      : tab === 'platform' || tab === 'profile'
+        ? 'tab-profile'
+        : `tab-${tab}`;
+
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+  });
+  document.querySelectorAll('.tab-panel').forEach((p) => {
+    p.classList.toggle('hidden', p.id !== targetPanelId);
+  });
+
+  if (els.tabVersions) {
+    els.tabVersions.classList.toggle('mode-apk-only', tab === 'apk');
+  }
+  if (els.tabProfile) {
+    els.tabProfile.classList.toggle('mode-platform-only', tab === 'platform');
+    els.tabProfile.classList.toggle('mode-profile-only', tab === 'profile');
+  }
+
+  if (tab === 'apk') {
+    setMobileSubview('versions', 'form');
+  }
+
+  els.activeSectionTitle.textContent = TAB_META[tab].title;
+  els.activeSectionSubtitle.textContent = TAB_META[tab].subtitle;
+  setMobileSidebarOpen(false);
+
+  if (tab === 'analytics' && state.session && state.profile?.role === 'admin') {
+    if (!state.analytics.loaded && !state.analytics.loading) {
+      loadAnalyticsSummary();
+    }
+  }
+}
+
+function confirmAction(title, message, okLabel = 'تأكيد', danger = false) {
+  els.confirmTitle.textContent = title;
+  els.confirmMessage.textContent = message;
+  els.confirmOkBtn.textContent = okLabel;
+  els.confirmOkBtn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+  els.confirmDialog.showModal();
+
+  return new Promise((resolve) => {
+    state.confirmResolver = resolve;
+  });
+}
+
+els.confirmOkBtn.addEventListener('click', () => {
+  els.confirmDialog.close();
+  if (state.confirmResolver) {
+    state.confirmResolver(true);
+    state.confirmResolver = null;
+  }
+});
+
+els.confirmCancelBtn.addEventListener('click', () => {
+  els.confirmDialog.close();
+  if (state.confirmResolver) {
+    state.confirmResolver(false);
+    state.confirmResolver = null;
+  }
+});
+
+els.confirmDialog.addEventListener('cancel', () => {
+  if (state.confirmResolver) {
+    state.confirmResolver(false);
+    state.confirmResolver = null;
+  }
+});
+
+function clearPendingAppIcon({ keepSource = false } = {}) {
+  if (state.pendingAppIcon && state.pendingAppIcon.previewUrl) {
+    try {
+      URL.revokeObjectURL(state.pendingAppIcon.previewUrl);
+    } catch {
+      // ignore revoke errors
+    }
+  }
+  state.pendingAppIcon = null;
+  if (!keepSource) {
+    state.pendingIconSource = null;
+    els.appIconFileInput.value = '';
+    els.appIconCameraInput.value = '';
+  }
+}
+
+function clearPendingAvatar({ keepSource = false } = {}) {
+  if (state.pendingAvatar && state.pendingAvatar.previewUrl) {
+    try {
+      URL.revokeObjectURL(state.pendingAvatar.previewUrl);
+    } catch {
+      // ignore revoke errors
+    }
+  }
+  state.pendingAvatar = null;
+  if (!keepSource) {
+    state.pendingAvatarSource = null;
+    if (els.devAvatarFileInput) els.devAvatarFileInput.value = '';
+    if (els.devAvatarCameraInput) els.devAvatarCameraInput.value = '';
+  }
+}
+
+function clearPendingApkUpload() {
+  state.pendingApkUpload = null;
+  els.apkRetryBtn.classList.add('hidden');
+  els.apkUploadVerificationNote.classList.add('hidden');
+  els.apkUploadVerificationNote.textContent = '';
+}
+
+function clearAdminState() {
+  state.profile = null;
+  state.categories = [];
+  state.apps = [];
+  state.versions = [];
+  state.developerSettings = null;
+  state.profileTableMissing = false;
+  state.selectedVersionAppId = '';
+  clearPendingAppIcon();
+  clearPendingAvatar();
+  clearPendingApkUpload();
+  els.appsListContainer.innerHTML = '';
+  els.categoriesListContainer.innerHTML = '';
+  els.versionsListContainer.innerHTML = '';
+  if (els.updatesPendingList) els.updatesPendingList.innerHTML = '';
+  if (els.updatesLatestList) els.updatesLatestList.innerHTML = '';
+  if (els.featuredOrderList) els.featuredOrderList.innerHTML = '';
+  els.overviewRecentApps.innerHTML = '';
+  els.overviewRecentVersions.innerHTML = '';
+  els.adminEmailDisplay.textContent = '';
+  state.analytics.loaded = false;
+  state.analytics.schemaMissing = false;
+  state.analytics.data = null;
+  if (els.analyticsSchemaNotice) els.analyticsSchemaNotice.classList.add('hidden');
+  if (els.analyticsStatusAlert) showAlert(els.analyticsStatusAlert, '');
+  showGlobalAlert('');
+}
+
+function showView(viewName) {
+  els.authGate.classList.toggle('hidden', viewName !== 'auth');
+  els.accessDeniedView.classList.toggle('hidden', viewName !== 'denied');
+  els.adminShell.classList.toggle('hidden', viewName !== 'admin');
+
+  const showAdminHeaderControls = viewName === 'admin';
+  els.adminBadge.classList.toggle('hidden', !showAdminHeaderControls);
+  els.signOutBtn.classList.toggle('hidden', !showAdminHeaderControls);
+
+  if (viewName !== 'admin') {
+    setMobileSidebarOpen(false);
+  }
+}
+
+async function verifyAdminAndBoot(session) {
+  const currentAuthSeq = ++authCheckSeq;
+  state.session = session;
+
+  if (!session || !session.user) {
+    dataLoadSeq += 1;
+    clearAdminState();
+    showView('auth');
+    return;
+  }
+
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('user_id, display_name, role')
+    .eq('user_id', session.user.id)
+    .maybeSingle();
+
+  if (currentAuthSeq !== authCheckSeq) {
+    return;
+  }
+
+  if (error || !profile || profile.role !== 'admin') {
+    dataLoadSeq += 1;
+    const userEmail = session.user.email || '';
+    const denialReason = error
+      ? `تعذر التحقق من صلاحيات المدير من قاعدة البيانات (${error.message}). تم إنهاء الجلسة مؤقتاً لأسباب أمنية.`
+      : 'هذا الحساب غير مصرح له بالدخول. يتطلب الوصول أن تكون قيمة profiles.role مساوية لـ admin، وقد تم تسجيل خروجه تلقائياً.';
+
+    clearAdminState();
+    state.session = null;
+    els.deniedMessage.textContent = denialReason;
+    els.deniedUserEmail.textContent = userEmail ? `الحساب الحالي: ${userEmail}` : '';
+    showView('denied');
+
+    isForcingSignOut = true;
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch (signOutErr) {
+      console.error('Failed to sign out unauthorized session:', signOutErr);
+    } finally {
+      isForcingSignOut = false;
+    }
+    return;
+  }
+
+  state.profile = profile;
+  const adminTitle = profile.display_name || 'مدير النظام';
+  els.adminBadge.textContent = adminTitle;
+  els.adminEmailDisplay.textContent = session.user.email || '';
+  if (els.adminWelcomeHeading) {
+    els.adminWelcomeHeading.textContent = profile.display_name
+      ? `مرحباً، ${profile.display_name}`
+      : 'مرحباً بك في لوحة التحكم';
+  }
+  showView('admin');
+  switchTab(state.activeTab || 'overview');
+  await loadAllAdminData(currentAuthSeq);
+}
+
+function isMissingRelationError(err) {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = `${err.message || ''} ${err.details || ''}`.toLowerCase();
+  return code === '42P01' || code === 'PGRST205' || msg.includes('does not exist') || msg.includes('could not find the table');
+}
+
+async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
+  const currentDataSeq = ++dataLoadSeq;
+
+  try {
+    const [catRes, appRes, verRes, devRes] = await Promise.all([
+      supabase
+        .from('categories')
+        .select('id, name, name_en, slug, description, icon, sort_order, created_at')
+        .order('sort_order', { ascending: true })
+        .order('name', { ascending: true }),
+      supabase
+        .from('apps')
+        .select('id, category_id, name, name_en, slug, short_description, description, icon_url, screenshots, platform, status, featured, sort_order, created_at, updated_at')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('app_versions')
+        .select('id, app_id, version, build_number, release_notes, download_url, file_size_bytes, min_android_version, is_latest, is_published, published_at, created_at')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('developer_settings')
+        .select('id, display_name, headline, bio, avatar_url, skills, email, phone, whatsapp, social_links, default_view_mode, updated_at')
+        .eq('id', 1)
+        .maybeSingle()
+    ]);
+
+    if (expectedAuthSeq !== authCheckSeq || currentDataSeq !== dataLoadSeq) {
+      return;
+    }
+    if (!state.session || !state.profile || state.profile.role !== 'admin') {
+      return;
+    }
+
+    if (catRes.error) throw catRes.error;
+    if (appRes.error) throw appRes.error;
+    if (verRes.error) throw verRes.error;
+
+    if (devRes.error) {
+      if (isMissingRelationError(devRes.error)) {
+        state.profileTableMissing = true;
+        state.developerSettings = null;
+      } else {
+        console.warn('Developer settings query warning:', devRes.error.message);
+        state.profileTableMissing = false;
+      }
+    } else {
+      state.profileTableMissing = false;
+      state.developerSettings = devRes.data || null;
+    }
+
+    state.categories = catRes.data ?? [];
+    state.apps = appRes.data ?? [];
+    state.versions = verRes.data ?? [];
+
+    if (!state.selectedVersionAppId && state.apps.length) {
+      state.selectedVersionAppId = String(state.apps[0].id);
+    } else if (
+      state.selectedVersionAppId &&
+      !state.apps.some((a) => String(a.id) === String(state.selectedVersionAppId))
+    ) {
+      state.selectedVersionAppId = state.apps.length ? String(state.apps[0].id) : '';
+    }
+
+    renderAll();
+    if (state.activeTab === 'analytics') {
+      loadAnalyticsSummary();
+    }
+  } catch (err) {
+    if (expectedAuthSeq !== authCheckSeq || currentDataSeq !== dataLoadSeq) {
+      return;
+    }
+    console.error('Admin data load failed:', err);
+    showGlobalAlert(`تعذر تحميل بيانات الإدارة: ${err.message || 'خطأ غير معروف'}`, 'error');
+  }
+}
+
+function renderAll() {
+  renderStats();
+  renderOverview();
+  renderCategorySelects();
+  renderCategoriesList();
+  renderAppsList();
+  renderVersionAppSelects();
+  updateVersionUploadState();
+  renderVersionsList();
+  renderUpdatesCenter();
+  updateAppIconPreview();
+  updateVersionFileHelpers();
+  populateDeveloperProfileForm();
+  renderFeaturedOrderList();
+}
+
+const DEVICE_LABELS = {
+  mobile: 'هاتف محمول (Mobile)',
+  tablet: 'جهاز لوحي (Tablet)',
+  desktop: 'حاسوب (Desktop)',
+  unknown: 'غير محدد'
+};
+
+const SOURCE_LABELS = {
+  card: 'زر التنزيل في البطاقة (card)',
+  modal_bottom: 'شريط التنزيل السفلي (modal_bottom)',
+  modal_box: 'صندوق تفاصيل التطبيق (modal_box)',
+  version_history: 'سجل الإصدارات (version_history)',
+  direct: 'رابط مباشر (direct)',
+  api: 'واجهة برمجية (api)'
+};
+
+function computeAnalyticsDateBounds() {
+  const now = new Date();
+  const range = state.analytics.range || '30d';
+
+  if (range === 'custom') {
+    const startStr = (els.analyticsStartDate?.value || state.analytics.customStart || '').trim();
+    const endStr = (els.analyticsEndDate?.value || state.analytics.customEnd || '').trim();
+    if (!startStr || !endStr) {
+      throw new Error('يرجى تحديد تاريخ البداية وتاريخ النهاية للنطاق المخصص.');
+    }
+    const startDate = new Date(`${startStr}T00:00:00.000Z`);
+    const endDate = new Date(`${endStr}T23:59:59.999Z`);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      throw new Error('صيغة التاريخ المدخلة غير صالحة.');
+    }
+    if (startDate > now) {
+      throw new Error('لا يمكن أن يكون تاريخ البداية في المستقبل.');
+    }
+    if (startDate > endDate) {
+      throw new Error('تاريخ البداية يجب أن يسبق أو يساوي تاريخ النهاية.');
+    }
+    const diffDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
+    if (diffDays > 366) {
+      throw new Error('الحد الأقصى للنطاق التحليلي هو 366 يوماً.');
+    }
+    return {
+      p_start: startDate.toISOString(),
+      p_end: endDate > now ? now.toISOString() : endDate.toISOString(),
+      label: `${startStr} → ${endStr}`
+    };
+  }
+
+  let days = 30;
+  let label = 'آخر 30 يوماً';
+  if (range === 'today') {
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+    return { p_start: todayStart.toISOString(), p_end: now.toISOString(), label: 'اليوم' };
+  }
+  if (range === '7d') {
+    days = 7;
+    label = 'آخر 7 أيام';
+  } else if (range === '90d') {
+    days = 90;
+    label = 'آخر 90 يوماً';
+  } else if (range === 'all') {
+    days = 365;
+    label = 'حتى 366 يوماً';
+  }
+
+  const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  return { p_start: start.toISOString(), p_end: now.toISOString(), label };
+}
+
+function formatInt(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.max(0, Math.round(num)).toLocaleString('en-US') : '0';
+}
+
+function renderBreakdownList(container, items, labelMapper, { gold = false, emptyText = 'لا توجد بيانات مسجلة.' } = {}) {
+  if (!container) return;
+  const rows = Array.isArray(items) ? items.filter((item) => Number(item?.count ?? item?.views ?? item?.visits ?? 0) > 0) : [];
+  if (!rows.length) {
+    container.innerHTML = `<div class="empty-box">${escapeHTML(emptyText)}</div>`;
+    return;
+  }
+  const maxVal = Math.max(...rows.map((r) => Number(r.count ?? r.views ?? r.visits ?? 0)), 1);
+  container.innerHTML = rows.slice(0, 8).map((row) => {
+    const count = Number(row.count ?? row.views ?? row.visits ?? 0);
+    const pct = Math.max(4, Math.round((count / maxVal) * 100));
+    const rawName = row.device_type ?? row.browser_family ?? row.page_path ?? row.referrer_domain ?? row.source ?? row.label ?? 'غير معروف';
+    const label = labelMapper ? labelMapper(String(rawName)) : String(rawName);
+    return `
+      <div class="analytics-breakdown-row">
+        <div class="analytics-breakdown-top">
+          <span class="analytics-breakdown-name">${escapeHTML(label)}</span>
+          <strong class="tabular">${escapeHTML(formatInt(count))}</strong>
+        </div>
+        <div class="analytics-breakdown-track">
+          <div class="analytics-breakdown-fill ${gold ? 'is-gold' : ''}" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderDailyBarChart(series) {
+  if (!els.analyticsDailyChart) return;
+  const rows = Array.isArray(series) ? series : [];
+  if (!rows.length) {
+    els.analyticsDailyChart.innerHTML = '<div class="empty-box">لا توجد أحداث يومية مسجلة خلال هذا النطاق الزمني.</div>';
+    return;
+  }
+
+  const visibleRows = rows.slice(-30);
+  const maxVal = Math.max(
+    ...visibleRows.map((d) => Math.max(Number(d.page_views ?? d.visits ?? 0), Number(d.redirected_downloads ?? d.downloads ?? d.download_requests ?? 0))),
+    1
+  );
+  const width = Math.max(360, visibleRows.length * 24 + 40);
+  const height = 210;
+  const plotBottom = 178;
+  const plotHeight = 148;
+  const stepX = (width - 36) / visibleRows.length;
+  const barW = Math.max(5, Math.min(10, Math.floor((stepX - 6) / 2)));
+
+  const barsSvg = visibleRows.map((d, idx) => {
+    const visits = Number(d.page_views ?? d.visits ?? 0);
+    const downloads = Number(d.redirected_downloads ?? d.downloads ?? d.download_requests ?? 0);
+    const xBase = 24 + idx * stepX;
+    const hV = visits > 0 ? Math.max(3, Math.round((visits / maxVal) * plotHeight)) : 0;
+    const hD = downloads > 0 ? Math.max(3, Math.round((downloads / maxVal) * plotHeight)) : 0;
+    const dayStr = String(d.day || d.date || '').slice(5, 10);
+    const showLabel = visibleRows.length <= 10 || idx === 0 || idx === visibleRows.length - 1 || idx % Math.ceil(visibleRows.length / 6) === 0;
+    return `
+      <g>
+        <title>${escapeHTML(`${String(d.day || d.date || '')}: ${formatInt(visits)} زيارة · ${formatInt(downloads)} تنزيل`)}</title>
+        <rect x="${xBase}" y="${plotBottom - hV}" width="${barW}" height="${hV}" rx="2" fill="#1D4ED8"></rect>
+        <rect x="${xBase + barW + 2}" y="${plotBottom - hD}" width="${barW}" height="${hD}" rx="2" fill="#E3B341"></rect>
+        ${showLabel ? `<text x="${xBase + barW}" y="198" text-anchor="middle" font-size="10" fill="#64748B">${escapeHTML(dayStr)}</text>` : ''}
+      </g>
+    `;
+  }).join('');
+
+  els.analyticsDailyChart.innerHTML = `
+    <svg class="analytics-bar-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="رسم بياني للزيارات وطلبات التنزيل اليومية">
+      <line x1="20" y1="${plotBottom}" x2="${width - 10}" y2="${plotBottom}" stroke="#E2E8F0" stroke-width="1"></line>
+      <line x1="20" y1="${plotBottom - plotHeight / 2}" x2="${width - 10}" y2="${plotBottom - plotHeight / 2}" stroke="#F1F5F9" stroke-dasharray="3 3" stroke-width="1"></line>
+      ${barsSvg}
+    </svg>
+  `;
+}
+
+function renderAnalyticsDashboard(payload, rangeLabel = '') {
+  const data = payload && typeof payload === 'object' ? payload : {};
+  const totals = data.totals || data.kpis || data.summary || data;
+
+  if (els.analyticsRangeBadge && rangeLabel) {
+    els.analyticsRangeBadge.textContent = rangeLabel;
+  }
+
+  if (els.kpiPageViews) els.kpiPageViews.textContent = formatInt(totals.total_page_views ?? totals.page_views ?? 0);
+  if (els.kpiUniqueVisitors) els.kpiUniqueVisitors.textContent = formatInt(totals.unique_visitors ?? 0);
+  if (els.kpiDetailsViews) els.kpiDetailsViews.textContent = formatInt(totals.total_app_details_views ?? totals.app_details_views ?? 0);
+  if (els.kpiRedirectedDownloads) els.kpiRedirectedDownloads.textContent = formatInt(totals.redirected_downloads ?? totals.total_download_requests ?? 0);
+  if (els.kpiDeduplicatedDownloads) els.kpiDeduplicatedDownloads.textContent = formatInt(totals.deduplicated_downloads ?? 0);
+  if (els.kpiFirstLaunches) els.kpiFirstLaunches.textContent = formatInt(totals.first_launch_count ?? totals.first_launches ?? 0);
+
+  renderDailyBarChart(data.daily || data.daily_series || data.timeseries || []);
+  renderBreakdownList(els.analyticsDevicesList, data.devices || data.device_breakdown || [], (k) => DEVICE_LABELS[k] || k, {
+    emptyText: 'لا توجد بيانات أجهزة مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsBrowsersList, data.browsers || data.browser_breakdown || [], null, {
+    emptyText: 'لا توجد بيانات متصفحات مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsTopPagesList, data.top_pages || [], null, {
+    emptyText: 'لا توجد زيارات صفحات مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsDownloadSourcesList, data.download_sources || [], (k) => SOURCE_LABELS[k] || k, {
+    gold: true,
+    emptyText: 'لا توجد طلبات تنزيل مسجلة بعد.'
+  });
+  renderBreakdownList(els.analyticsReferrersList, data.top_referrers || data.referrers || [], null, {
+    emptyText: 'لا توجد إحالات خارجية مسجلة في هذه الفترة.'
+  });
+
+  const appRows = Array.isArray(data.apps || data.per_app) ? (data.apps || data.per_app) : [];
+  if (els.analyticsAppsCountBadge) els.analyticsAppsCountBadge.textContent = String(appRows.length);
+
+  const statusLabels = {
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
+  };
+
+  if (els.analyticsAppsTableBody) {
+    if (!appRows.length) {
+      els.analyticsAppsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px">لا توجد أحداث تطبيقات مسجلة في هذا النطاق.</td></tr>';
+    } else {
+      els.analyticsAppsTableBody.innerHTML = appRows.map((row) => {
+        const appName = row.app_name || row.name || 'تطبيق';
+        const st = statusLabels[row.status] || { text: row.status || '—', cls: '' };
+        return `
+          <tr>
+            <td><strong>${escapeHTML(appName)}</strong></td>
+            <td><span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span></td>
+            <td class="tabular">${escapeHTML(formatInt(row.details_views ?? row.app_details_views ?? 0))}</td>
+            <td class="tabular"><strong>${escapeHTML(formatInt(row.redirected_downloads ?? row.downloads ?? 0))}</strong></td>
+            <td class="tabular">${escapeHTML(formatInt(row.deduplicated_downloads ?? 0))}</td>
+            <td class="tabular">${escapeHTML(formatInt(row.first_launches ?? row.first_launch_count ?? 0))}</td>
+            <td class="tabular">${escapeHTML(formatInt(row.active_opens ?? row.app_open_count ?? 0))}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  if (els.analyticsAppsMobileList) {
+    if (!appRows.length) {
+      els.analyticsAppsMobileList.innerHTML = '<div class="empty-box">لا توجد أحداث تطبيقات مسجلة في هذا النطاق.</div>';
+    } else {
+      els.analyticsAppsMobileList.innerHTML = appRows.map((row) => {
+        const appName = row.app_name || row.name || 'تطبيق';
+        const st = statusLabels[row.status] || { text: row.status || '—', cls: '' };
+        return `
+          <div class="analytics-app-mobile-card">
+            <div class="analytics-app-mobile-head">
+              <strong>${escapeHTML(appName)}</strong>
+              <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+            </div>
+            <div class="analytics-app-mobile-stats">
+              <span>التفاصيل: <strong class="tabular">${escapeHTML(formatInt(row.details_views ?? row.app_details_views ?? 0))}</strong></span>
+              <span>التنزيلات: <strong class="tabular">${escapeHTML(formatInt(row.redirected_downloads ?? row.downloads ?? 0))}</strong></span>
+              <span>مكرر 15ث: <strong class="tabular">${escapeHTML(formatInt(row.deduplicated_downloads ?? 0))}</strong></span>
+              <span>أول تشغيل: <strong class="tabular">${escapeHTML(formatInt(row.first_launches ?? row.first_launch_count ?? 0))}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+async function loadAnalyticsSummary() {
+  if (!state.session || state.profile?.role !== 'admin') return;
+  if (els.analyticsStatusAlert) showAlert(els.analyticsStatusAlert, '');
+
+  let bounds;
+  try {
+    bounds = computeAnalyticsDateBounds();
+  } catch (validationErr) {
+    if (els.analyticsStatusAlert) {
+      showAlert(els.analyticsStatusAlert, validationErr.message, 'warning');
+    }
+    return;
+  }
+
+  state.analytics.loading = true;
+  if (els.analyticsRefreshBtn) {
+    els.analyticsRefreshBtn.disabled = true;
+    els.analyticsRefreshBtn.textContent = 'جاري التحميل...';
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('get_admin_analytics_summary', {
+      p_start: bounds.p_start,
+      p_end: bounds.p_end
+    });
+
+    if (error) throw error;
+
+    state.analytics.schemaMissing = false;
+    state.analytics.loaded = true;
+    state.analytics.data = data || {};
+    if (els.analyticsSchemaNotice) els.analyticsSchemaNotice.classList.add('hidden');
+    renderAnalyticsDashboard(state.analytics.data, bounds.label);
+  } catch (err) {
+    const msg = String(err?.message || '');
+    const isMissingFn =
+      err?.code === 'PGRST202' ||
+      err?.code === '42883' ||
+      msg.includes('get_admin_analytics_summary') ||
+      isMissingRelationError(err);
+
+    if (isMissingFn) {
+      state.analytics.schemaMissing = true;
+      if (els.analyticsSchemaNotice) els.analyticsSchemaNotice.classList.remove('hidden');
+      renderAnalyticsDashboard({}, bounds.label);
+    } else {
+      console.error('Analytics load error:', err);
+      if (els.analyticsStatusAlert) {
+        showAlert(els.analyticsStatusAlert, `تعذر تحميل التحليلات: ${msg || 'خطأ غير معروف'}`, 'error');
+      }
+    }
+  } finally {
+    state.analytics.loading = false;
+    if (els.analyticsRefreshBtn) {
+      els.analyticsRefreshBtn.disabled = false;
+      els.analyticsRefreshBtn.textContent = 'تحديث التحليلات';
+    }
+  }
+}
+
+function renderStats() {
+  const totalApps = state.apps.length;
+  const publishedApps = state.apps.filter((a) => a.status === 'published').length;
+  const draftArchivedApps = state.apps.filter((a) => a.status === 'draft' || a.status === 'archived').length;
+  const totalCategories = state.categories.length;
+  const publishedVersions = state.versions.filter((v) => v.is_published === true).length;
+  const draftVersions = state.versions.filter((v) => v.is_published !== true).length;
+
+  els.statTotalApps.textContent = String(totalApps);
+  els.statPublishedApps.textContent = String(publishedApps);
+  els.statDraftArchivedApps.textContent = String(draftArchivedApps);
+  els.statCategories.textContent = String(totalCategories);
+  els.statPublishedVersions.textContent = String(publishedVersions);
+  els.statDraftVersions.textContent = String(draftVersions);
+
+  els.navAppsCount.textContent = String(totalApps);
+  els.navCategoriesCount.textContent = String(totalCategories);
+  els.navVersionsCount.textContent = String(state.versions.length);
+  if (els.navUpdatesCount) els.navUpdatesCount.textContent = String(draftVersions);
+}
+
+function renderOverview() {
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+  const appMap = new Map(state.apps.map((a) => [String(a.id), a]));
+  const statusLabels = {
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
+  };
+
+  const recentApps = state.apps.slice(0, 5);
+  if (!recentApps.length) {
+    els.overviewRecentApps.innerHTML = '<div class="empty-box">لا توجد تطبيقات مضافة بعد.</div>';
+  } else {
+    els.overviewRecentApps.innerHTML = recentApps.map((a) => {
+      const cat = catMap.get(String(a.category_id));
+      const st = statusLabels[a.status] || { text: a.status, cls: '' };
+      return `
+        <div class="item-row">
+          <div class="item-main">
+            <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+            <div>
+              <div class="item-title">${escapeHTML(a.name)}</div>
+              <div class="item-meta">
+                <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+                <span class="meta-sep">·</span>
+                <span>${escapeHTML(PLATFORM_LABELS[normalizePlatform(a.platform)] || a.platform)}</span>
+                ${cat ? `<span class="meta-sep">·</span><span>${escapeHTML(cat.name)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-overview-app-versions="${escapeHTML(a.id)}">الإصدارات</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const recentVersions = state.versions.slice(0, 5);
+  if (!recentVersions.length) {
+    els.overviewRecentVersions.innerHTML = '<div class="empty-box">لا توجد إصدارات مسجلة بعد.</div>';
+  } else {
+    els.overviewRecentVersions.innerHTML = recentVersions.map((v) => {
+      const parent = appMap.get(String(v.app_id));
+      return `
+        <div class="item-row">
+          <div class="item-main">
+            <div class="item-icon">📦</div>
+            <div>
+              <div class="item-title">
+                <span>${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</span>
+                <span class="tabular ltr-text" style="color:var(--blue)">v${escapeHTML(v.version)}</span>
+              </div>
+              <div class="item-meta">
+                <span class="status-tag ${v.is_published ? 'status-published' : 'status-draft'}">${v.is_published ? 'منشور' : 'مسودة'}</span>
+                ${v.is_latest ? '<span class="status-tag status-latest">الأحدث</span>' : ''}
+                ${v.build_number ? `<span class="meta-sep">·</span><span class="tabular">Build ${escapeHTML(v.build_number)}</span>` : ''}
+                <span class="meta-sep">·</span>
+                <span class="tabular">${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            ${parent ? `<button type="button" class="btn btn-secondary btn-sm" data-overview-app-versions="${escapeHTML(parent.id)}">فتح</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function renderCategorySelects() {
+  const currentAppCat = els.appCategoryId.value;
+  const currentFilterCat = els.appsCategoryFilter.value || 'all';
+
+  if (state.categories.length) {
+    els.appCategoryId.innerHTML = state.categories
+      .map((c) => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`)
+      .join('');
+    if (currentAppCat && state.categories.some((c) => String(c.id) === String(currentAppCat))) {
+      els.appCategoryId.value = currentAppCat;
+    }
+  } else {
+    els.appCategoryId.innerHTML = '<option value="">أضف تصنيفاً أولاً</option>';
+  }
+
+  els.appsCategoryFilter.innerHTML = [
+    '<option value="all">كل التصنيفات</option>',
+    ...state.categories.map((c) => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`)
+  ].join('');
+
+  if (currentFilterCat === 'all' || state.categories.some((c) => String(c.id) === String(currentFilterCat))) {
+    els.appsCategoryFilter.value = currentFilterCat;
+  }
+}
+
+function renderAppsList() {
+  const query = els.appsSearchInput.value.trim().toLowerCase();
+  const statusFilter = els.appsStatusFilter.value;
+  const categoryFilter = els.appsCategoryFilter.value;
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+
+  const filtered = state.apps.filter((a) => {
+    const matchesStatus = statusFilter === 'all' || a.status === statusFilter;
+    const matchesCategory = categoryFilter === 'all' || String(a.category_id) === String(categoryFilter);
+    const cat = catMap.get(String(a.category_id));
+    const text = [
+      a.name,
+      a.name_en,
+      a.slug,
+      a.short_description,
+      a.platform,
+      cat ? cat.name : ''
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return matchesStatus && matchesCategory && text.includes(query);
+  });
+
+  els.appsCountBadge.textContent = `${filtered.length} تطبيق`;
+
+  if (!filtered.length) {
+    els.appsListContainer.innerHTML = '<div class="empty-box">لا توجد تطبيقات مطابقة لمعايير التصفية الحالية.</div>';
+    return;
+  }
+
+  const statusLabels = {
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
+  };
+
+  els.appsListContainer.innerHTML = filtered
+    .map((a) => {
+      const cat = catMap.get(String(a.category_id));
+      const st = statusLabels[a.status] || { text: a.status, cls: '' };
+      const appVersionsCount = state.versions.filter((v) => String(v.app_id) === String(a.id)).length;
+      const latestVer = state.versions.find(
+        (v) => String(v.app_id) === String(a.id) && v.is_published === true && v.is_latest === true
+      );
+
+      return `
+        <article class="item-row">
+          <div class="item-main">
+            <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+            <div>
+              <div class="item-title">
+                <span>${escapeHTML(a.name)}</span>
+                ${a.featured ? '<span style="color:#B47807;font-size:12px">★ مميز</span>' : ''}
+              </div>
+              <div class="item-sub">${escapeHTML([a.name_en, a.slug, cat ? cat.name : ''].filter(Boolean).join(' · '))}</div>
+              <div class="item-meta">
+                <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+                <span class="meta-sep">·</span>
+                <span>${escapeHTML(PLATFORM_LABELS[normalizePlatform(a.platform)] || a.platform || 'Android')}</span>
+                <span class="meta-sep">·</span>
+                <span class="tabular">الترتيب ${escapeHTML(a.sort_order ?? 0)}</span>
+                <span class="meta-sep">·</span>
+                <span class="tabular">${appVersionsCount} إصدار</span>
+                ${latestVer ? `<span class="status-tag status-latest tabular ltr-text">الأحدث: ${escapeHTML(latestVer.version)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-app-edit="${escapeHTML(a.id)}">تعديل</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-app-versions="${escapeHTML(a.id)}">الإصدارات</button>
+            ${
+              a.status !== 'published'
+                ? `<button type="button" class="btn btn-success btn-sm" data-app-status="published" data-app-id="${escapeHTML(a.id)}">نشر</button>`
+                : `<button type="button" class="btn btn-secondary btn-sm" data-app-status="archived" data-app-id="${escapeHTML(a.id)}">أرشفة</button>`
+            }
+            <button type="button" class="btn btn-danger btn-sm" data-app-delete="${escapeHTML(a.id)}">حذف</button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderCategoriesList() {
+  els.categoriesCountBadge.textContent = `${state.categories.length} تصنيف`;
+
+  if (!state.categories.length) {
+    els.categoriesListContainer.innerHTML = '<div class="empty-box">لا توجد تصنيفات مضافة بعد.</div>';
+    return;
+  }
+
+  els.categoriesListContainer.innerHTML = state.categories
+    .map((c) => {
+      const linkedApps = state.apps.filter((a) => String(a.category_id) === String(c.id)).length;
+      return `
+        <article class="item-row">
+          <div class="item-main">
+            <div class="item-icon">${escapeHTML(c.icon || '📁')}</div>
+            <div>
+              <div class="item-title">${escapeHTML(c.name)}</div>
+              <div class="item-sub">${escapeHTML([c.name_en, c.slug].filter(Boolean).join(' · '))}</div>
+              ${c.description ? `<div class="item-sub" style="margin-top:4px">${escapeHTML(c.description)}</div>` : ''}
+              <div class="item-meta">
+                <span class="tabular">الترتيب ${escapeHTML(c.sort_order ?? 0)}</span>
+                <span class="meta-sep">·</span>
+                <span class="tabular">${linkedApps} تطبيق مرتبط</span>
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-cat-move="-1" data-cat-id="${escapeHTML(c.id)}" title="تقديم">↑</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-cat-move="1" data-cat-id="${escapeHTML(c.id)}" title="تأخير">↓</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-cat-edit="${escapeHTML(c.id)}">تعديل</button>
+            <button type="button" class="btn btn-danger btn-sm" data-cat-delete="${escapeHTML(c.id)}">حذف</button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderVersionAppSelects() {
+  if (!state.apps.length) {
+    els.verAppId.innerHTML = '<option value="">لا توجد تطبيقات — أضف تطبيقاً أولاً</option>';
+    els.versionAppSelect.innerHTML = '<option value="">لا توجد تطبيقات</option>';
+    return;
+  }
+
+  const optionsHtml = [
+    '<option value="">-- اختر التطبيق الأساسي --</option>',
+    ...state.apps.map((a) => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)} (${escapeHTML(a.slug)})</option>`)
+  ].join('');
+
+  els.verAppId.innerHTML = optionsHtml;
+  els.versionAppSelect.innerHTML = optionsHtml;
+
+  if (state.selectedVersionAppId && state.apps.some((a) => String(a.id) === String(state.selectedVersionAppId))) {
+    els.versionAppSelect.value = state.selectedVersionAppId;
+    if (!els.versionEditId.value) {
+      els.verAppId.value = state.selectedVersionAppId;
+    }
+  } else {
+    els.versionAppSelect.value = '';
+    if (!els.versionEditId.value) {
+      els.verAppId.value = '';
+    }
+  }
+}
+
+function getSelectedVersionTargetApp() {
+  const targetId = els.verAppId.value || state.selectedVersionAppId;
+  if (!targetId) return null;
+  return state.apps.find((a) => String(a.id) === String(targetId)) || null;
+}
+
+function updateVersionUploadState() {
+  const app = getSelectedVersionTargetApp();
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+  const hasApps = state.apps.length > 0;
+  const canUseForm = Boolean(app);
+
+  if (app) {
+    const cat = catMap.get(String(app.category_id));
+    const statusText = app.status === 'published' ? 'منشور' : app.status === 'draft' ? 'مسودة' : 'مؤرشف';
+    els.selectedAppBannerIcon.innerHTML = renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name);
+    els.selectedAppBannerName.textContent = app.name;
+    els.selectedAppBannerMeta.textContent = [
+      app.name_en,
+      app.slug,
+      PLATFORM_LABELS[normalizePlatform(app.platform)] || app.platform,
+      `الحالة: ${statusText}`
+    ].filter(Boolean).join(' · ');
+    els.apkTargetAppText.textContent = `الرفع إلى: ${app.name} (${app.slug})`;
+    const appBuilds = state.versions
+      .filter((v) => String(v.app_id) === String(app.id))
+      .map((v) => parsePositiveInteger(v.build_number))
+      .filter((n) => n !== null);
+    const maxBuild = appBuilds.length ? Math.max(...appBuilds) : 0;
+    els.verBuildNumberHint.textContent = maxBuild > 0
+      ? `إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (أعلى رقم بناء مسجل: ${maxBuild}).`
+      : 'إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).';
+    showAlert(els.apkNoAppNotice, '');
+  } else {
+    els.selectedAppBannerIcon.innerHTML = '<span>📱</span>';
+    els.selectedAppBannerName.textContent = hasApps ? 'لم يتم اختيار تطبيق' : 'لا توجد تطبيقات مضافة بعد';
+    els.selectedAppBannerMeta.textContent = hasApps
+      ? 'اختر التطبيق الأساسي من القائمة لتفعيل إضافة الإصدار ورفع APK'
+      : 'انتقل إلى قسم التطبيقات لإضافة أول تطبيق قبل رفع الحزم';
+    els.apkTargetAppText.textContent = 'بانتظار اختيار التطبيق';
+    els.verBuildNumberHint.textContent = 'إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).';
+    showAlert(
+      els.apkNoAppNotice,
+      hasApps
+        ? 'تم تعطيل حقول إضافة الإصدار ورفع ملف APK مؤقتاً حتى تختار التطبيق الأساسي من القائمة.'
+        : 'لا توجد تطبيقات في النظام بعد. أضف تطبيقاً أولاً من قسم "التطبيقات" لتفعيل رفع APK وإضافة الإصدارات.',
+      'warning'
+    );
+  }
+
+  els.apkUploadBox.classList.toggle('is-disabled', !canUseForm);
+  const fieldsToToggle = [
+    els.verNumber,
+    els.verBuildNumber,
+    els.verMinAndroid,
+    els.verFileSize,
+    els.apkFileInput,
+    els.verDownloadUrl,
+    els.verReleaseNotes
+  ];
+  fieldsToToggle.forEach((field) => {
+    field.disabled = !canUseForm;
+  });
+
+  els.apkUploadBtn.disabled = !canUseForm || state.isUploading;
+  els.apkRetryBtn.disabled = !canUseForm || state.isUploading;
+  els.verSaveBtn.disabled = !canUseForm || state.isUploading;
+}
+
+function renderVersionsList() {
+  const appId = els.versionAppSelect.value || state.selectedVersionAppId;
+  const filtered = state.versions.filter((v) => String(v.app_id) === String(appId));
+
+  els.versionsCountBadge.textContent = `${filtered.length} إصدار`;
+
+  if (!state.apps.length) {
+    els.versionsListContainer.innerHTML = '<div class="empty-box">أضف تطبيقاً أولاً لإدارة إصداراته.</div>';
+    return;
+  }
+
+  if (!appId) {
+    els.versionsListContainer.innerHTML = '<div class="empty-box">اختر التطبيق من الأعلى لعرض إصداراته وإدارتها.</div>';
+    return;
+  }
+
+  if (!filtered.length) {
+    els.versionsListContainer.innerHTML = '<div class="empty-box">لا توجد إصدارات مسجلة لهذا التطبيق بعد.</div>';
+    return;
+  }
+
+  els.versionsListContainer.innerHTML = filtered
+    .map((v) => {
+      const dlHref = safeURL(v.download_url);
+      const createdDate = formatDateShort(v.published_at || v.created_at);
+      return `
+        <article class="item-row">
+          <div class="item-main">
+            <div class="item-icon">📦</div>
+            <div style="min-width:0;flex:1">
+              <div class="item-title">
+                <span>الإصدار</span>
+                <span class="tabular ltr-text">${escapeHTML(v.version)}</span>
+                <span class="status-tag ${v.is_published ? 'status-published' : 'status-draft'}">
+                  ${v.is_published ? 'منشور' : 'مسودة'}
+                </span>
+                ${v.is_latest ? '<span class="status-tag status-latest">الأحدث (is_latest)</span>' : ''}
+              </div>
+              <div class="item-sub">${escapeHTML(v.release_notes || 'بدون ملاحظات إصدار')}</div>
+              <div class="item-meta">
+                ${v.build_number ? `<span class="tabular">Build ${escapeHTML(v.build_number)}</span><span class="meta-sep">·</span>` : ''}
+                ${v.min_android_version ? `<span class="ltr-text">Android ${escapeHTML(v.min_android_version)}</span><span class="meta-sep">·</span>` : ''}
+                <span class="tabular">الحجم: ${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
+                ${createdDate ? `<span class="meta-sep">·</span><span class="tabular">${escapeHTML(createdDate)}</span>` : ''}
+              </div>
+              ${dlHref ? `<div class="item-sub ltr-text" style="margin-top:4px;word-break:break-all;color:#2563EB">${escapeHTML(dlHref)}</div>` : ''}
+            </div>
+          </div>
+          <div class="item-actions">
+            ${dlHref ? `<a class="btn btn-secondary btn-sm" href="${escapeHTML(dlHref)}" target="_blank" rel="noopener noreferrer">رابط APK</a>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" data-ver-edit="${escapeHTML(v.id)}">تعديل</button>
+            ${
+              !v.is_published || !v.is_latest
+                ? `<button type="button" class="btn btn-success btn-sm" data-ver-publish="${escapeHTML(v.id)}">نشر وتعيين كأحدث</button>`
+                : ''
+            }
+            ${
+              v.is_published
+                ? `<button type="button" class="btn btn-secondary btn-sm" data-ver-unpublish="${escapeHTML(v.id)}">إلغاء النشر</button>`
+                : ''
+            }
+            <button type="button" class="btn btn-danger btn-sm" data-ver-delete="${escapeHTML(v.id)}">حذف</button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderUpdatesCenter() {
+  if (!els.updatesPendingList || !els.updatesLatestList) return;
+  const appMap = new Map(state.apps.map((a) => [String(a.id), a]));
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+
+  const pendingVersions = state.versions.filter((v) => v.is_published !== true);
+  if (els.updatesPendingCount) {
+    els.updatesPendingCount.textContent = `${pendingVersions.length} معلق`;
+  }
+
+  if (!pendingVersions.length) {
+    els.updatesPendingList.innerHTML = '<div class="empty-box">لا توجد إصدارات بانتظار النشر حالياً. جميع الإصدارات المسجلة منشورة.</div>';
+  } else {
+    els.updatesPendingList.innerHTML = pendingVersions.map((v) => {
+      const parent = appMap.get(String(v.app_id));
+      const cat = parent ? catMap.get(String(parent.category_id)) : null;
+      return `
+        <article class="item-row">
+          <div class="item-main">
+            <div class="item-icon">${renderIconMarkup(parent && parent.icon_url, (cat && cat.icon) || '📦', parent ? parent.name : '')}</div>
+            <div style="min-width:0;flex:1">
+              <div class="item-title">
+                <span>${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</span>
+                <span class="tabular ltr-text" style="color:var(--blue)">v${escapeHTML(v.version)}</span>
+                <span class="status-tag status-draft">مسودة</span>
+              </div>
+              <div class="item-sub">${escapeHTML(v.release_notes || 'بدون ملاحظات إصدار')}</div>
+              <div class="item-meta">
+                ${v.build_number ? `<span class="tabular">Build ${escapeHTML(v.build_number)}</span><span class="meta-sep">·</span>` : ''}
+                <span class="tabular">${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn btn-success btn-sm" data-updates-publish="${escapeHTML(v.id)}">نشر وتعيين كأحدث</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-updates-edit="${escapeHTML(v.id)}">تعديل</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  if (els.updatesLatestCount) {
+    els.updatesLatestCount.textContent = `${state.apps.length} تطبيق`;
+  }
+
+  if (!state.apps.length) {
+    els.updatesLatestList.innerHTML = '<div class="empty-box">لا توجد تطبيقات مسجلة بعد.</div>';
+    return;
+  }
+
+  els.updatesLatestList.innerHTML = state.apps.map((app) => {
+    const cat = catMap.get(String(app.category_id));
+    const latest = state.versions.find(
+      (v) => String(v.app_id) === String(app.id) && v.is_published === true && v.is_latest === true
+    ) || state.versions.find((v) => String(v.app_id) === String(app.id) && v.is_published === true);
+    const totalVers = state.versions.filter((v) => String(v.app_id) === String(app.id)).length;
+    return `
+      <article class="item-row">
+        <div class="item-main">
+          <div class="item-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name)}</div>
+          <div style="min-width:0;flex:1">
+            <div class="item-title">
+              <span>${escapeHTML(app.name)}</span>
+              ${
+                latest
+                  ? `<span class="status-tag status-latest tabular ltr-text">v${escapeHTML(latest.version)}</span>`
+                  : '<span class="status-tag status-draft">لا يوجد إصدار منشور</span>'
+              }
+            </div>
+            <div class="item-meta">
+              <span>${escapeHTML(PLATFORM_LABELS[normalizePlatform(app.platform)] || app.platform)}</span>
+              <span class="meta-sep">·</span>
+              <span class="tabular">${totalVers} إصدار</span>
+              ${latest && latest.build_number ? `<span class="meta-sep">·</span><span class="tabular">Build ${escapeHTML(latest.build_number)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-updates-upload="${escapeHTML(app.id)}">رفع تحديث جديد</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-overview-app-versions="${escapeHTML(app.id)}">السجل</button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function updateAppIconPreview() {
+  if (state.pendingAppIcon && state.pendingAppIcon.previewUrl) {
+    els.appIconPreview.innerHTML = `<img src="${escapeHTML(state.pendingAppIcon.previewUrl)}" alt="معاينة شعار التطبيق المرفوع">`;
+    els.appIconCropBtn.classList.toggle('hidden', !state.pendingIconSource || Boolean(state.pendingAppIcon.uploaded));
+    els.appIconUploadBtn.classList.toggle('hidden', Boolean(state.pendingAppIcon.uploaded));
+    els.appIconRemoveBtn.classList.remove('hidden');
+    return;
+  }
+
+  const href = safeURL(els.appIconUrl.value);
+  els.appIconPreview.innerHTML = renderIconMarkup(href, '📱', 'معاينة الأيقونة');
+  els.appIconCropBtn.classList.add('hidden');
+  els.appIconUploadBtn.classList.add('hidden');
+  els.appIconRemoveBtn.classList.toggle('hidden', !href);
+}
+
+function updateDevAvatarPreview() {
+  if (!els.devAvatarPreview) return;
+  if (state.pendingAvatar && state.pendingAvatar.previewUrl) {
+    els.devAvatarPreview.innerHTML = `<img src="${escapeHTML(state.pendingAvatar.previewUrl)}" alt="معاينة الصورة الشخصية">`;
+    els.devAvatarCropBtn.classList.toggle('hidden', !state.pendingAvatarSource || Boolean(state.pendingAvatar.uploaded));
+    els.devAvatarUploadBtn.classList.toggle('hidden', Boolean(state.pendingAvatar.uploaded));
+    els.devAvatarRemoveBtn.classList.remove('hidden');
+    return;
+  }
+
+  const href = safeURL(els.devAvatarUrl.value);
+  els.devAvatarPreview.innerHTML = renderIconMarkup(href, 'NM', 'الصورة الشخصية');
+  els.devAvatarCropBtn.classList.add('hidden');
+  els.devAvatarUploadBtn.classList.add('hidden');
+  els.devAvatarRemoveBtn.classList.toggle('hidden', !href);
+}
+
+function populateDeveloperProfileForm() {
+  if (!els.developerProfileForm) return;
+  if (els.profileSchemaNotice) {
+    els.profileSchemaNotice.classList.toggle('hidden', !state.profileTableMissing);
+  }
+  const s = state.developerSettings || {};
+  const socials = s.social_links && typeof s.social_links === 'object' ? s.social_links : {};
+  els.devDisplayName.value = s.display_name || 'Nasser Mokhter';
+  els.devHeadline.value = s.headline || '';
+  els.devAvatarUrl.value = s.avatar_url || '';
+  els.devBio.value = s.bio || '';
+  els.devSkills.value = Array.isArray(s.skills) ? s.skills.join('، ') : (s.skills || '');
+  els.devEmail.value = s.email || '';
+  els.devPhone.value = s.phone || '';
+  els.devWhatsapp.value = s.whatsapp || '';
+  els.devDefaultViewMode.value = ['grid', 'list', 'cards'].includes(s.default_view_mode) ? s.default_view_mode : 'grid';
+  if (els.platformDefaultViewSelect) {
+    els.platformDefaultViewSelect.value = els.devDefaultViewMode.value;
+  }
+  els.devGithubUrl.value = socials.github || '';
+  els.devLinkedinUrl.value = socials.linkedin || '';
+  els.devXUrl.value = socials.x || '';
+  els.devTelegramUrl.value = socials.telegram || '';
+  els.devWebsiteUrl.value = socials.website || '';
+  updateDevAvatarPreview();
+}
+
+function renderFeaturedOrderList() {
+  if (!els.featuredOrderList) return;
+  const sorted = [...state.apps].sort((a, b) => {
+    if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
+    if ((Number(a.sort_order) || 0) !== (Number(b.sort_order) || 0)) {
+      return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    }
+    return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0);
+  });
+
+  if (els.featuredOrderCount) {
+    const featTotal = sorted.filter((a) => a.featured).length;
+    els.featuredOrderCount.textContent = `${featTotal} مميز من ${sorted.length}`;
+  }
+
+  if (!sorted.length) {
+    els.featuredOrderList.innerHTML = '<div class="empty-box">لا توجد تطبيقات لإدارتها بعد.</div>';
+    return;
+  }
+
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+  const statusLabels = {
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
+  };
+
+  els.featuredOrderList.innerHTML = sorted.map((a) => {
+    const cat = catMap.get(String(a.category_id));
+    const st = statusLabels[a.status] || { text: a.status, cls: '' };
+    return `
+      <article class="item-row">
+        <div class="item-main">
+          <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+          <div>
+            <div class="item-title">
+              <span>${escapeHTML(a.name)}</span>
+              ${a.featured ? '<span style="color:#B47807;font-size:12px">★ مميز</span>' : ''}
+            </div>
+            <div class="item-meta">
+              <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+              <span class="meta-sep">·</span>
+              <span class="tabular">الترتيب: ${escapeHTML(a.sort_order ?? 0)}</span>
+              ${cat ? `<span class="meta-sep">·</span><span>${escapeHTML(cat.name)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn ${a.featured ? 'btn-gold' : 'btn-secondary'} btn-sm" data-feat-toggle="${escapeHTML(a.id)}">
+            ${a.featured ? '★ إلغاء التمييز' : '☆ تمييز'}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-feat-move="-1" data-feat-id="${escapeHTML(a.id)}" title="تقديم الترتيب">↑</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-feat-move="1" data-feat-id="${escapeHTML(a.id)}" title="تأخير الترتيب">↓</button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function updateVersionFileHelpers() {
+  const bytes = Number(els.verFileSize.value);
+  if (Number.isFinite(bytes) && bytes > 0) {
+    els.verFileSizeFormatted.textContent = `الحجم المقروء: ${formatFileSize(bytes)}`;
+  } else {
+    els.verFileSizeFormatted.textContent = '';
+  }
+
+  const dlHref = safeURL(els.verDownloadUrl.value);
+  if (dlHref) {
+    els.verDownloadPreview.href = dlHref;
+    els.verDownloadPreview.textContent = `معاينة الرابط: ${dlHref}`;
+    els.verDownloadPreview.classList.remove('hidden');
+  } else {
+    els.verDownloadPreview.removeAttribute('href');
+    els.verDownloadPreview.textContent = '';
+    els.verDownloadPreview.classList.add('hidden');
+  }
+}
+
+function resetAppForm() {
+  els.appForm.reset();
+  els.appEditId.value = '';
+  els.appPlatform.value = 'android';
+  els.appStatus.value = 'draft';
+  els.appSortOrder.value = '0';
+  els.appFormTitle.textContent = 'إضافة تطبيق جديد';
+  els.appSaveBtn.textContent = 'حفظ التطبيق';
+  els.appCancelEditBtn.classList.add('hidden');
+  clearPendingAppIcon();
+  els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
+  showAlert(els.appIconUploadStatus, '');
+  updateAppIconPreview();
+}
+
+function resetCategoryForm() {
+  els.categoryForm.reset();
+  els.categoryEditId.value = '';
+  els.catSortOrder.value = '0';
+  els.categoryFormTitle.textContent = 'إضافة تصنيف جديد';
+  els.catSaveBtn.textContent = 'حفظ التصنيف';
+  els.catCancelEditBtn.classList.add('hidden');
+}
+
+function resetVersionForm() {
+  els.versionForm.reset();
+  els.versionEditId.value = '';
+  els.versionFormTitle.textContent = 'إضافة إصدار جديد (مسودة)';
+  els.verSaveBtn.textContent = 'حفظ كمسودة';
+  els.verCancelEditBtn.classList.add('hidden');
+  if (state.selectedVersionAppId && state.apps.some((a) => String(a.id) === String(state.selectedVersionAppId))) {
+    els.verAppId.value = state.selectedVersionAppId;
+  } else {
+    els.verAppId.value = '';
+  }
+  clearPendingApkUpload();
+  els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
+  els.apkProgressWrap.classList.add('hidden');
+  els.apkProgressBar.style.width = '0%';
+  els.apkProgressPercent.textContent = '0%';
+  els.apkProgressText.textContent = '0%';
+  showAlert(els.apkUploadStatus, '');
+  updateVersionFileHelpers();
+  updateVersionUploadState();
+}
+
+function parseScreenshotsInput(raw) {
+  const lines = String(raw ?? '')
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const valid = [];
+  for (const item of lines) {
+    const url = safeURL(item);
+    if (!url) {
+      throw new Error(`رابط الصورة غير صالح: ${item}`);
+    }
+    valid.push(url);
+  }
+  return valid;
+}
+
+// ---------- Mobile Logo Crop & Upload Helpers (Bucket: apks/icons/) ----------
+
+function validateAppIconFile(file) {
+  if (!file) {
+    return { valid: false, error: 'لم يتم اختيار أي صورة.' };
+  }
+  const lowerName = String(file.name || '').toLowerCase();
+  const hasAllowedExt = /\.(png|jpe?g|webp)$/i.test(lowerName);
+  const hasAllowedMime = ALLOWED_ICON_MIMES.includes(String(file.type || '').toLowerCase());
+
+  if (!hasAllowedExt && !hasAllowedMime) {
+    return { valid: false, error: 'صيغة الصورة غير مدعومة. يرجى اختيار صورة بصيغة PNG أو JPG أو WEBP فقط.' };
+  }
+  if (file.size <= 0) {
+    return { valid: false, error: 'ملف الصورة المختار فارغ.' };
+  }
+  if (file.size > MAX_ICON_SIZE_BYTES) {
+    return {
+      valid: false,
+      error: `حجم الصورة (${formatFileSize(file.size)}) يتجاوز الحد الأقصى المسموح به لشعار التطبيق (${formatFileSize(MAX_ICON_SIZE_BYTES)}).`
+    };
+  }
+  return { valid: true };
+}
+
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const tempUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(tempUrl);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(tempUrl);
+      reject(new Error('تعذر قراءة الصورة المختارة. تأكد أنها صورة صالحة.'));
+    };
+    img.src = tempUrl;
+  });
+}
+
+function canvasToBlob(canvas, mimeType, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('تعذر تجهيز الصورة للمعاينة والرفع.'));
+          return;
+        }
+        resolve(blob);
+      },
+      mimeType,
+      quality
+    );
+  });
+}
+
+function clampCropOffsets(crop) {
+  const stageSize = els.iconCropCanvas.width || 320;
+  const baseScale = Math.max(stageSize / crop.srcW, stageSize / crop.srcH);
+  const scale = baseScale * crop.zoom;
+  const drawnW = crop.srcW * scale;
+  const drawnH = crop.srcH * scale;
+  const maxOffsetX = Math.max(0, (drawnW - stageSize) / 2);
+  const maxOffsetY = Math.max(0, (drawnH - stageSize) / 2);
+
+  crop.offsetX = Math.min(maxOffsetX, Math.max(-maxOffsetX, crop.offsetX));
+  crop.offsetY = Math.min(maxOffsetY, Math.max(-maxOffsetY, crop.offsetY));
+  return { stageSize, scale, drawnW, drawnH };
+}
+
+function getActiveCropSource() {
+  return state.cropTarget === 'avatar' ? state.pendingAvatarSource : state.pendingIconSource;
+}
+
+function renderIconCropCanvas() {
+  const crop = getActiveCropSource();
+  if (!crop || !els.iconCropCanvas) return;
+
+  const { stageSize, drawnW, drawnH } = clampCropOffsets(crop);
+  const ctx = els.iconCropCanvas.getContext('2d');
+  ctx.clearRect(0, 0, stageSize, stageSize);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, stageSize, stageSize);
+
+  const dx = (stageSize - drawnW) / 2 + crop.offsetX;
+  const dy = (stageSize - drawnH) / 2 + crop.offsetY;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(crop.img, dx, dy, drawnW, drawnH);
+
+  // Subtle square corner guide
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(10, 10, stageSize - 20, stageSize - 20);
+  ctx.restore();
+
+  if (els.iconCropMeta) {
+    els.iconCropMeta.textContent = `${crop.srcW}×${crop.srcH} px · التكبير ${crop.zoom.toFixed(2)}×`;
+  }
+}
+
+async function exportCroppedAppIconBlob(crop) {
+  const { stageSize, scale } = clampCropOffsets(crop);
+  const visibleSrcSide = stageSize / scale;
+  const centerSrcX = crop.srcW / 2 - crop.offsetX / scale;
+  const centerSrcY = crop.srcH / 2 - crop.offsetY / scale;
+  const sx = Math.max(0, Math.min(crop.srcW - visibleSrcSide, centerSrcX - visibleSrcSide / 2));
+  const sy = Math.max(0, Math.min(crop.srcH - visibleSrcSide, centerSrcY - visibleSrcSide / 2));
+  const targetSize = Math.min(512, Math.max(192, Math.round(visibleSrcSide)));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetSize;
+  canvas.height = targetSize;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(crop.img, sx, sy, visibleSrcSide, visibleSrcSide, 0, 0, targetSize, targetSize);
+
+  let targetMime = crop.mimeType;
+  let blob = await canvasToBlob(canvas, targetMime, 0.92);
+  if (blob.size > MAX_ICON_SIZE_BYTES && targetMime === 'image/png') {
+    blob = await canvasToBlob(canvas, 'image/webp', 0.9);
+    targetMime = 'image/webp';
+  }
+  if (blob.size > MAX_ICON_SIZE_BYTES) {
+    throw new Error(`حجم الشعار بعد القص (${formatFileSize(blob.size)}) يتجاوز حد 2 MB.`);
+  }
+
+  return {
+    blob,
+    mimeType: targetMime,
+    width: targetSize,
+    height: targetSize
+  };
+}
+
+function stagePreparedAppIcon(prepared) {
+  clearPendingAppIcon({ keepSource: true });
+  const previewUrl = URL.createObjectURL(prepared.blob);
+  const ext = prepared.mimeType === 'image/png' ? 'png' : prepared.mimeType === 'image/webp' ? 'webp' : 'jpg';
+  const baseSlug = slugify(els.appSlug.value || els.appNameEn.value || 'app-icon') || 'app-icon';
+  const randomPart = Math.random().toString(36).slice(2, 8);
+  const objectPath = `icons/${baseSlug}/${Date.now()}_${randomPart}.${ext}`;
+
+  state.pendingAppIcon = {
+    blob: prepared.blob,
+    fileName: `${baseSlug}.${ext}`,
+    mimeType: prepared.mimeType,
+    previewUrl,
+    objectPath,
+    publicUrl: '',
+    uploaded: false
+  };
+
+  els.appIconFileInfo.textContent = `تم تجهيز الشعار (${prepared.width}×${prepared.height} · ${formatFileSize(prepared.blob.size)}). اضغط "رفع الشعار الآن" أو "حفظ التطبيق".`;
+  updateAppIconPreview();
+}
+
+async function handleAppIconPicked(file) {
+  showAlert(els.appIconUploadStatus, '');
+  if (!file) return;
+
+  try {
+    const validation = validateAppIconFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
+
+    const lowerName = String(file.name || '').toLowerCase();
+    let targetMime = String(file.type || '').toLowerCase();
+    if (!ALLOWED_ICON_MIMES.includes(targetMime)) {
+      if (lowerName.endsWith('.png')) targetMime = 'image/png';
+      else if (lowerName.endsWith('.webp')) targetMime = 'image/webp';
+      else targetMime = 'image/jpeg';
+    }
+
+    const img = await loadImageFromFile(file);
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) {
+      throw new Error('أبعاد الصورة غير صالحة.');
+    }
+
+    state.cropTarget = 'app';
+    state.pendingIconSource = {
+      file,
+      img,
+      mimeType: targetMime,
+      srcW,
+      srcH,
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0
+    };
+
+    els.iconCropZoom.value = '1';
+    renderIconCropCanvas();
+    els.iconCropDialog.showModal();
+  } catch (err) {
+    showAlert(els.appIconUploadStatus, err.message || 'تعذر قراءة أو تجهيز الشعار.', 'error');
+  }
+}
+
+function stagePreparedDevAvatar(prepared) {
+  clearPendingAvatar({ keepSource: true });
+  const previewUrl = URL.createObjectURL(prepared.blob);
+  const ext = prepared.mimeType === 'image/png' ? 'png' : prepared.mimeType === 'image/webp' ? 'webp' : 'jpg';
+  const randomPart = Math.random().toString(36).slice(2, 8);
+  const objectPath = `profile/avatar_${Date.now()}_${randomPart}.${ext}`;
+
+  state.pendingAvatar = {
+    blob: prepared.blob,
+    fileName: `avatar.${ext}`,
+    mimeType: prepared.mimeType,
+    previewUrl,
+    objectPath,
+    publicUrl: '',
+    uploaded: false
+  };
+
+  els.devAvatarFileInfo.textContent = `تم تجهيز الصورة (${prepared.width}×${prepared.height} · ${formatFileSize(prepared.blob.size)}). اضغط "رفع الصورة الآن" أو احفظ الملف الشخصي.`;
+  updateDevAvatarPreview();
+}
+
+async function handleDevAvatarPicked(file) {
+  showAlert(els.devAvatarUploadStatus, '');
+  if (!file) return;
+
+  try {
+    const validation = validateAppIconFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
+
+    const lowerName = String(file.name || '').toLowerCase();
+    let targetMime = String(file.type || '').toLowerCase();
+    if (!ALLOWED_ICON_MIMES.includes(targetMime)) {
+      if (lowerName.endsWith('.png')) targetMime = 'image/png';
+      else if (lowerName.endsWith('.webp')) targetMime = 'image/webp';
+      else targetMime = 'image/jpeg';
+    }
+
+    const img = await loadImageFromFile(file);
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) {
+      throw new Error('أبعاد الصورة غير صالحة.');
+    }
+
+    state.cropTarget = 'avatar';
+    state.pendingAvatarSource = {
+      file,
+      img,
+      mimeType: targetMime,
+      srcW,
+      srcH,
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0
+    };
+
+    els.iconCropZoom.value = '1';
+    renderIconCropCanvas();
+    els.iconCropDialog.showModal();
+  } catch (err) {
+    showAlert(els.devAvatarUploadStatus, err.message || 'تعذر قراءة الصورة الشخصية.', 'error');
+  }
+}
+
+async function uploadStagedDevAvatar() {
+  if (!state.pendingAvatar || state.pendingAvatar.uploaded) {
+    return state.pendingAvatar ? state.pendingAvatar.publicUrl : safeURL(els.devAvatarUrl.value);
+  }
+  if (state.isAvatarUploading) {
+    throw new Error('عملية رفع الصورة جارية بالفعل.');
+  }
+
+  await ensurePreUploadConditions();
+  const accessToken = await getFreshAdminAccessToken();
+
+  state.isAvatarUploading = true;
+  els.devAvatarUploadBtn.disabled = true;
+  els.devAvatarCropBtn.disabled = true;
+  els.devProfileSaveBtn.disabled = true;
+  showAlert(els.devAvatarUploadStatus, 'جاري رفع الصورة الشخصية إلى Storage...', 'info');
+
+  try {
+    const pending = state.pendingAvatar;
+    await uploadFormDataWithXHR({
+      objectPath: pending.objectPath,
+      fileOrBlob: pending.blob,
+      fileName: pending.fileName,
+      mimeType: pending.mimeType,
+      accessToken,
+      timeoutMs: ICON_UPLOAD_TIMEOUT_MS
+    });
+
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم رفع الصورة لكن تعذر إنشاء الرابط العام.');
+    }
+
+    pending.publicUrl = pubData.publicUrl;
+    pending.uploaded = true;
+    els.devAvatarUrl.value = pubData.publicUrl;
+    updateDevAvatarPreview();
+    showAlert(els.devAvatarUploadStatus, 'تم رفع الصورة الشخصية بنجاح وتعبئة الرابط تلقائياً.', 'success');
+    return pubData.publicUrl;
+  } catch (err) {
+    const classified = classifyStorageError(err, 'الصورة الشخصية');
+    showAlert(els.devAvatarUploadStatus, classified.message, 'error');
+    throw new Error(classified.message);
+  } finally {
+    state.isAvatarUploading = false;
+    els.devAvatarUploadBtn.disabled = false;
+    els.devAvatarCropBtn.disabled = false;
+    els.devProfileSaveBtn.disabled = false;
+  }
+}
+
+async function uploadStagedAppIcon() {
+  if (!state.pendingAppIcon || state.pendingAppIcon.uploaded) {
+    return state.pendingAppIcon ? state.pendingAppIcon.publicUrl : safeURL(els.appIconUrl.value);
+  }
+  if (state.isIconUploading) {
+    throw new Error('عملية رفع الشعار جارية بالفعل.');
+  }
+
+  await ensurePreUploadConditions();
+  const accessToken = await getFreshAdminAccessToken();
+
+  state.isIconUploading = true;
+  els.appIconUploadBtn.disabled = true;
+  els.appIconCropBtn.disabled = true;
+  els.appSaveBtn.disabled = true;
+  showAlert(els.appIconUploadStatus, 'جاري رفع شعار التطبيق إلى Storage...', 'info');
+
+  try {
+    const pending = state.pendingAppIcon;
+    await uploadFormDataWithXHR({
+      objectPath: pending.objectPath,
+      fileOrBlob: pending.blob,
+      fileName: pending.fileName,
+      mimeType: pending.mimeType,
+      accessToken,
+      timeoutMs: ICON_UPLOAD_TIMEOUT_MS
+    });
+
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم رفع الشعار لكن تعذر إنشاء الرابط العام.');
+    }
+
+    pending.publicUrl = pubData.publicUrl;
+    pending.uploaded = true;
+    els.appIconUrl.value = pubData.publicUrl;
+    updateAppIconPreview();
+    showAlert(els.appIconUploadStatus, 'تم رفع الشعار بنجاح وتعبئة icon_url تلقائياً.', 'success');
+    return pubData.publicUrl;
+  } catch (err) {
+    const classified = classifyStorageError(err, 'الشعار');
+    showAlert(els.appIconUploadStatus, classified.message, 'error');
+    throw new Error(classified.message);
+  } finally {
+    state.isIconUploading = false;
+    els.appIconUploadBtn.disabled = false;
+    els.appIconCropBtn.disabled = false;
+    els.appSaveBtn.disabled = false;
+  }
+}
+
+// ---------- Resilient APK Upload & Connectivity Architecture ----------
+
+function getSupabaseTusEndpoint() {
+  try {
+    const parsed = new URL(SUPABASE_URL);
+    if (parsed.hostname.endsWith('.supabase.co')) {
+      const ref = parsed.hostname.split('.')[0];
+      return `https://${ref}.storage.supabase.co/storage/v1/upload/resumable`;
+    }
+  } catch {
+    // fallback below
+  }
+  return `${SUPABASE_URL}/storage/v1/upload/resumable`;
+}
+
+async function getTusModule() {
+  if (!tusModulePromise) {
+    tusModulePromise = import('https://cdn.jsdelivr.net/npm/tus-js-client@4/+esm').catch((err) => {
+      tusModulePromise = null;
+      throw err;
+    });
+  }
+  return tusModulePromise;
+}
+
+async function ensurePreUploadConditions() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const offlineErr = new Error('لا يوجد اتصال بالإنترنت حالياً. تحقق من الشبكة ثم اضغط إعادة المحاولة.');
+    offlineErr.kind = 'offline';
+    throw offlineErr;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/categories?select=id&limit=1`, {
+      method: 'GET',
+      headers: { apikey: SUPABASE_ANON_KEY },
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!res.ok && res.status >= 500) {
+      const srvErr = new Error(`خادم Supabase غير متاح مؤقتاً (HTTP ${res.status}).`);
+      srvErr.kind = 'server';
+      srvErr.status = res.status;
+      throw srvErr;
+    }
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const toErr = new Error('انتهت مهلة التحقق من الاتصال بخادم Supabase. تحقق من سرعة الإنترنت ثم أعد المحاولة.');
+      toErr.kind = 'timeout';
+      throw toErr;
+    }
+    if (err.kind) throw err;
+    const netErr = new Error('تعذر الوصول إلى خادم Supabase (قد يكون الاتصال مقطوعاً أو محجوباً عبر مانع إعلانات/VPN).');
+    netErr.kind = 'network';
+    throw netErr;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getFreshAdminAccessToken() {
+  const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+  if (sessionErr || !sessionData || !sessionData.session) {
+    const authErr = new Error('انتهت جلسة المدير. يرجى تسجيل الدخول مجدداً.');
+    authErr.kind = 'auth';
+    authErr.status = 401;
+    throw authErr;
+  }
+
+  let activeSession = sessionData.session;
+  const expiresAtMs = (activeSession.expires_at || 0) * 1000;
+  if (expiresAtMs && expiresAtMs < Date.now() + 90 * 1000) {
+    const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+    if (refreshErr || !refreshed || !refreshed.session) {
+      const authErr = new Error('انتهت صلاحية رمز الوصول وتعذر تجديده. يرجى تسجيل الدخول مجدداً.');
+      authErr.kind = 'auth';
+      authErr.status = 401;
+      throw authErr;
+    }
+    activeSession = refreshed.session;
+  }
+
+  state.session = activeSession;
+  return activeSession.access_token;
+}
+
+async function checkStorageObjectExists(objectPath, expectedSize = 0) {
+  const { data: pubData } = supabase.storage.from('apks').getPublicUrl(objectPath);
+  const publicUrl = pubData && pubData.publicUrl ? pubData.publicUrl : '';
+  if (!publicUrl) return { checked: false, exists: false, publicUrl: '' };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(publicUrl, {
+      method: 'HEAD',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (res.ok) {
+      const rawLen = res.headers.get('content-length');
+      const len = rawLen !== null ? Number(rawLen) : 0;
+      const sizeMatches = !expectedSize || rawLen === null || len === expectedSize;
+      return { checked: true, exists: true, sizeMatches, contentLength: len, publicUrl };
+    }
+    if (res.status === 400 || res.status === 404) {
+      return { checked: true, exists: false, publicUrl };
+    }
+    return { checked: false, exists: false, status: res.status, publicUrl };
+  } catch {
+    return { checked: false, exists: false, publicUrl };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function classifyStorageError(err, subject = 'ملف APK') {
+  const status = Number(
+    err?.status ||
+    err?.originalResponse?.getStatus?.() ||
+    0
+  );
+  let bodyMsg = '';
+  try {
+    const rawBody = err?.originalResponse?.getBody?.() || err?.responseText || '';
+    if (rawBody) {
+      const parsed = JSON.parse(rawBody);
+      bodyMsg = parsed?.message || parsed?.error || rawBody;
+    }
+  } catch {
+    bodyMsg = String(err?.originalResponse?.getBody?.() || '');
+  }
+  const rawMessage = `${err?.message || ''} ${bodyMsg}`.trim();
+  const lower = rawMessage.toLowerCase();
+
+  if (err?.kind === 'timeout' || lower.includes('timeout') || lower.includes('المهلة')) {
+    return {
+      kind: 'timeout',
+      message: `انتهت مهلة رفع ${subject} دون استجابة من الخادم. بيانات النموذج محفوظة — تحقق من الشبكة واضغط إعادة المحاولة.`
+    };
+  }
+
+  if (status === 401 || status === 403 || err?.kind === 'auth' || lower.includes('row-level security') || lower.includes('unauthorized') || lower.includes('forbidden') || lower.includes('jwt')) {
+    return {
+      kind: 'auth',
+      message: `تم رفض صلاحية رفع ${subject} (HTTP ${status || 403}). تأكد من صلاحية جلسة المدير وسياسات Storage.`
+    };
+  }
+
+  if (status === 413 || lower.includes('payload too large') || lower.includes('maximum size')) {
+    return {
+      kind: 'size',
+      message: `حجم ${subject} يتجاوز الحد المسموح به في خادم التخزين (413 Payload Too Large).`
+    };
+  }
+
+  if (status === 415 || lower.includes('mime type') || lower.includes('not supported')) {
+    return {
+      kind: 'mime',
+      message: subject === 'الشعار'
+        ? 'رفض الخادم صيغة الصورة (415) لأن إعدادات Bucket "apks" الحالية قد تقيد أنواع الملفات بـ APK فقط. يمكنك إدخال رابط خارجي في icon_url أو تحديث أنواع MIME المسموحة في Storage.'
+        : `نوع ${subject} غير مدعوم في إعدادات Bucket (HTTP 415).`
+    };
+  }
+
+  if (status === 409 || lower.includes('already exists') || lower.includes('duplicate')) {
+    return {
+      kind: 'conflict',
+      message: `يوجد ملف بنفس المسار مسبقاً في Storage (409) مع تفعيل سياسة عدم الكتابة فوق الملفات.`
+    };
+  }
+
+  if (status >= 500) {
+    return {
+      kind: 'server',
+      message: `حدث خطأ من خادم التخزين أثناء رفع ${subject} (HTTP ${status}). بيانات النموذج محفوظة ويمكنك إعادة المحاولة.`
+    };
+  }
+
+  if (err?.kind === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    return {
+      kind: 'offline',
+      message: `لا يوجد اتصال بالإنترنت حالياً أثناء محاولة رفع ${subject}. تم الاحتفاظ ببيانات النموذج والملف المختار — تحقق من الشبكة ثم اضغط إعادة المحاولة.`
+    };
+  }
+
+  if (
+    err?.kind === 'network' ||
+    status === 0 ||
+    lower.includes('network') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('انقطع الاتصال')
+  ) {
+    return {
+      kind: 'network',
+      message: `انقطع الاتصال بالشبكة أثناء رفع ${subject}. تم الاحتفاظ ببيانات النموذج والملف المختار لتتمكن من إعادة المحاولة.`
+    };
+  }
+
+  return {
+    kind: 'server',
+    message: rawMessage || `تعذر إكمال رفع ${subject}.`
+  };
+}
+
+function uploadViaTus(objectPath, file, accessToken, onProgress) {
+  return new Promise(async (resolve, reject) => {
+    let tus;
+    try {
+      tus = await getTusModule();
+    } catch (importErr) {
+      const e = new Error('TUS_UNAVAILABLE');
+      e.cause = importErr;
+      reject(e);
+      return;
+    }
+
+    if (!tus || !tus.isSupported || !tus.Upload) {
+      reject(new Error('TUS_UNAVAILABLE'));
+      return;
+    }
+
+    let settled = false;
+    let lastProgressAt = Date.now();
+    let stallTimer = null;
+    let activeUpload = null;
+
+    const cleanup = () => {
+      if (stallTimer) {
+        clearInterval(stallTimer);
+        stallTimer = null;
+      }
+    };
+
+    const failOnce = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
+    const succeedOnce = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve();
+    };
+
+    activeUpload = new tus.Upload(file, {
+      endpoint: getSupabaseTusEndpoint(),
+      chunkSize: TUS_CHUNK_SIZE_BYTES,
+      retryDelays: [0, 2000],
+      uploadDataDuringCreation: true,
+      removeFingerprintOnSuccess: true,
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        apikey: SUPABASE_ANON_KEY,
+        'x-upsert': 'false'
+      },
+      metadata: {
+        bucketName: 'apks',
+        objectName: objectPath,
+        contentType: file.type || 'application/vnd.android.package-archive',
+        cacheControl: '3600'
+      },
+      fingerprint: (f, opts) =>
+        Promise.resolve([
+          'nasser-apk-tus',
+          f.name,
+          f.size,
+          f.lastModified,
+          opts?.metadata?.objectName || ''
+        ].join('|')),
+      onError: (err) => {
+        failOnce(err);
+      },
+      onProgress: (bytesUploaded, bytesTotal) => {
+        lastProgressAt = Date.now();
+        if (typeof onProgress === 'function') {
+          onProgress(bytesUploaded, bytesTotal);
+        }
+      },
+      onSuccess: () => {
+        succeedOnce();
+      }
+    });
+
+    stallTimer = setInterval(() => {
+      if (Date.now() - lastProgressAt > TUS_STALL_TIMEOUT_MS) {
+        try {
+          activeUpload.abort(true);
+        } catch {
+          // ignore abort error
+        }
+        const timeoutErr = new Error('Upload stalled timeout');
+        timeoutErr.kind = 'timeout';
+        failOnce(timeoutErr);
+      }
+    }, 3000);
+
+    try {
+      const previousUploads = await activeUpload.findPreviousUploads();
+      if (previousUploads && previousUploads.length > 0) {
+        activeUpload.resumeFromPreviousUpload(previousUploads[0]);
+      }
+      activeUpload.start();
+    } catch (startErr) {
+      failOnce(startErr);
+    }
+  });
+}
+
+function uploadFormDataWithXHR({ objectPath, fileOrBlob, fileName, mimeType, accessToken, timeoutMs, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const encodedPath = objectPath
+      .split('/')
+      .map((part) => encodeURIComponent(part))
+      .join('/');
+
+    const formData = new FormData();
+    formData.append('cacheControl', '3600');
+    const payloadBlob = !fileOrBlob.type && mimeType && typeof fileOrBlob.slice === 'function'
+      ? fileOrBlob.slice(0, fileOrBlob.size, mimeType)
+      : fileOrBlob;
+    formData.append('', payloadBlob, fileName);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/apks/${encodedPath}`, true);
+    xhr.timeout = timeoutMs || XHR_UPLOAD_TIMEOUT_MS;
+    xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+    xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+    xhr.setRequestHeader('x-upsert', 'false');
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0 && typeof onProgress === 'function') {
+        onProgress(event.loaded, event.total);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+        return;
+      }
+      const err = new Error(`HTTP ${xhr.status}`);
+      err.status = xhr.status;
+      err.responseText = xhr.responseText;
+      reject(err);
+    };
+
+    xhr.ontimeout = () => {
+      const err = new Error('Request timeout');
+      err.kind = 'timeout';
+      reject(err);
+    };
+
+    xhr.onerror = () => {
+      const err = new Error('Network error');
+      err.kind = 'network';
+      err.status = 0;
+      reject(err);
+    };
+
+    xhr.onabort = () => {
+      const err = new Error('تم إلغاء عملية الرفع.');
+      err.kind = 'network';
+      reject(err);
+    };
+
+    xhr.send(formData);
+  });
+}
+
+function buildApkFileKey(appId, file, versionStr) {
+  return `${appId}::${versionStr}::${file.name}::${file.size}::${file.lastModified}`;
+}
+
+function getOrCreatePendingApkUpload(app, file) {
+  const versionStr = slugify(els.verNumber.value) || 'release';
+  const fileKey = buildApkFileKey(app.id, file, versionStr);
+
+  if (state.pendingApkUpload && state.pendingApkUpload.fileKey === fileKey) {
+    return state.pendingApkUpload;
+  }
+
+  const appSlug = slugify(app.slug) || String(app.id);
+  const safeName = sanitizeFileName(file.name);
+  const randomSuffix = Math.random().toString(36).slice(2, 8);
+  const objectPath = `${appSlug}/${versionStr}/${Date.now()}_${randomSuffix}_${safeName}`;
+
+  state.pendingApkUpload = {
+    fileKey,
+    file,
+    objectPath,
+    publicUrl: '',
+    uploaded: false
+  };
+  return state.pendingApkUpload;
+}
+
+function setApkProgressUI(loaded, total, labelText = 'جاري الرفع...') {
+  const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+  els.apkProgressWrap.classList.remove('hidden');
+  els.apkProgressStatusLabel.textContent = labelText;
+  els.apkProgressPercent.textContent = `${pct}%`;
+  els.apkProgressBar.style.width = `${pct}%`;
+  els.apkProgressText.textContent = total > 0
+    ? `تم رفع ${formatFileSize(loaded)} من ${formatFileSize(total)}`
+    : 'جاري تهيئة الاتصال...';
+}
+
+async function runApkUploadFlow() {
+  if (state.isUploading) return;
+  showAlert(els.apkUploadStatus, '');
+  els.apkUploadVerificationNote.classList.add('hidden');
+  els.apkUploadVerificationNote.textContent = '';
+
+  const app = state.apps.find((a) => String(a.id) === String(els.verAppId.value));
+  if (!app) {
+    showAlert(els.apkUploadStatus, 'يجب اختيار التطبيق الأساسي أولاً قبل رفع ملف APK.', 'warning');
+    updateVersionUploadState();
+    return;
+  }
+
+  const inputFile = els.apkFileInput.files && els.apkFileInput.files[0];
+  const file = inputFile || (state.pendingApkUpload ? state.pendingApkUpload.file : null);
+  if (!file) {
+    showAlert(els.apkUploadStatus, 'اختر ملف APK أولاً قبل بدء الرفع.', 'warning');
+    return;
+  }
+  if (!file.name.toLowerCase().endsWith('.apk')) {
+    showAlert(els.apkUploadStatus, 'الملف المختار يجب أن يكون بصيغة .apk فقط.', 'error');
+    return;
+  }
+  if (file.size <= 0) {
+    showAlert(els.apkUploadStatus, 'ملف APK المختار فارغ.', 'error');
+    return;
+  }
+  if (file.size > MAX_APK_SIZE_BYTES) {
+    showAlert(
+      els.apkUploadStatus,
+      `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى الحالي (${formatFileSize(MAX_APK_SIZE_BYTES)}).`,
+      'error'
+    );
+    return;
+  }
+
+  const pending = getOrCreatePendingApkUpload(app, file);
+
+  state.isUploading = true;
+  els.apkUploadBtn.disabled = true;
+  els.apkRetryBtn.disabled = true;
+  els.verSaveBtn.disabled = true;
+  setApkProgressUI(0, file.size, 'جاري فحص الاتصال والجلسة...');
+
+  try {
+    await ensurePreUploadConditions();
+    const accessToken = await getFreshAdminAccessToken();
+
+    // Prevent creating duplicate files on retry: check if this exact objectPath already finished uploading
+    const existingCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (existingCheck.exists && existingCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = existingCheck.publicUrl;
+      els.verDownloadUrl.value = existingCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'تم التحقق من الرفع مسبقاً');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تم التأكد أن الملف مرفوع بالفعل على المسار نفسه في Storage.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'الملف مرفوع بالفعل على الخادم، وتمت تعبئة رابط التنزيل دون إنشاء نسخة مكررة.', 'success');
+      return;
+    }
+
+    if (existingCheck.exists && !existingCheck.sizeMatches) {
+      throw Object.assign(new Error('Conflict on existing path'), { status: 409 });
+    }
+
+    setApkProgressUI(0, file.size, 'جاري الرفع عبر البروتوكول المستأنف...');
+
+    try {
+      await uploadViaTus(pending.objectPath, file, accessToken, (loaded, total) => {
+        setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
+      });
+    } catch (tusErr) {
+      if (tusErr && tusErr.message === 'TUS_UNAVAILABLE') {
+        setApkProgressUI(0, file.size, 'جاري الرفع عبر FormData...');
+        await uploadFormDataWithXHR({
+          objectPath: pending.objectPath,
+          fileOrBlob: file,
+          fileName: sanitizeFileName(file.name),
+          mimeType: file.type || 'application/vnd.android.package-archive',
+          accessToken,
+          timeoutMs: XHR_UPLOAD_TIMEOUT_MS,
+          onProgress: (loaded, total) => {
+            setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
+          }
+        });
+      } else {
+        throw tusErr;
+      }
+    }
+
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم الرفع لكن تعذر إنشاء الرابط العام للملف.');
+    }
+
+    pending.uploaded = true;
+    pending.publicUrl = pubData.publicUrl;
+    els.verDownloadUrl.value = pubData.publicUrl;
+    els.verFileSize.value = String(file.size);
+    setApkProgressUI(file.size, file.size, 'اكتمل الرفع');
+    updateVersionFileHelpers();
+    els.apkRetryBtn.classList.add('hidden');
+    els.apkUploadVerificationNote.textContent = `حالة الملف: تم الحفظ بنجاح في Storage (${pending.objectPath}).`;
+    els.apkUploadVerificationNote.classList.remove('hidden');
+    showAlert(els.apkUploadStatus, 'تم رفع ملف APK بنجاح وتعبئة رابط التنزيل العام وحجم الملف.', 'success');
+  } catch (err) {
+    // Check whether the file actually reached Storage before failing
+    const postCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (postCheck.exists && postCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = postCheck.publicUrl;
+      els.verDownloadUrl.value = postCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'اكتمل الرفع (تم التحقق)');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: انقطع الاستجابة بعد اكتمال الرفع، وتم التحقق من وجود الملف في Storage وتعبئة الرابط.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'وصل الملف إلى الخادم بنجاح رغم انقطاع الاتصال اللحظي، وتم تعبئة رابط التنزيل.', 'success');
+      return;
+    }
+
+    const classified = classifyStorageError(err, 'ملف APK');
+    els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
+    showAlert(els.apkUploadStatus, classified.message, 'error');
+
+    if (postCheck.checked && !postCheck.exists) {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: لم يكتمل حفظ الملف في Storage بعد. بيانات النموذج محفوظة ويمكنك الضغط على إعادة المحاولة.';
+    } else {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تعذر التحقق من الخادم بسبب انقطاع الاتصال. بيانات النموذج محفوظة ويمكنك إعادة المحاولة.';
+    }
+    els.apkUploadVerificationNote.classList.remove('hidden');
+
+    if (pending.file) {
+      els.apkRetryBtn.classList.remove('hidden');
+    }
+  } finally {
+    state.isUploading = false;
+    updateVersionUploadState();
+  }
+}
+
+// ---------- Event Listeners ----------
+
+document.querySelectorAll('.sidebar-nav, .mobile-section-tabs').forEach((navEl) => {
+  navEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    switchTab(btn.getAttribute('data-tab'));
+  });
+});
+
+document.addEventListener('click', (e) => {
+  const subviewBtn = e.target.closest('[data-subview-target][data-subview]');
+  if (subviewBtn) {
+    setMobileSubview(
+      subviewBtn.getAttribute('data-subview-target'),
+      subviewBtn.getAttribute('data-subview')
+    );
+    return;
+  }
+  const jumpBtn = e.target.closest('[data-jump-tab]');
+  if (jumpBtn) {
+    const targetTab = jumpBtn.getAttribute('data-jump-tab');
+    if (targetTab === 'apps' && jumpBtn.closest('.welcome-banner')) {
+      setMobileSubview('apps', 'form');
+    }
+    switchTab(targetTab);
+    return;
+  }
+  const ovVerBtn = e.target.closest('[data-overview-app-versions]');
+  if (ovVerBtn) {
+    const id = ovVerBtn.getAttribute('data-overview-app-versions');
+    state.selectedVersionAppId = String(id);
+    els.versionAppSelect.value = String(id);
+    if (!els.versionEditId.value) {
+      els.verAppId.value = String(id);
+    }
+    updateVersionUploadState();
+    renderVersionsList();
+    setMobileSubview('versions', 'list');
+    switchTab('versions');
+  }
+});
+
+els.mobileMenuBtn.addEventListener('click', () => setMobileSidebarOpen(true));
+els.sidebarCloseBtn.addEventListener('click', () => setMobileSidebarOpen(false));
+els.sidebarBackdrop.addEventListener('click', () => setMobileSidebarOpen(false));
+
+els.refreshDataBtn.addEventListener('click', async () => {
+  els.refreshDataBtn.disabled = true;
+  els.refreshDataBtn.textContent = 'جاري التحديث...';
+  try {
+    await loadAllAdminData();
+    showGlobalAlert('تم تحديث البيانات بنجاح.', 'success');
+  } finally {
+    els.refreshDataBtn.disabled = false;
+    els.refreshDataBtn.textContent = 'تحديث البيانات';
+  }
+});
+
+if (els.analyticsRangeControls) {
+  els.analyticsRangeControls.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-analytics-range]');
+    if (!btn) return;
+    const nextRange = btn.getAttribute('data-analytics-range') || '30d';
+    state.analytics.range = nextRange;
+
+    els.analyticsRangeControls.querySelectorAll('[data-analytics-range]').forEach((item) => {
+      item.classList.toggle('active', item.getAttribute('data-analytics-range') === nextRange);
+    });
+
+    if (els.analyticsCustomDatesWrap) {
+      els.analyticsCustomDatesWrap.classList.toggle('hidden', nextRange !== 'custom');
+    }
+
+    if (nextRange !== 'custom') {
+      loadAnalyticsSummary();
+    } else if (els.analyticsStartDate && els.analyticsEndDate && !els.analyticsStartDate.value) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const weekAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      els.analyticsStartDate.value = weekAgoIso;
+      els.analyticsEndDate.value = todayIso;
+    }
+  });
+}
+
+if (els.analyticsApplyCustomBtn) {
+  els.analyticsApplyCustomBtn.addEventListener('click', () => {
+    state.analytics.range = 'custom';
+    state.analytics.customStart = els.analyticsStartDate?.value || '';
+    state.analytics.customEnd = els.analyticsEndDate?.value || '';
+    loadAnalyticsSummary();
+  });
+}
+
+if (els.analyticsRefreshBtn) {
+  els.analyticsRefreshBtn.addEventListener('click', () => {
+    loadAnalyticsSummary();
+  });
+}
+
+els.quickAddAppBtn.addEventListener('click', () => {
+  delete els.appSlug.dataset.manual;
+  resetAppForm();
+  setMobileSubview('apps', 'form');
+  switchTab('apps');
+  els.appName.focus();
+});
+
+// Login / Logout
+els.loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showAlert(els.loginMessage, '');
+  els.loginSubmitBtn.disabled = true;
+  els.loginSubmitBtn.textContent = 'جاري التحقق...';
+
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: els.loginEmail.value.trim(),
+      password: els.loginPassword.value
+    });
+
+    if (error) {
+      throw error;
+    }
+  } catch (err) {
+    showAlert(els.loginMessage, `فشل تسجيل الدخول: ${err.message || 'تحقق من البيانات'}`, 'error');
+  } finally {
+    els.loginSubmitBtn.disabled = false;
+    els.loginSubmitBtn.textContent = 'دخول إلى لوحة الإدارة';
+  }
+});
+
+async function handleSignOut() {
+  authCheckSeq += 1;
+  dataLoadSeq += 1;
+  isForcingSignOut = true;
+  try {
+    await supabase.auth.signOut();
+  } finally {
+    isForcingSignOut = false;
+    state.session = null;
+    clearAdminState();
+    els.loginForm.reset();
+    showAlert(els.loginMessage, '');
+    showView('auth');
+  }
+}
+
+els.signOutBtn.addEventListener('click', handleSignOut);
+els.deniedSignOutBtn.addEventListener('click', handleSignOut);
+
+// Auto-slug helpers & Live Form Previews
+els.appNameEn.addEventListener('input', () => {
+  if (!els.appEditId.value && !els.appSlug.dataset.manual) {
+    els.appSlug.value = slugify(els.appNameEn.value);
+  }
+});
+els.appSlug.addEventListener('input', () => {
+  els.appSlug.dataset.manual = els.appSlug.value.trim() ? '1' : '';
+});
+els.appIconUrl.addEventListener('input', () => {
+  if (!state.pendingAppIcon || state.pendingAppIcon.uploaded) {
+    clearPendingAppIcon();
+  }
+  updateAppIconPreview();
+});
+
+// Mobile Logo Uploader & Interactive Square Cropper Events
+els.appIconGalleryBtn.addEventListener('click', () => els.appIconFileInput.click());
+els.appIconCameraBtn.addEventListener('click', () => els.appIconCameraInput.click());
+els.appIconFileInput.addEventListener('change', () => {
+  const file = els.appIconFileInput.files && els.appIconFileInput.files[0];
+  if (file) handleAppIconPicked(file);
+});
+els.appIconCameraInput.addEventListener('change', () => {
+  const file = els.appIconCameraInput.files && els.appIconCameraInput.files[0];
+  if (file) handleAppIconPicked(file);
+});
+
+els.appIconCropBtn.addEventListener('click', () => {
+  if (!state.pendingIconSource) return;
+  state.cropTarget = 'app';
+  els.iconCropZoom.value = String(state.pendingIconSource.zoom || 1);
+  renderIconCropCanvas();
+  els.iconCropDialog.showModal();
+});
+
+let cropDragState = null;
+els.iconCropCanvas.addEventListener('pointerdown', (e) => {
+  const src = getActiveCropSource();
+  if (!src) return;
+  els.iconCropCanvas.setPointerCapture(e.pointerId);
+  cropDragState = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    origOffsetX: src.offsetX,
+    origOffsetY: src.offsetY
+  };
+});
+
+els.iconCropCanvas.addEventListener('pointermove', (e) => {
+  const src = getActiveCropSource();
+  if (!cropDragState || !src || e.pointerId !== cropDragState.pointerId) return;
+  const rect = els.iconCropCanvas.getBoundingClientRect();
+  const scaleRatio = rect.width ? (els.iconCropCanvas.width / rect.width) : 1;
+  src.offsetX = cropDragState.origOffsetX + (e.clientX - cropDragState.startX) * scaleRatio;
+  src.offsetY = cropDragState.origOffsetY + (e.clientY - cropDragState.startY) * scaleRatio;
+  renderIconCropCanvas();
+});
+
+const endCropDrag = (e) => {
+  if (cropDragState && e.pointerId === cropDragState.pointerId) {
+    cropDragState = null;
+  }
+};
+els.iconCropCanvas.addEventListener('pointerup', endCropDrag);
+els.iconCropCanvas.addEventListener('pointercancel', endCropDrag);
+
+els.iconCropZoom.addEventListener('input', () => {
+  const src = getActiveCropSource();
+  if (!src) return;
+  src.zoom = Math.max(1, Math.min(3, Number(els.iconCropZoom.value) || 1));
+  renderIconCropCanvas();
+});
+
+els.iconCropResetBtn.addEventListener('click', () => {
+  const src = getActiveCropSource();
+  if (!src) return;
+  src.zoom = 1;
+  src.offsetX = 0;
+  src.offsetY = 0;
+  els.iconCropZoom.value = '1';
+  renderIconCropCanvas();
+});
+
+els.iconCropApplyBtn.addEventListener('click', async () => {
+  const src = getActiveCropSource();
+  if (!src) return;
+  els.iconCropApplyBtn.disabled = true;
+  try {
+    const prepared = await exportCroppedAppIconBlob(src);
+    if (state.cropTarget === 'avatar') {
+      stagePreparedDevAvatar(prepared);
+    } else {
+      stagePreparedAppIcon(prepared);
+    }
+    els.iconCropDialog.close();
+  } catch (err) {
+    const statusTarget = state.cropTarget === 'avatar' ? els.devAvatarUploadStatus : els.appIconUploadStatus;
+    showAlert(statusTarget, err.message || 'تعذر قص وتجهيز الصورة.', 'error');
+    els.iconCropDialog.close();
+  } finally {
+    els.iconCropApplyBtn.disabled = false;
+  }
+});
+
+els.iconCropCancelBtn.addEventListener('click', () => {
+  els.iconCropDialog.close();
+  if (state.cropTarget === 'avatar') {
+    if (!state.pendingAvatar) clearPendingAvatar();
+  } else if (!state.pendingAppIcon) {
+    clearPendingAppIcon();
+  }
+});
+
+els.iconCropDialog.addEventListener('cancel', () => {
+  if (state.cropTarget === 'avatar') {
+    if (!state.pendingAvatar) clearPendingAvatar();
+  } else if (!state.pendingAppIcon) {
+    clearPendingAppIcon();
+  }
+});
+
+els.appIconUploadBtn.addEventListener('click', async () => {
+  try {
+    await uploadStagedAppIcon();
+  } catch {
+    // message already displayed in appIconUploadStatus
+  }
+});
+els.appIconRemoveBtn.addEventListener('click', () => {
+  clearPendingAppIcon();
+  els.appIconUrl.value = '';
+  els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — مع أداة قص تفاعلية مربعة دون تشويه.';
+  showAlert(els.appIconUploadStatus, '');
+  updateAppIconPreview();
+});
+
+// Developer Avatar Uploader & Profile Settings Events
+if (els.devAvatarUrl) {
+  els.devAvatarUrl.addEventListener('input', () => {
+    if (!state.pendingAvatar || state.pendingAvatar.uploaded) {
+      clearPendingAvatar();
+    }
+    updateDevAvatarPreview();
+  });
+}
+if (els.devAvatarGalleryBtn) {
+  els.devAvatarGalleryBtn.addEventListener('click', () => els.devAvatarFileInput.click());
+}
+if (els.devAvatarCameraBtn) {
+  els.devAvatarCameraBtn.addEventListener('click', () => els.devAvatarCameraInput.click());
+}
+if (els.devAvatarFileInput) {
+  els.devAvatarFileInput.addEventListener('change', () => {
+    const file = els.devAvatarFileInput.files && els.devAvatarFileInput.files[0];
+    if (file) handleDevAvatarPicked(file);
+  });
+}
+if (els.devAvatarCameraInput) {
+  els.devAvatarCameraInput.addEventListener('change', () => {
+    const file = els.devAvatarCameraInput.files && els.devAvatarCameraInput.files[0];
+    if (file) handleDevAvatarPicked(file);
+  });
+}
+if (els.devAvatarCropBtn) {
+  els.devAvatarCropBtn.addEventListener('click', () => {
+    if (!state.pendingAvatarSource) return;
+    state.cropTarget = 'avatar';
+    els.iconCropZoom.value = String(state.pendingAvatarSource.zoom || 1);
+    renderIconCropCanvas();
+    els.iconCropDialog.showModal();
+  });
+}
+if (els.devAvatarUploadBtn) {
+  els.devAvatarUploadBtn.addEventListener('click', async () => {
+    try {
+      await uploadStagedDevAvatar();
+    } catch {
+      // status shown in devAvatarUploadStatus
+    }
+  });
+}
+if (els.devAvatarRemoveBtn) {
+  els.devAvatarRemoveBtn.addEventListener('click', () => {
+    clearPendingAvatar();
+    els.devAvatarUrl.value = '';
+    els.devAvatarFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — مع قص مربع متناسب.';
+    showAlert(els.devAvatarUploadStatus, '');
+    updateDevAvatarPreview();
+  });
+}
+if (els.copyProfileSqlBtn) {
+  els.copyProfileSqlBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(PROPOSED_PROFILE_SQL);
+      showGlobalAlert('تم نسخ كود SQL المقترح لإنشاء جدول developer_settings.', 'success');
+    } catch {
+      showGlobalAlert('تعذر النسخ التلقائي — يمكنك نسخ الكود من الملخص النهائي.', 'warning');
+    }
+  });
+}
+if (els.developerProfileForm) {
+  els.developerProfileForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    els.devProfileSaveBtn.disabled = true;
+    try {
+      if (state.pendingAvatar && !state.pendingAvatar.uploaded) {
+        await uploadStagedDevAvatar();
+      }
+
+      const displayName = els.devDisplayName.value.trim();
+      if (!displayName) {
+        throw new Error('الاسم المعروض للمطور مطلوب.');
+      }
+
+      const avatarUrl = els.devAvatarUrl.value.trim();
+      if (avatarUrl && !safeURL(avatarUrl)) {
+        throw new Error('رابط الصورة الشخصية يجب أن يبدأ بـ https:// أو http://');
+      }
+
+      const email = els.devEmail.value.trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error('صيغة البريد الإلكتروني غير صالحة.');
+      }
+
+      const socialInputs = {
+        github: els.devGithubUrl.value.trim(),
+        linkedin: els.devLinkedinUrl.value.trim(),
+        x: els.devXUrl.value.trim(),
+        telegram: els.devTelegramUrl.value.trim(),
+        website: els.devWebsiteUrl.value.trim()
+      };
+      const socialLinks = {};
+      for (const [k, raw] of Object.entries(socialInputs)) {
+        if (!raw) continue;
+        const checked = safeURL(raw);
+        if (!checked) {
+          throw new Error(`رابط ${k} غير صالح. يجب أن يبدأ بـ https:// أو http://`);
+        }
+        socialLinks[k] = checked;
+      }
+
+      const skills = els.devSkills.value
+        .split(/[\n,،]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const defaultView = ['grid', 'list', 'cards'].includes(els.devDefaultViewMode.value)
+        ? els.devDefaultViewMode.value
+        : 'grid';
+
+      const payload = {
+        id: 1,
+        display_name: displayName,
+        headline: els.devHeadline.value.trim() || null,
+        bio: els.devBio.value.trim() || null,
+        avatar_url: avatarUrl || null,
+        skills,
+        email: email || null,
+        phone: els.devPhone.value.trim() || null,
+        whatsapp: els.devWhatsapp.value.trim() || null,
+        social_links: socialLinks,
+        default_view_mode: defaultView,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('developer_settings')
+        .upsert(payload, { onConflict: 'id' });
+
+      if (error) {
+        if (isMissingRelationError(error)) {
+          state.profileTableMissing = true;
+          if (els.profileSchemaNotice) els.profileSchemaNotice.classList.remove('hidden');
+          throw new Error('جدول developer_settings غير موجود بعد في Supabase. يرجى تنفيذ كود SQL المقترح أولاً.');
+        }
+        throw error;
+      }
+
+      state.profileTableMissing = false;
+      state.developerSettings = payload;
+      if (els.platformDefaultViewSelect) {
+        els.platformDefaultViewSelect.value = defaultView;
+      }
+      showGlobalAlert('تم حفظ إعدادات الملف الشخصي والمنصة بنجاح.', 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر حفظ الملف الشخصي: ${err.message}`, 'error');
+    } finally {
+      els.devProfileSaveBtn.disabled = false;
+    }
+  });
+}
+if (els.platformViewForm) {
+  els.platformViewForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!els.platformViewSaveBtn) return;
+    els.platformViewSaveBtn.disabled = true;
+    try {
+      const selectedView = ['grid', 'list', 'cards'].includes(els.platformDefaultViewSelect.value)
+        ? els.platformDefaultViewSelect.value
+        : 'grid';
+      const current = state.developerSettings || {};
+      const payload = {
+        id: 1,
+        display_name: (current.display_name || els.devDisplayName?.value || 'Nasser Mokhter').trim() || 'Nasser Mokhter',
+        headline: current.headline ?? null,
+        bio: current.bio ?? null,
+        avatar_url: current.avatar_url ?? null,
+        skills: Array.isArray(current.skills) ? current.skills : [],
+        email: current.email ?? null,
+        phone: current.phone ?? null,
+        whatsapp: current.whatsapp ?? null,
+        social_links: current.social_links && typeof current.social_links === 'object' ? current.social_links : {},
+        default_view_mode: selectedView,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('developer_settings')
+        .upsert(payload, { onConflict: 'id' });
+
+      if (error) {
+        if (isMissingRelationError(error)) {
+          state.profileTableMissing = true;
+          if (els.profileSchemaNotice) els.profileSchemaNotice.classList.remove('hidden');
+          throw new Error('جدول developer_settings غير موجود بعد في Supabase. يرجى تنفيذ كود SQL المقترح أولاً.');
+        }
+        throw error;
+      }
+
+      state.profileTableMissing = false;
+      state.developerSettings = payload;
+      if (els.devDefaultViewMode) els.devDefaultViewMode.value = selectedView;
+      showGlobalAlert('تم تحديث طريقة العرض الافتراضية للمنصة بنجاح.', 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر حفظ إعداد العرض: ${err.message}`, 'error');
+    } finally {
+      els.platformViewSaveBtn.disabled = false;
+    }
+  });
+}
+if (els.featuredOrderList) {
+  els.featuredOrderList.addEventListener('click', async (e) => {
+    const featBtn = e.target.closest('[data-feat-toggle]');
+    if (featBtn) {
+      const id = featBtn.getAttribute('data-feat-toggle');
+      const app = state.apps.find((a) => String(a.id) === String(id));
+      if (!app) return;
+      featBtn.disabled = true;
+      try {
+        const nextFeatured = !app.featured;
+        const { error } = await supabase
+          .from('apps')
+          .update({ featured: nextFeatured, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+        showGlobalAlert(
+          nextFeatured ? `تم تمييز "${app.name}" في الواجهة الرئيسية.` : `تم إلغاء تمييز "${app.name}".`,
+          'success'
+        );
+        await loadAllAdminData();
+      } catch (err) {
+        showGlobalAlert(`تعذر تحديث التمييز: ${err.message}`, 'error');
+      } finally {
+        featBtn.disabled = false;
+      }
+      return;
+    }
+
+    const moveBtn = e.target.closest('[data-feat-move]');
+    if (moveBtn) {
+      const id = moveBtn.getAttribute('data-feat-id');
+      const delta = Number(moveBtn.getAttribute('data-feat-move'));
+      const app = state.apps.find((a) => String(a.id) === String(id));
+      if (!app) return;
+      moveBtn.disabled = true;
+      try {
+        const nextOrder = (Number(app.sort_order) || 0) + delta;
+        const { error } = await supabase
+          .from('apps')
+          .update({ sort_order: nextOrder, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+        await loadAllAdminData();
+      } catch (err) {
+        showGlobalAlert(`تعذر تحديث الترتيب: ${err.message}`, 'error');
+      } finally {
+        moveBtn.disabled = false;
+      }
+    }
+  });
+}
+
+els.catNameEn.addEventListener('input', () => {
+  if (!els.categoryEditId.value && !els.catSlug.dataset.manual) {
+    els.catSlug.value = slugify(els.catNameEn.value);
+  }
+});
+els.catSlug.addEventListener('input', () => {
+  els.catSlug.dataset.manual = els.catSlug.value.trim() ? '1' : '';
+});
+
+els.verFileSize.addEventListener('input', updateVersionFileHelpers);
+els.verDownloadUrl.addEventListener('input', updateVersionFileHelpers);
+
+// App Form Submit (auto-uploads staged icon if needed)
+els.appForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.categories.length) {
+    showGlobalAlert('يرجى إضافة تصنيف واحد على الأقل قبل إضافة تطبيق.', 'warning');
+    return;
+  }
+
+  els.appSaveBtn.disabled = true;
+  try {
+    if (state.pendingAppIcon && !state.pendingAppIcon.uploaded) {
+      await uploadStagedAppIcon();
+    }
+
+    const iconUrl = els.appIconUrl.value.trim();
+    if (iconUrl && !safeURL(iconUrl)) {
+      throw new Error('رابط الأيقونة يجب أن يبدأ بـ https:// أو http://');
+    }
+
+    const screenshots = parseScreenshotsInput(els.appScreenshots.value);
+    const slugValue = slugify(els.appSlug.value);
+    if (!slugValue) {
+      throw new Error('المعرف اللطيف (Slug) غير صالح. استخدم حروفاً إنجليزية وأرقاماً وشرطات فقط.');
+    }
+
+    const platformValue = String(els.appPlatform.value || '').trim().toLowerCase();
+    if (!ALLOWED_PLATFORMS.includes(platformValue)) {
+      throw new Error('قيمة المنصة غير صالحة.');
+    }
+
+    const payload = {
+      category_id: els.appCategoryId.value,
+      name: els.appName.value.trim(),
+      name_en: els.appNameEn.value.trim() || null,
+      slug: slugValue,
+      short_description: els.appShortDesc.value.trim() || null,
+      description: els.appDesc.value.trim() || null,
+      icon_url: iconUrl || null,
+      screenshots: screenshots.length ? screenshots : null,
+      platform: platformValue,
+      status: els.appStatus.value,
+      featured: els.appFeatured.checked,
+      sort_order: Number(els.appSortOrder.value) || 0,
+      updated_at: new Date().toISOString()
+    };
+
+    const editId = els.appEditId.value;
+    if (editId) {
+      const { error } = await supabase.from('apps').update(payload).eq('id', editId);
+      if (error) throw error;
+      showGlobalAlert('تم تحديث بيانات التطبيق بنجاح.', 'success');
+    } else {
+      const { error } = await supabase.from('apps').insert(payload);
+      if (error) throw error;
+      showGlobalAlert('تمت إضافة التطبيق بنجاح.', 'success');
+    }
+
+    delete els.appSlug.dataset.manual;
+    resetAppForm();
+    await loadAllAdminData();
+  } catch (err) {
+    showGlobalAlert(`تعذر حفظ التطبيق: ${err.message}`, 'error');
+  } finally {
+    els.appSaveBtn.disabled = false;
+  }
+});
+
+els.appCancelEditBtn.addEventListener('click', () => {
+  delete els.appSlug.dataset.manual;
+  resetAppForm();
+});
+
+// Apps Search & Filters
+els.appsSearchInput.addEventListener('input', renderAppsList);
+els.appsStatusFilter.addEventListener('change', renderAppsList);
+els.appsCategoryFilter.addEventListener('change', renderAppsList);
+
+// Apps List Actions
+els.appsListContainer.addEventListener('click', async (e) => {
+  const editBtn = e.target.closest('[data-app-edit]');
+  if (editBtn) {
+    const id = editBtn.getAttribute('data-app-edit');
+    const app = state.apps.find((a) => String(a.id) === String(id));
+    if (!app) return;
+
+    clearPendingAppIcon();
+    showAlert(els.appIconUploadStatus, '');
+    els.appIconFileInfo.textContent = app.icon_url
+      ? 'الشعار الحالي معروض أعلاه. يمكنك استبداله من المعرض أو الكاميرا أو إزالته.'
+      : 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
+
+    els.appEditId.value = app.id;
+    els.appName.value = app.name || '';
+    els.appNameEn.value = app.name_en || '';
+    els.appSlug.value = app.slug || '';
+    els.appSlug.dataset.manual = '1';
+    els.appCategoryId.value = app.category_id || '';
+    els.appPlatform.value = normalizePlatform(app.platform);
+    els.appStatus.value = app.status || 'draft';
+    els.appSortOrder.value = String(app.sort_order ?? 0);
+    els.appIconUrl.value = app.icon_url || '';
+    els.appShortDesc.value = app.short_description || '';
+    els.appDesc.value = app.description || '';
+    els.appScreenshots.value = Array.isArray(app.screenshots) ? app.screenshots.join('\n') : (app.screenshots || '');
+    els.appFeatured.checked = Boolean(app.featured);
+    els.appFormTitle.textContent = `تعديل: ${app.name}`;
+    els.appSaveBtn.textContent = 'تحديث التطبيق';
+    els.appCancelEditBtn.classList.remove('hidden');
+    updateAppIconPreview();
+    setMobileSubview('apps', 'form');
+    els.appForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+
+  const versionsBtn = e.target.closest('[data-app-versions]');
+  if (versionsBtn) {
+    const id = versionsBtn.getAttribute('data-app-versions');
+    state.selectedVersionAppId = String(id);
+    els.versionAppSelect.value = String(id);
+    if (!els.versionEditId.value) {
+      els.verAppId.value = String(id);
+    }
+    updateVersionUploadState();
+    renderVersionsList();
+    setMobileSubview('versions', 'list');
+    switchTab('versions');
+    return;
+  }
+
+  const statusBtn = e.target.closest('[data-app-status]');
+  if (statusBtn) {
+    const id = statusBtn.getAttribute('data-app-id');
+    const nextStatus = statusBtn.getAttribute('data-app-status');
+    const app = state.apps.find((a) => String(a.id) === String(id));
+    if (!app) return;
+
+    const actionWord = nextStatus === 'published' ? 'نشر' : 'أرشفة';
+    const confirmed = await confirmAction(
+      `${actionWord} التطبيق`,
+      `هل تريد ${actionWord} تطبيق "${app.name}"؟`,
+      actionWord
+    );
+    if (!confirmed) return;
+
+    statusBtn.disabled = true;
+    try {
+      const { error } = await supabase
+        .from('apps')
+        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) throw error;
+      showGlobalAlert(`تم تحديث حالة "${app.name}" بنجاح.`, 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`فشل تغيير الحالة: ${err.message}`, 'error');
+    } finally {
+      statusBtn.disabled = false;
+    }
+    return;
+  }
+
+  const deleteBtn = e.target.closest('[data-app-delete]');
+  if (deleteBtn) {
+    const id = deleteBtn.getAttribute('data-app-delete');
+    const app = state.apps.find((a) => String(a.id) === String(id));
+    if (!app) return;
+
+    const linkedVersions = state.versions.filter((v) => String(v.app_id) === String(id)).length;
+    const extraNote = linkedVersions > 0
+      ? ` تنبيه: يوجد ${linkedVersions} إصدار وسجلات تحليلية مرتبطة بهذا التطبيق، وقاعدة البيانات تحمي السجلات التاريخية من الحذف النهائي (يفضّل الأرشفة لإخفائه من المتجر مع حفظ الإحصائيات).`
+      : ' إذا وُجدت سجلات زيارات أو تنزيلات تاريخية لهذا التطبيق فستمنع قاعدة البيانات الحذف النهائي لحماية الإحصائيات (يفضّل الأرشفة).';
+
+    const confirmed = await confirmAction(
+      'تأكيد حذف التطبيق',
+      `هل أنت متأكد من محاولة حذف تطبيق "${app.name}"؟${extraNote}`,
+      'حذف نهائي',
+      true
+    );
+    if (!confirmed) return;
+
+    deleteBtn.disabled = true;
+    try {
+      const { error } = await supabase.from('apps').delete().eq('id', id);
+      if (error) throw error;
+      if (els.appEditId.value === String(id)) resetAppForm();
+      showGlobalAlert(`تم حذف تطبيق "${app.name}".`, 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      const errCode = String(err?.code || '');
+      const errMsg = String(err?.message || '');
+      const isFkProtected =
+        errCode === '23503' ||
+        errMsg.toLowerCase().includes('foreign key') ||
+        errMsg.toLowerCase().includes('violates');
+
+      if (isFkProtected && app.status !== 'archived') {
+        const archiveInstead = await confirmAction(
+          'السجلات التاريخية محمية',
+          `لا يمكن حذف "${app.name}" لوجود إصدارات أو سجلات تحليلات تاريخية مرتبطة به. هل تريد أرشفته الآن لإخفائه من المتجر مع الحفاظ على جميع الإحصائيات؟`,
+          'أرشفة التطبيق',
+          false
+        );
+        if (archiveInstead) {
+          const { error: archErr } = await supabase
+            .from('apps')
+            .update({ status: 'archived', updated_at: new Date().toISOString() })
+            .eq('id', id);
+          if (!archErr) {
+            showGlobalAlert(`تمت أرشفة "${app.name}" وحفظ سجلاته التحليلية.`, 'success');
+            await loadAllAdminData();
+            return;
+          }
+        }
+      }
+      showGlobalAlert(
+        isFkProtected
+          ? `تعذر حذف "${app.name}" لحماية السجلات التاريخية المرتبطة به. استخدم الأرشفة لإخفائه من المتجر.`
+          : `تعذر حذف التطبيق: ${errMsg}`,
+        'warning'
+      );
+    } finally {
+      deleteBtn.disabled = false;
+    }
+  }
+});
+
+// Category Form Submit
+els.categoryForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  els.catSaveBtn.disabled = true;
+
+  try {
+    const slugValue = slugify(els.catSlug.value);
+    if (!slugValue) {
+      throw new Error('معرف التصنيف (Slug) غير صالح.');
+    }
+
+    const payload = {
+      name: els.catName.value.trim(),
+      name_en: els.catNameEn.value.trim() || null,
+      slug: slugValue,
+      icon: els.catIcon.value.trim() || null,
+      sort_order: Number(els.catSortOrder.value) || 0,
+      description: els.catDesc.value.trim() || null
+    };
+
+    const editId = els.categoryEditId.value;
+    if (editId) {
+      const { error } = await supabase.from('categories').update(payload).eq('id', editId);
+      if (error) throw error;
+      showGlobalAlert('تم تحديث التصنيف بنجاح.', 'success');
+    } else {
+      const { error } = await supabase.from('categories').insert(payload);
+      if (error) throw error;
+      showGlobalAlert('تمت إضافة التصنيف بنجاح.', 'success');
+    }
+
+    delete els.catSlug.dataset.manual;
+    resetCategoryForm();
+    await loadAllAdminData();
+  } catch (err) {
+    showGlobalAlert(`تعذر حفظ التصنيف: ${err.message}`, 'error');
+  } finally {
+    els.catSaveBtn.disabled = false;
+  }
+});
+
+els.catCancelEditBtn.addEventListener('click', () => {
+  delete els.catSlug.dataset.manual;
+  resetCategoryForm();
+});
+
+// Categories List Actions
+els.categoriesListContainer.addEventListener('click', async (e) => {
+  const moveBtn = e.target.closest('[data-cat-move]');
+  if (moveBtn) {
+    const id = moveBtn.getAttribute('data-cat-id');
+    const delta = Number(moveBtn.getAttribute('data-cat-move'));
+    const cat = state.categories.find((c) => String(c.id) === String(id));
+    if (!cat) return;
+
+    moveBtn.disabled = true;
+    try {
+      const nextOrder = (Number(cat.sort_order) || 0) + delta;
+      const { error } = await supabase
+        .from('categories')
+        .update({ sort_order: nextOrder })
+        .eq('id', id);
+      if (error) throw error;
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر تحديث الترتيب: ${err.message}`, 'error');
+    } finally {
+      moveBtn.disabled = false;
+    }
+    return;
+  }
+
+  const editBtn = e.target.closest('[data-cat-edit]');
+  if (editBtn) {
+    const id = editBtn.getAttribute('data-cat-edit');
+    const cat = state.categories.find((c) => String(c.id) === String(id));
+    if (!cat) return;
+
+    els.categoryEditId.value = cat.id;
+    els.catName.value = cat.name || '';
+    els.catNameEn.value = cat.name_en || '';
+    els.catSlug.value = cat.slug || '';
+    els.catSlug.dataset.manual = '1';
+    els.catIcon.value = cat.icon || '';
+    els.catSortOrder.value = String(cat.sort_order ?? 0);
+    els.catDesc.value = cat.description || '';
+    els.categoryFormTitle.textContent = `تعديل: ${cat.name}`;
+    els.catSaveBtn.textContent = 'تحديث التصنيف';
+    els.catCancelEditBtn.classList.remove('hidden');
+    setMobileSubview('categories', 'form');
+    els.categoryForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+
+  const deleteBtn = e.target.closest('[data-cat-delete]');
+  if (deleteBtn) {
+    const id = deleteBtn.getAttribute('data-cat-delete');
+    const cat = state.categories.find((c) => String(c.id) === String(id));
+    if (!cat) return;
+
+    const linkedApps = state.apps.filter((a) => String(a.category_id) === String(id)).length;
+    if (linkedApps > 0) {
+      showGlobalAlert(`لا يمكن حذف التصنيف "${cat.name}" لوجود ${linkedApps} تطبيق مرتبط به. انقل التطبيقات أولاً.`, 'warning');
+      return;
+    }
+
+    const confirmed = await confirmAction(
+      'تأكيد حذف التصنيف',
+      `هل أنت متأكد من حذف التصنيف "${cat.name}"؟`,
+      'حذف',
+      true
+    );
+    if (!confirmed) return;
+
+    deleteBtn.disabled = true;
+    try {
+      const { error } = await supabase.from('categories').delete().eq('id', id);
+      if (error) throw error;
+      if (els.categoryEditId.value === String(id)) resetCategoryForm();
+      showGlobalAlert(`تم حذف التصنيف "${cat.name}".`, 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر حذف التصنيف: ${err.message}`, 'error');
+    } finally {
+      deleteBtn.disabled = false;
+    }
+  }
+});
+
+// Version App Selectors (Synchronized Banner + Form)
+els.versionAppSelect.addEventListener('change', () => {
+  state.selectedVersionAppId = els.versionAppSelect.value;
+  if (!els.versionEditId.value) {
+    els.verAppId.value = state.selectedVersionAppId;
+  }
+  updateVersionUploadState();
+  renderVersionsList();
+});
+
+els.verAppId.addEventListener('change', () => {
+  if (!els.versionEditId.value) {
+    state.selectedVersionAppId = els.verAppId.value;
+    els.versionAppSelect.value = els.verAppId.value;
+    renderVersionsList();
+  }
+  updateVersionUploadState();
+});
+
+// APK File Selection & Upload Buttons
+els.apkFileInput.addEventListener('change', () => {
+  showAlert(els.apkUploadStatus, '');
+  clearPendingApkUpload();
+
+  const file = els.apkFileInput.files && els.apkFileInput.files[0];
+  if (!file) {
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
+    return;
+  }
+
+  if (!file.name.toLowerCase().endsWith('.apk')) {
+    showAlert(els.apkUploadStatus, 'يرجى اختيار ملف بصيغة .apk فقط.', 'error');
+    els.apkFileInput.value = '';
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
+    return;
+  }
+
+  if (file.size <= 0) {
+    showAlert(els.apkUploadStatus, 'ملف APK المختار فارغ.', 'error');
+    els.apkFileInput.value = '';
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
+    return;
+  }
+
+  if (file.size > MAX_APK_SIZE_BYTES) {
+    showAlert(
+      els.apkUploadStatus,
+      `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى المسموح به حالياً (${formatFileSize(MAX_APK_SIZE_BYTES)}).`,
+      'error'
+    );
+    els.apkFileInput.value = '';
+    els.apkFileInfo.textContent = 'الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).';
+    return;
+  }
+
+  els.apkFileInfo.textContent = `الملف المختار: ${file.name} (${formatFileSize(file.size)})`;
+  els.verFileSize.value = String(file.size);
+  updateVersionFileHelpers();
+
+  const app = getSelectedVersionTargetApp();
+  if (app) {
+    getOrCreatePendingApkUpload(app, file);
+  }
+});
+
+els.apkUploadBtn.addEventListener('click', runApkUploadFlow);
+els.apkRetryBtn.addEventListener('click', runApkUploadFlow);
+
+// Version Form Submit
+els.versionForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!els.verAppId.value) {
+    showGlobalAlert('يجب اختيار التطبيق الأساسي أولاً قبل حفظ الإصدار.', 'warning');
+    updateVersionUploadState();
+    return;
+  }
+
+  els.verSaveBtn.disabled = true;
+  try {
+    const editId = els.versionEditId.value;
+    const existingVersion = editId
+      ? state.versions.find((v) => String(v.id) === String(editId)) || null
+      : null;
+
+    const payload = buildVersionPayload({
+      appId: els.verAppId.value,
+      version: els.verNumber.value,
+      buildNumberRaw: els.verBuildNumber.value,
+      minAndroidVersion: els.verMinAndroid.value,
+      fileSizeRaw: els.verFileSize.value,
+      downloadUrl: els.verDownloadUrl.value,
+      releaseNotes: els.verReleaseNotes.value,
+      existingVersion
+    });
+
+    const duplicateLocal = state.versions.find(
+      (v) =>
+        String(v.app_id) === String(payload.app_id) &&
+        Number(v.build_number) === payload.build_number &&
+        (!editId || String(v.id) !== String(editId))
+    );
+    if (duplicateLocal) {
+      const dupVer = duplicateLocal.version ? ` (${duplicateLocal.version})` : '';
+      throw new Error(`رقم البناء (${payload.build_number}) مستخدم بالفعل لإصدار آخر${dupVer} من هذا التطبيق. يرجى إدخال رقم بناء مختلف.`);
+    }
+
+    let dupQuery = supabase
+      .from('app_versions')
+      .select('id, version')
+      .eq('app_id', payload.app_id)
+      .eq('build_number', payload.build_number);
+    if (editId) {
+      dupQuery = dupQuery.neq('id', editId);
+    }
+    const { data: dupRows, error: dupErr } = await dupQuery.limit(1);
+    if (!dupErr && Array.isArray(dupRows) && dupRows.length > 0) {
+      const dupVer = dupRows[0].version ? ` (${dupRows[0].version})` : '';
+      throw new Error(`رقم البناء (${payload.build_number}) مستخدم بالفعل لإصدار آخر${dupVer} من هذا التطبيق. يرجى إدخال رقم بناء مختلف.`);
+    }
+
+    if (editId) {
+      const { error } = await supabase.from('app_versions').update(payload).eq('id', editId);
+      if (error) throw error;
+      showGlobalAlert('تم تحديث بيانات الإصدار بنجاح.', 'success');
+    } else {
+      const insertPayload = {
+        ...payload,
+        is_published: false,
+        is_latest: false
+      };
+      const { error } = await supabase.from('app_versions').insert(insertPayload);
+      if (error) throw error;
+      showGlobalAlert('تم حفظ الإصدار الجديد كمسودة. يمكنك نشره وتعيينه كأحدث إصدار بعد المراجعة.', 'success');
+    }
+
+    state.selectedVersionAppId = String(payload.app_id);
+    resetVersionForm();
+    await loadAllAdminData();
+  } catch (err) {
+    let message = err?.message || 'خطأ غير معروف';
+    if (err?.code === '23505') {
+      const errText = `${err.message || ''} ${err.details || ''}`.toLowerCase();
+      if (errText.includes('build_number')) {
+        message = `رقم البناء (${els.verBuildNumber.value.trim()}) مستخدم بالفعل لهذا التطبيق. يرجى إدخال رقم بناء آخر.`;
+      } else {
+        message = 'توجد قيمة مكررة بالفعل لهذا التطبيق (رقم الإصدار أو رقم البناء مستخدم مسبقاً).';
+      }
+    }
+    showGlobalAlert(`تعذر حفظ الإصدار (تم الحفاظ على بيانات النموذج): ${message}`, 'error');
+  } finally {
+    updateVersionUploadState();
+  }
+});
+
+els.verCancelEditBtn.addEventListener('click', resetVersionForm);
+
+// Versions List Actions
+els.versionsListContainer.addEventListener('click', async (e) => {
+  const editBtn = e.target.closest('[data-ver-edit]');
+  if (editBtn) {
+    const id = editBtn.getAttribute('data-ver-edit');
+    const ver = state.versions.find((v) => String(v.id) === String(id));
+    if (!ver) return;
+
+    els.versionEditId.value = ver.id;
+    els.verAppId.value = ver.app_id;
+    els.verNumber.value = ver.version || '';
+    els.verBuildNumber.value = ver.build_number ?? '';
+    els.verMinAndroid.value = ver.min_android_version || '';
+    els.verFileSize.value = ver.file_size_bytes ?? '';
+    els.verDownloadUrl.value = ver.download_url || '';
+    els.verReleaseNotes.value = ver.release_notes || '';
+    els.versionFormTitle.textContent = `تعديل الإصدار: ${ver.version}`;
+    els.verSaveBtn.textContent = 'تحديث بيانات الإصدار';
+    els.verCancelEditBtn.classList.remove('hidden');
+    updateVersionFileHelpers();
+    updateVersionUploadState();
+    setMobileSubview('versions', 'form');
+    els.versionForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+
+  const publishBtn = e.target.closest('[data-ver-publish]');
+  if (publishBtn) {
+    const id = publishBtn.getAttribute('data-ver-publish');
+    const ver = state.versions.find((v) => String(v.id) === String(id));
+    if (!ver) return;
+
+    const confirmed = await confirmAction(
+      'تأكيد نشر الإصدار كأحدث إصدار',
+      `هل أنت متأكد من نشر الإصدار "${ver.version}" وتعيينه كالإصدار الأحدث الوحيد (is_latest = true) لهذا التطبيق؟`,
+      'تأكيد النشر'
+    );
+    if (!confirmed) return;
+
+    publishBtn.disabled = true;
+    try {
+      const { error } = await supabase.rpc('publish_app_version', {
+        p_version_id: ver.id,
+        p_set_latest: true
+      });
+      if (error) throw error;
+      showGlobalAlert(`تم نشر الإصدار "${ver.version}" وتعيينه كأحدث إصدار بنجاح.`, 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      const msg = String(err.message || '');
+      if (err.code === 'PGRST202' || msg.includes('publish_app_version')) {
+        showGlobalAlert(
+          'تعذر النشر: دالة قاعدة البيانات الذرية publish_app_version غير منشورة بعد في Supabase. يرجى مراجعة SQL المقترح وتنفيذه في Supabase أولاً.',
+          'warning'
+        );
+      } else {
+        showGlobalAlert(`تعذر نشر الإصدار: ${msg}`, 'error');
+      }
+    } finally {
+      publishBtn.disabled = false;
+    }
+    return;
+  }
+
+  const unpublishBtn = e.target.closest('[data-ver-unpublish]');
+  if (unpublishBtn) {
+    const id = unpublishBtn.getAttribute('data-ver-unpublish');
+    const ver = state.versions.find((v) => String(v.id) === String(id));
+    if (!ver) return;
+
+    const confirmed = await confirmAction(
+      'إلغاء نشر الإصدار',
+      `هل تريد إلغاء نشر الإصدار "${ver.version}" وإعادته إلى المسودة؟`,
+      'إلغاء النشر'
+    );
+    if (!confirmed) return;
+
+    unpublishBtn.disabled = true;
+    try {
+      const { error } = await supabase
+        .from('app_versions')
+        .update({ is_published: false, is_latest: false })
+        .eq('id', id);
+      if (error) throw error;
+      showGlobalAlert(`تم إلغاء نشر الإصدار "${ver.version}".`, 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر إلغاء النشر: ${err.message}`, 'error');
+    } finally {
+      unpublishBtn.disabled = false;
+    }
+    return;
+  }
+
+  const deleteBtn = e.target.closest('[data-ver-delete]');
+  if (deleteBtn) {
+    const id = deleteBtn.getAttribute('data-ver-delete');
+    const ver = state.versions.find((v) => String(v.id) === String(id));
+    if (!ver) return;
+
+    const confirmed = await confirmAction(
+      'تأكيد حذف سجل الإصدار',
+      `هل أنت متأكد من حذف الإصدار "${ver.version}" من قاعدة البيانات؟ لن يتم حذف ملف APK من Supabase Storage تلقائياً.`,
+      'حذف السجل',
+      true
+    );
+    if (!confirmed) return;
+
+    deleteBtn.disabled = true;
+    try {
+      const { error } = await supabase.from('app_versions').delete().eq('id', id);
+      if (error) throw error;
+      if (els.versionEditId.value === String(id)) resetVersionForm();
+      showGlobalAlert(`تم حذف سجل الإصدار "${ver.version}".`, 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر حذف الإصدار: ${err.message}`, 'error');
+    } finally {
+      deleteBtn.disabled = false;
+    }
+  }
+});
+
+// Updates Center Actions
+if (els.updatesPendingList) {
+  els.updatesPendingList.addEventListener('click', async (e) => {
+    const publishBtn = e.target.closest('[data-updates-publish]');
+    if (publishBtn) {
+      const id = publishBtn.getAttribute('data-updates-publish');
+      const ver = state.versions.find((v) => String(v.id) === String(id));
+      if (!ver) return;
+
+      const confirmed = await confirmAction(
+        'تأكيد نشر الإصدار كأحدث إصدار',
+        `هل تريد نشر الإصدار "${ver.version}" وتعيينه كأحدث إصدار؟`,
+        'نشر الآن'
+      );
+      if (!confirmed) return;
+
+      publishBtn.disabled = true;
+      try {
+        const { error } = await supabase.rpc('publish_app_version', {
+          p_version_id: ver.id,
+          p_set_latest: true
+        });
+        if (error) throw error;
+        showGlobalAlert(`تم نشر الإصدار "${ver.version}" وتعيينه كأحدث إصدار.`, 'success');
+        await loadAllAdminData();
+      } catch (err) {
+        const msg = String(err.message || '');
+        if (err.code === 'PGRST202' || msg.includes('publish_app_version')) {
+          showGlobalAlert(
+            'تعذر النشر: دالة قاعدة البيانات الذرية publish_app_version غير منشورة بعد في Supabase.',
+            'warning'
+          );
+        } else {
+          showGlobalAlert(`تعذر نشر الإصدار: ${msg}`, 'error');
+        }
+      } finally {
+        publishBtn.disabled = false;
+      }
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-updates-edit]');
+    if (editBtn) {
+      const id = editBtn.getAttribute('data-updates-edit');
+      const ver = state.versions.find((v) => String(v.id) === String(id));
+      if (!ver) return;
+      state.selectedVersionAppId = String(ver.app_id);
+      els.versionAppSelect.value = String(ver.app_id);
+      els.versionEditId.value = ver.id;
+      els.verAppId.value = ver.app_id;
+      els.verNumber.value = ver.version || '';
+      els.verBuildNumber.value = ver.build_number ?? '';
+      els.verMinAndroid.value = ver.min_android_version || '';
+      els.verFileSize.value = ver.file_size_bytes ?? '';
+      els.verDownloadUrl.value = ver.download_url || '';
+      els.verReleaseNotes.value = ver.release_notes || '';
+      els.versionFormTitle.textContent = `تعديل الإصدار: ${ver.version}`;
+      els.verSaveBtn.textContent = 'تحديث بيانات الإصدار';
+      els.verCancelEditBtn.classList.remove('hidden');
+      updateVersionFileHelpers();
+      updateVersionUploadState();
+      renderVersionsList();
+      setMobileSubview('versions', 'form');
+      switchTab('versions');
+      els.versionForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+}
+
+if (els.updatesLatestList) {
+  els.updatesLatestList.addEventListener('click', (e) => {
+    const uploadBtn = e.target.closest('[data-updates-upload]');
+    if (!uploadBtn) return;
+    const id = uploadBtn.getAttribute('data-updates-upload');
+    state.selectedVersionAppId = String(id);
+    els.versionAppSelect.value = String(id);
+    resetVersionForm();
+    els.verAppId.value = String(id);
+    const appBuilds = state.versions
+      .filter((v) => String(v.app_id) === String(id))
+      .map((v) => parsePositiveInteger(v.build_number))
+      .filter((n) => n !== null);
+    const nextSuggested = appBuilds.length ? Math.max(...appBuilds) + 1 : 1;
+    els.verBuildNumber.placeholder = String(nextSuggested);
+    updateVersionUploadState();
+    renderVersionsList();
+    switchTab('apk');
+  });
+}
+
+// Initialize Auth State cleanly without duplicate boot calls or stale race conditions
+const { data: initialAuth } = await supabase.auth.getSession();
+await verifyAdminAndBoot(initialAuth ? initialAuth.session : null);
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'INITIAL_SESSION') {
+    return;
+  }
+
+  if (event === 'SIGNED_OUT') {
+    if (isForcingSignOut) {
+      return;
+    }
+    authCheckSeq += 1;
+    dataLoadSeq += 1;
+    state.session = null;
+    clearAdminState();
+    showView('auth');
+    return;
+  }
+
+  if (
+    event === 'TOKEN_REFRESHED' &&
+    session &&
+    session.user &&
+    state.profile &&
+    state.profile.user_id === session.user.id &&
+    state.profile.role === 'admin'
+  ) {
+    state.session = session;
+    return;
+  }
+
+  verifyAdminAndBoot(session);
+});

@@ -1,0 +1,4434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#101828">
+<meta name="description" content="Nasser Apps - المنصة الشخصية للمطور Nasser Mokhter لعرض مشاريعه وتطبيقاته البرمجية وإصداراتها الرسمية.">
+<meta property="og:title" content="Nasser Apps | منصة تطبيقات ومشاريع Nasser Mokhter">
+<meta property="og:description" content="منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد.">
+<title>Nasser Apps | منصة تطبيقات Nasser Mokhter</title>
+<link rel="preconnect" href="https://tulspmhqitxaabtpifpx.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://tulspmhqitxaabtpifpx.supabase.co">
+<link rel="modulepreload" href="./supabase-public.js">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #101828;
+  --navy-soft: #182235;
+  --blue: #2563EB;
+  --blue-hover: #1D4ED8;
+  --blue-soft: #EFF6FF;
+  --gold: #F5B942;
+  --gold-soft: #FEF7E6;
+  --bg: #F6F8FC;
+  --white: #FFFFFF;
+  --text: #172033;
+  --text-2: #475467;
+  --muted: #667085;
+  --border: #E4E9F2;
+  --border-strong: #CBD5E1;
+  --success: #15803D;
+  --success-bg: #ECFDF3;
+  --danger: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --font-display: 'Tajawal', 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 12px 28px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 24px 60px rgba(16, 24, 40, 0.24);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.drawer-open {
+  overflow: hidden;
+}
+
+h1, h2, h3, h4, .brand-wordmark {
+  font-family: var(--font-display);
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+a {
+  touch-action: manipulation;
+}
+
+img {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.hidden { display: none !important; }
+.tabular { font-variant-numeric: tabular-nums; }
+.ltr-text { direction: ltr; unicode-bidi: plaintext; }
+
+.container {
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding-inline: 14px;
+}
+
+/* Header: 3-Zone Mobile-First Top Bar */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(16, 24, 40, 0.96);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: env(safe-area-inset-top);
+  color: var(--white);
+}
+
+.header-inner {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--white);
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--gold);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brand-wordmark {
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.header-nav {
+  display: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.header-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: var(--white);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.header-cta:hover {
+  background: var(--blue-hover);
+}
+
+.mobile-menu-toggle {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.16s ease;
+}
+
+.mobile-menu-toggle:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Mobile Slide Drawer */
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(16, 24, 40, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.mobile-nav-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: min(320px, 86vw);
+  z-index: 60;
+  background: var(--navy);
+  color: var(--white);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  transform: translateX(100%);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+}
+
+.mobile-nav-drawer.is-open {
+  transform: translateX(0);
+}
+
+.drawer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.drawer-close-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+.drawer-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 11px;
+  padding: 4px 12px;
+  min-height: 46px;
+  margin-top: 14px;
+}
+
+.drawer-search svg {
+  color: #9FB0C9;
+  flex-shrink: 0;
+}
+
+.drawer-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--white);
+  font-size: 14px;
+}
+
+.drawer-search input::placeholder {
+  color: #A9B7CE;
+}
+
+.drawer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.drawer-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #E2E8F0;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background 0.15s ease;
+}
+
+.drawer-links a:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--white);
+}
+
+.drawer-cta {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--gold);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 14.5px;
+  text-decoration: none;
+}
+
+/* Hero Section (Compact Mobile-First -> Split Desktop) */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(560px 320px at 14% 16%, rgba(37, 99, 235, 0.25), transparent 64%),
+    radial-gradient(460px 280px at 88% 86%, rgba(245, 185, 66, 0.12), transparent 64%),
+    var(--navy);
+  color: var(--white);
+  padding: 20px 0 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.hero-kicker {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.hero h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.42rem, 5vw, 3.05rem);
+  font-weight: 800;
+  line-height: 1.24;
+  text-wrap: balance;
+  max-width: 19ch;
+}
+
+.hero-desc {
+  margin: 0 0 14px;
+  color: #D2DCEB;
+  font-size: 13.8px;
+  line-height: 1.62;
+  max-width: 56ch;
+}
+
+.hero-ownership-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.hero-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.btn-hero-primary,
+.btn-hero-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.16s ease, background 0.16s ease, filter 0.16s ease;
+}
+
+.btn-hero-primary {
+  background: var(--gold);
+  color: var(--navy);
+}
+
+.btn-hero-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.btn-hero-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.btn-hero-ghost:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.hero-panel {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.hero-panel-top {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hero-panel-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #E2E8F0;
+}
+
+.hero-panel-tag {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hero-metric {
+  background: rgba(16, 24, 40, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 8px 10px;
+  min-width: 0;
+  text-align: center;
+}
+
+.hero-metric--desktop-only {
+  display: none;
+}
+
+.hero-metric strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1.2;
+}
+
+.hero-metric span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #B4C2D8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-assurance {
+  display: none;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: #CBD5E1;
+}
+
+/* Main Content */
+main {
+  padding: 24px 0 56px;
+  min-width: 0;
+}
+
+.section-block {
+  margin-bottom: 34px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.3;
+}
+
+.section-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.section-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.clear-filter-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--white);
+  color: var(--text-2);
+  border-radius: 9px;
+  min-height: 40px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.clear-filter-btn:hover:not(:disabled) {
+  background: #EEF2F8;
+  border-color: var(--navy);
+}
+
+.clear-filter-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Explore Controls Toolbar */
+.catalog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 4px 12px;
+  min-height: 46px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-box:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.search-box svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.search-box input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14.5px;
+}
+
+.search-box input::placeholder {
+  color: var(--muted);
+}
+
+.controls-filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.sort-select-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 0 10px;
+  min-height: 46px;
+  min-width: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.sort-select-wrap label {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.sort-select-wrap select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.categories-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.categories-trigger-btn:hover {
+  border-color: var(--blue);
+  background: #F8FAFD;
+}
+
+.categories-trigger-btn.has-filter {
+  background: var(--blue-soft);
+  border-color: #93C5FD;
+  color: var(--blue);
+}
+
+.view-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 4px;
+  min-height: 46px;
+  box-shadow: var(--shadow-sm);
+}
+
+.view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.view-toggle-btn:hover:not(.active) {
+  background: #F3F6FB;
+  color: var(--navy);
+}
+
+.view-toggle-btn.active {
+  background: var(--navy);
+  color: var(--white);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.14);
+}
+
+.catalog-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--gold-soft);
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+/* Categories Bar */
+.categories-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  touch-action: pan-x;
+  padding-bottom: 6px;
+  margin-bottom: 18px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.categories-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.category-btn {
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--text-2);
+  padding: 9px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.category-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--navy);
+}
+
+.category-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+.category-btn .cat-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.category-btn .cat-count {
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+/* Grids & Consistent Cards (Mobile-First 2 Columns) */
+.featured-grid,
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.apps-grid.is-switching {
+  opacity: 0.45;
+  transform: translateY(3px);
+}
+
+.app-card {
+  position: relative;
+  height: 100%;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.app-card:active {
+  transform: scale(0.985);
+}
+
+.app-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #C7D4EA;
+}
+
+.app-card.featured-card {
+  border-color: #E7D29A;
+  background: linear-gradient(180deg, #FFFEFA 0%, #FFFFFF 100%);
+}
+
+.app-card.featured-card:hover {
+  border-color: var(--gold);
+}
+
+.app-card-main,
+.app-card-side {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-card-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.app-icon-box {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--blue-soft);
+  border: 1px solid #DCE7FE;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.app-icon-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.app-icon-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.app-title-wrap {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-height: 2.7em;
+}
+
+.featured-marker {
+  color: #9A6404;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.apps-grid:not(.is-list-view):not(.is-cards-view) .featured-marker,
+.featured-grid .featured-marker {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+}
+
+.app-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-summary {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-height: 3em;
+}
+
+.app-meta-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding-top: 8px;
+  border-top: 1px solid #F1F4F9;
+  min-width: 0;
+}
+
+.app-meta-line .meta-strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.app-meta-line .meta-sep {
+  color: #CBD5E1;
+}
+
+.card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin-top: 9px;
+}
+
+/* On narrow phone 2-col Grid View, keep a clean 1-button "التفاصيل" CTA so cards stay breathable; show full Download in Details page, List, Cards, and >=640px */
+.apps-grid:not(.is-list-view):not(.is-cards-view) .card-download-btn,
+.featured-grid .card-download-btn {
+  display: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.btn-primary {
+  background: var(--blue);
+  color: var(--white);
+}
+
+.btn-primary:hover {
+  background: var(--blue-hover);
+}
+
+.btn-secondary {
+  background: #F3F6FB;
+  border-color: var(--border);
+  color: var(--navy);
+}
+
+.btn-secondary:hover {
+  background: #E7EDF7;
+}
+
+.btn-disabled {
+  background: #F1F4F9;
+  color: #64748B;
+  cursor: not-allowed;
+}
+
+/* Rectangle / List View Mode */
+.apps-grid.is-list-view {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.apps-grid.is-list-view .app-card {
+  padding: 15px 16px;
+  gap: 12px;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+.apps-grid.is-list-view .app-card-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 13px;
+}
+
+.apps-grid.is-list-view .app-icon-box {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+}
+
+.apps-grid.is-list-view .app-title {
+  font-size: 16px;
+  min-height: 0;
+}
+
+.apps-grid.is-list-view .app-summary {
+  margin-top: 10px;
+  min-height: 0;
+  font-size: 13.5px;
+}
+
+.apps-grid.is-list-view .app-meta-line {
+  padding-top: 10px;
+  font-size: 12.5px;
+}
+
+.apps-grid.is-list-view .card-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Large Card View Mode */
+.apps-grid.is-cards-view {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.app-card-showcase {
+  display: none;
+  position: relative;
+  height: 146px;
+  margin: -18px -18px 16px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(280px 140px at 15% 20%, rgba(37, 99, 235, 0.24), transparent 70%),
+    radial-gradient(240px 120px at 85% 90%, rgba(245, 185, 66, 0.22), transparent 70%),
+    linear-gradient(135deg, #101828 0%, #1D2939 100%);
+}
+
+.app-card-showcase img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.app-card-showcase-pattern {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 16px 20px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.app-card-showcase-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.app-card-showcase-sub {
+  font-size: 12px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.apps-grid.is-cards-view .app-card {
+  padding: 18px;
+  gap: 16px;
+  border-radius: var(--radius-lg);
+}
+
+.apps-grid.is-cards-view .app-card-showcase {
+  display: block;
+}
+
+.apps-grid.is-cards-view .app-card-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.apps-grid.is-cards-view .app-icon-box {
+  width: 68px;
+  height: 68px;
+  border-radius: 17px;
+}
+
+.apps-grid.is-cards-view .app-title {
+  font-size: 17.5px;
+  min-height: 0;
+}
+
+.apps-grid.is-cards-view .app-summary {
+  -webkit-line-clamp: 3;
+  min-height: 54px;
+  font-size: 13.8px;
+}
+
+.apps-grid.is-cards-view .app-meta-line {
+  font-size: 12.5px;
+}
+
+.apps-grid.is-cards-view .card-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Skeletons, Empty & Error States */
+.skeleton-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.skeleton-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.skeleton-list-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.skel {
+  background: linear-gradient(90deg, #EEF2F8 25%, #E3E9F3 50%, #EEF2F8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+  border-radius: 8px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.state-panel {
+  grid-column: 1 / -1;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 38px 20px;
+  text-align: center;
+}
+
+.state-panel.error-panel {
+  border-color: #FECACA;
+  background: #FFFDFD;
+}
+
+.state-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  background: #F1F5F9;
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.state-panel.error-panel .state-icon {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.state-panel h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--navy);
+}
+
+.state-panel p {
+  margin: 0 auto 18px;
+  max-width: 46ch;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* Developer Profile Section */
+.developer-panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+
+.developer-identity {
+  background:
+    radial-gradient(320px 180px at 15% 15%, rgba(37, 99, 235, 0.22), transparent 65%),
+    var(--navy);
+  color: var(--white);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.developer-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.developer-avatar {
+  width: 74px;
+  height: 74px;
+  border-radius: 18px;
+  border: 2px solid rgba(245, 185, 66, 0.55);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.developer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.developer-name-wrap {
+  min-width: 0;
+}
+
+.developer-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.developer-name {
+  margin: 2px 0 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.developer-headline {
+  margin-top: 3px;
+  font-size: 13px;
+  color: #CBD5E1;
+}
+
+.developer-ownership {
+  margin: 0;
+  font-size: 13px;
+  color: #DCE5F2;
+  line-height: 1.65;
+  padding: 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.developer-contact-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.14s ease, background 0.14s ease, filter 0.14s ease;
+}
+
+.contact-btn:hover { transform: translateY(-1px); }
+.contact-btn-email { background: var(--blue); color: var(--white); }
+.contact-btn-phone { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: var(--white); }
+.contact-btn-whatsapp { background: #15803D; color: var(--white); }
+
+.developer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.social-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #E2E8F0;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.social-link-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--gold);
+}
+
+.contact-empty-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: #B6C2D6;
+}
+
+.developer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.developer-block h3 {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.developer-bio {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.skills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-item {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--navy);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dev-projects-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.dev-project-btn {
+  width: 100%;
+  text-align: right;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 13px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dev-project-btn:hover {
+  border-color: var(--blue);
+  background: var(--white);
+}
+
+.dev-project-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dev-project-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  border: 1px solid #DCE7FE;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dev-project-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dev-project-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dev-project-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* About / Platform Info Section */
+.about-panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.about-panel h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  color: var(--navy);
+}
+
+.about-panel p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.about-pillars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.pillar {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.pillar strong {
+  display: block;
+  font-size: 14px;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+
+.pillar span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* Footer */
+footer {
+  background: var(--navy);
+  color: var(--white);
+  padding: 28px 0 calc(78px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.footer-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.footer-brand p {
+  margin: 6px 0 0;
+  color: #B6C2D6;
+  font-size: 13px;
+  max-width: 46ch;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+.footer-links a {
+  color: #E2E8F0;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-links a:hover {
+  color: var(--gold);
+}
+
+.footer-bottom {
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #9FB0C9;
+}
+
+/* Mobile Bottom Navigation Bar (< 900px) */
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 24px rgba(16, 24, 40, 0.08);
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+}
+
+.mobile-bottom-nav-item {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+  min-height: 48px;
+  padding: 5px 4px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  position: relative;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.mobile-bottom-nav-item svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mobile-bottom-nav-item.active {
+  color: var(--blue);
+  background: rgba(37, 99, 235, 0.08);
+  font-weight: 700;
+}
+
+/* Mobile Categories & Platform Filter Sheet */
+dialog#categoriesSheet {
+  border: 1px solid var(--border);
+  padding: 0;
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 82dvh;
+  border-radius: 22px 22px 0 0;
+  overflow: hidden;
+  background: var(--white);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+dialog#categoriesSheet::backdrop {
+  background: rgba(16, 24, 40, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.sheet-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: 82dvh;
+}
+
+.sheet-body {
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sheet-section-title {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.sheet-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sheet-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #FAFBFD;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.sheet-option-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(380px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast-item {
+  width: 100%;
+  background: var(--navy);
+  color: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-item.toast-success { background: #14532D; border-color: #22C55E; }
+.toast-item.toast-error { background: #7F1D1D; border-color: #F87171; }
+
+/* App Details Full-Screen View on Mobile -> Large Centered Modal on Tablet/Desktop */
+dialog#details {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--white);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+dialog#details::backdrop {
+  background: rgba(16, 24, 40, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.modal-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+.modal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(250, 251, 253, 0.96);
+  backdrop-filter: blur(8px);
+  flex-shrink: 0;
+}
+
+.modal-topbar-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modal-close,
+.modal-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--navy);
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.modal-close:hover,
+.modal-share-btn:hover {
+  background: #F1F5F9;
+}
+
+.modal-body {
+  padding: 16px 16px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-bottom-bar {
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(8px);
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 -4px 18px rgba(16, 24, 40, 0.06);
+}
+
+.modal-bottom-meta {
+  min-width: 0;
+}
+
+.modal-bottom-meta strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modal-bottom-meta span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.modal-bottom-cta {
+  flex: 1 1 180px;
+  max-width: 240px;
+  min-height: 46px;
+}
+
+.modal-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-app-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.modal-icon {
+  width: 82px;
+  height: 82px;
+  border-radius: 19px;
+  font-size: 32px;
+}
+
+.modal-app-id h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.modal-app-sub {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.modal-download-box {
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+}
+
+.modal-download-box .btn {
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.modal-download-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.modal-inline-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #F8FAFD;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  border-radius: 11px;
+  padding: 10px 13px;
+  font-size: 13px;
+}
+
+.modal-inline-status.is-error {
+  background: var(--danger-bg);
+  border-color: #FECACA;
+  color: var(--danger);
+}
+
+.modal-section {
+  margin-top: 18px;
+}
+
+.modal-section-title {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.modal-description {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.specs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.spec-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 11px 12px;
+  min-width: 0;
+}
+
+.spec-item span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.spec-item strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.screenshots-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.screenshot-link {
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: block;
+}
+
+.screenshot-link img {
+  height: 180px;
+  width: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.release-notes-box {
+  background: #F8FAFD;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 15px;
+  font-size: 13.5px;
+  color: var(--text-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.versions-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.version-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 11px 14px;
+  background: var(--white);
+}
+
+.version-history-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Very small phones (320px - 359px) */
+@media (max-width: 359px) {
+  .container { padding-inline: 10px; }
+  .header-cta { display: none; }
+  .hero-actions { grid-template-columns: 1fr; }
+  .featured-grid,
+  .apps-grid { gap: 9px; }
+  .apps-grid.is-list-view { gap: 11px; }
+  .apps-grid.is-cards-view { gap: 14px; }
+  .app-card { padding: 11px; gap: 9px; border-radius: 14px; }
+  .app-icon-box { width: 48px; height: 48px; border-radius: 12px; font-size: 21px; }
+  .apps-grid:not(.is-list-view):not(.is-cards-view) .featured-marker,
+  .featured-grid .featured-marker { top: 11px; inset-inline-end: 10px; font-size: 11px; }
+  .app-title { font-size: 13.5px; }
+  .app-summary { font-size: 12px; }
+  .btn { padding: 8px 8px; font-size: 12.5px; }
+  .specs-grid { grid-template-columns: 1fr; }
+  .view-toggle-btn { padding: 0 7px; font-size: 12.5px; }
+  .sheet-list { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 540px) {
+  .featured-grid,
+  .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .apps-grid.is-cards-view { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .dev-projects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Larger phones & small tablets (>= 640px) */
+@media (min-width: 640px) {
+  .container { padding-inline: 24px; }
+  .hero { padding: 40px 0 46px; }
+  .hero-actions { display: flex; flex-direction: row; align-items: center; }
+  .view-toggle { display: inline-flex; }
+  .controls-filter-row { display: flex; align-items: center; gap: 10px; }
+  .featured-grid,
+  .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .app-card { padding: 17px; gap: 14px; border-radius: var(--radius-lg); }
+  .app-icon-box { width: 60px; height: 60px; border-radius: 15px; }
+  .app-title { font-size: 16px; }
+  .app-summary { font-size: 13.5px; min-height: 42px; }
+  .app-meta-line { font-size: 12.5px; }
+  .card-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+  .apps-grid:not(.is-list-view):not(.is-cards-view) .card-download-btn,
+  .featured-grid .card-download-btn { display: inline-flex; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .apps-grid.is-list-view .app-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 18px 22px;
+  }
+  .apps-grid.is-list-view .app-card-main { flex: 1; }
+  .apps-grid.is-list-view .app-icon-box { width: 64px; height: 64px; border-radius: 15px; }
+  .apps-grid.is-list-view .app-card-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    flex-shrink: 0;
+    min-width: 232px;
+  }
+  .apps-grid.is-list-view .app-meta-line {
+    border-top: 0;
+    padding-top: 0;
+    justify-content: flex-end;
+  }
+  .apps-grid.is-list-view .card-actions {
+    margin-top: 0;
+    width: 100%;
+  }
+  .apps-grid.is-list-view .skeleton-list-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+  }
+  .apps-grid.is-list-view .skeleton-list-actions {
+    width: auto;
+    min-width: 232px;
+    flex-shrink: 0;
+  }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .apps-grid.is-cards-view .app-card { padding: 22px; }
+  .apps-grid.is-cards-view .app-card-showcase { margin: -22px -22px 16px; }
+  .developer-panel { padding: 26px; }
+  .about-panel { padding: 26px; }
+  .about-pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-grid { flex-direction: row; align-items: center; justify-content: space-between; }
+  .footer-bottom { flex-direction: row; align-items: center; justify-content: space-between; }
+  dialog#details {
+    margin: auto;
+    width: min(760px, 92vw);
+    height: auto;
+    max-height: 88dvh;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+  .modal-shell { height: auto; max-height: 88dvh; }
+  .modal-topbar { padding: 14px 22px; }
+  .modal-body { padding: 22px; }
+  .modal-hero { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+  .modal-download-box { display: flex; width: auto; min-width: 195px; }
+  .modal-bottom-bar { display: none; }
+  .specs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  dialog#categoriesSheet {
+    margin: auto;
+    width: min(540px, 92vw);
+    border-radius: 20px;
+  }
+}
+
+/* Tablets (>= 768px): 3 Columns */
+@media (min-width: 768px) {
+  .featured-grid,
+  .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Medium & Desktop (>= 900px) */
+@media (min-width: 900px) {
+  .header-inner { min-height: 66px; gap: 32px; }
+  .brand-mark { width: 40px; height: 40px; }
+  .brand-wordmark { font-size: 18px; }
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .header-nav a {
+    color: #DCE5F2;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 2px;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .header-nav a:hover {
+    color: var(--white);
+    border-bottom-color: var(--gold);
+  }
+  .mobile-menu-toggle { display: none; }
+  .mobile-bottom-nav { display: none; }
+  footer { padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); }
+  .hero-panel { padding: 18px; border-radius: 18px; }
+  .hero-panel-top { display: flex; }
+  .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hero-metric { padding: 13px 14px; text-align: right; border-radius: 12px; }
+  .hero-metric strong { font-size: 22px; }
+  .hero-metric span { font-size: 12px; }
+  .hero-metric--desktop-only { display: block; }
+  .hero-assurance { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+  .catalog-controls { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+  .section-head { flex-direction: row; align-items: flex-end; }
+  .categories-bar { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+  .developer-panel { grid-template-columns: 340px minmax(0, 1fr); gap: 28px; }
+}
+
+/* Large Tablets & Desktops (>= 1024px): 4 Columns */
+@media (min-width: 1024px) {
+  .hero { padding: 58px 0 64px; }
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 36px;
+  }
+  .featured-grid,
+  .apps-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); }
+  .apps-grid.is-list-view .app-card-side { min-width: 256px; }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-panel { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+}
+
+/* Wide Desktops (>= 1380px): 5 Columns for Grid View, 3 for Cards View */
+@media (min-width: 1380px) {
+  .apps-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="Nasser Apps الرئيسية">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="brand-wordmark">Nasser Apps</span>
+    </a>
+
+    <nav class="header-nav" aria-label="التنقل الرئيسي">
+      <a href="#top">الرئيسية</a>
+      <a href="#featuredSection">المميزة</a>
+      <a href="#apps">التطبيقات</a>
+      <a href="#developer">عن المطور</a>
+      <a href="#about">معلومات المنصة</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="header-cta" href="#apps">تصفح التطبيقات</a>
+      <button
+        id="mobileMenuToggle"
+        type="button"
+        class="mobile-menu-toggle"
+        aria-label="فتح قائمة التنقل"
+        aria-expanded="false"
+        aria-controls="mobileNavDrawer"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div id="mobileNavBackdrop" class="mobile-nav-backdrop hidden"></div>
+<aside id="mobileNavDrawer" class="mobile-nav-drawer" aria-label="قائمة الهاتف">
+  <div>
+    <div class="drawer-top">
+      <a class="brand" href="#top">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="brand-wordmark">Nasser Apps</span>
+      </a>
+      <button id="mobileNavCloseBtn" type="button" class="drawer-close-btn" aria-label="إغلاق القائمة">✕</button>
+    </div>
+
+    <label class="drawer-search" aria-label="بحث سريع">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+        <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <input id="headerSearch" type="search" placeholder="ابحث عن تطبيق أو مشروع...">
+    </label>
+
+    <nav class="drawer-links" aria-label="روابط أقسام المنصة">
+      <a href="#top" data-drawer-link>الرئيسية</a>
+      <a href="#featuredSection" data-drawer-link>المشاريع المميزة</a>
+      <a href="#apps" data-drawer-link>التطبيقات والمشاريع</a>
+      <a href="#developer" data-drawer-link>عن المطور</a>
+      <a href="#about" data-drawer-link>معلومات المنصة</a>
+    </nav>
+  </div>
+
+  <a href="#apps" class="drawer-cta" data-drawer-link>استكشف مشاريعي وتطبيقاتي</a>
+</aside>
+
+<section class="hero" id="top">
+  <div class="container hero-grid">
+    <div>
+      <div class="hero-kicker"><span id="heroOwnerName">Nasser Mokhter</span> · المنصة الشخصية</div>
+      <h1>أفكار تتحول إلى تطبيقات وتجارب رقمية.</h1>
+      <p class="hero-desc">
+        منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد.
+        <span class="hero-ownership-note">جميع التطبيقات والمشاريع المعروضة في Nasser Apps هي من تصميم وتطوير ناصر، والمنصة مخصصة لعرض أعماله وإصداراتها الرسمية.</span>
+      </p>
+      <div class="hero-actions">
+        <a href="#apps" class="btn-hero-primary">استكشف التطبيقات</a>
+        <a href="#developer" class="btn-hero-ghost">عن المطور</a>
+      </div>
+    </div>
+
+    <aside class="hero-panel" aria-label="ملخص المكتبة الرقمية">
+      <div class="hero-panel-top">
+        <span class="hero-panel-title">مكتبة ناصر البرمجية</span>
+        <span class="hero-panel-tag">إصدارات رسمية مباشرة</span>
+      </div>
+      <div class="hero-metrics">
+        <div class="hero-metric">
+          <strong id="appCount" class="tabular">...</strong>
+          <span>تطبيقاً ومشروعاً</span>
+        </div>
+        <div class="hero-metric">
+          <strong id="categoryCount" class="tabular">...</strong>
+          <span>تصنيفاً منظماً</span>
+        </div>
+        <div class="hero-metric">
+          <strong id="featuredCount" class="tabular">...</strong>
+          <span>أعمالاً مميزة</span>
+        </div>
+        <div class="hero-metric hero-metric--desktop-only">
+          <strong>رسمي</strong>
+          <span>تطوير ونشر Nasser Mokhter</span>
+        </div>
+      </div>
+      <div class="hero-assurance">
+        <span>ملفات ومشاريع معتمدة مع سجل كامل للإصدارات</span>
+        <span class="ltr-text" style="color:#F5B942;font-weight:600">Personal App Portfolio</span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<main class="container">
+  <section id="featuredSection" class="section-block hidden" aria-label="المشاريع والتطبيقات المميزة">
+    <div class="section-head">
+      <div>
+        <h2>المشاريع والتطبيقات المميزة</h2>
+        <p>مختارات بارزة من التطبيقات التي صممتها وطورتها في Nasser Apps.</p>
+      </div>
+    </div>
+    <div class="featured-grid" id="featuredGrid"></div>
+  </section>
+
+  <section id="apps" class="section-block">
+    <div class="section-head">
+      <div>
+        <h2>مكتبة التطبيقات والمشاريع</h2>
+        <p>ابحث بالاسم أو التصنيف، وبدّل بين طرق العرض المتعددة للوصول السريع للتفاصيل وروابط التثبيت الرسمية.</p>
+      </div>
+      <div class="section-meta">
+        <span id="resultCount" class="tabular">جاري التحميل...</span>
+        <span id="cacheStatusNote" class="hidden" style="font-size:12px;color:#667085"></span>
+        <button id="refreshCatalogBtn" type="button" class="clear-filter-btn">تحديث</button>
+        <button id="clearFiltersBtn" type="button" class="clear-filter-btn hidden">مسح الفلاتر</button>
+      </div>
+    </div>
+
+    <div class="catalog-controls">
+      <form class="search-box" id="heroSearchForm">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+          <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input id="search" type="search" placeholder="ابحث باسم التطبيق، التصنيف، أو المنصة..." aria-label="ابحث عن تطبيق">
+      </form>
+
+      <div class="controls-filter-row">
+        <button id="categoriesSheetTrigger" type="button" class="categories-trigger-btn" aria-haspopup="dialog" aria-controls="categoriesSheet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 6H20M7 12H17M10 18H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span id="categoriesTriggerLabel">التصنيفات والفلتر</span>
+        </button>
+
+        <div class="sort-select-wrap">
+          <label for="sortSelect">ترتيب:</label>
+          <select id="sortSelect">
+            <option value="featured">الأبرز والمميزة</option>
+            <option value="newest">الأحدث نشراً</option>
+            <option value="name">حسب الاسم</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="view-toggle" id="viewModeToggle" role="group" aria-label="طريقة عرض التطبيقات">
+        <button type="button" class="view-toggle-btn active" data-view-mode="grid" aria-pressed="true" title="عرض شبكي">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>شبكي</span>
+        </button>
+        <button type="button" class="view-toggle-btn" data-view-mode="list" aria-pressed="false" title="عرض قائمة">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="3" y="13.5" width="18" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>قائمة</span>
+        </button>
+        <button type="button" class="view-toggle-btn" data-view-mode="cards" aria-pressed="false" title="عرض بطاقات كبيرة">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+            <path d="M3 17H21M3 21H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>بطاقات</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="catalogNotice" class="catalog-notice hidden" role="status">
+      <span id="catalogNoticeText"></span>
+      <button type="button" class="clear-filter-btn" data-retry="true">إعادة المحاولة</button>
+    </div>
+
+    <div class="categories-bar" id="categories" role="tablist" aria-label="تصنيفات التطبيقات"></div>
+    <div class="apps-grid" id="appGrid"></div>
+  </section>
+
+  <!-- Developer Profile Section -->
+  <section class="section-block" id="developer" aria-label="عن المطور">
+    <div class="section-head">
+      <div>
+        <h2>عن المطور</h2>
+        <p>الملف الشخصي والخبرات البرمجية وقنوات التواصل المباشر مع صاحب منصة Nasser Apps.</p>
+      </div>
+    </div>
+
+    <div class="developer-panel">
+      <aside class="developer-identity">
+        <div>
+          <div class="developer-head">
+            <div class="developer-avatar" id="devProfileAvatar" aria-label="صورة المطور">NM</div>
+            <div class="developer-name-wrap">
+              <div class="developer-kicker">مؤسس ومطور المنصة</div>
+              <h3 class="developer-name ltr-text" id="devProfileName">Nasser Mokhter</h3>
+              <div class="developer-headline" id="devProfileHeadline">مطور تطبيقات وأنظمة برمجية</div>
+            </div>
+          </div>
+
+          <p class="developer-ownership" style="margin-top:16px">
+            جميع التطبيقات والمشاريع المعروضة في Nasser Apps هي من تصميم وتطوير ناصر، والمنصة مخصصة لعرض أعماله وإصداراتها الرسمية.
+          </p>
+        </div>
+
+        <div id="devContactArea">
+          <div class="developer-contact-actions" id="devContactButtons"></div>
+          <div class="developer-socials" id="devSocialLinks" style="margin-top:12px"></div>
+          <p class="contact-empty-note hidden" id="devContactEmptyNote">
+            تُعرض أزرار البريد الإلكتروني والاتصال وWhatsApp وروابط التواصل هنا فور إضافتها من لوحة الإدارة.
+          </p>
+        </div>
+      </aside>
+
+      <div class="developer-body">
+        <div class="developer-block">
+          <h3>نبذة تعريفية</h3>
+          <p class="developer-bio" id="devProfileBio">منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد. أركّز على بناء تطبيقات عملية سريعة الاستجابة بتجربة مستخدم واضحة وإصدارات موثوقة.</p>
+        </div>
+
+        <div class="developer-block" id="devSkillsBlock">
+          <h3>المهارات والتقنيات</h3>
+          <div class="skills-grid" id="devProfileSkills"></div>
+        </div>
+
+        <div class="developer-block">
+          <h3>المشاريع والتطبيقات التي طورتها</h3>
+          <div class="dev-projects-grid" id="devProfileProjects">
+            <div class="skill-item">جاري تحميل المشاريع...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Platform Info Section -->
+  <section class="about-panel" id="about">
+    <div>
+      <h3>معلومات المنصة</h3>
+      <p>
+        Nasser Apps منصة شخصية تمثل مكتبتي الرقمية لعرض التطبيقات والمشاريع البرمجية التي أصممها وأطورها بنفسي. جميع التطبيقات والمشاريع المعروضة في Nasser Apps هي من تصميم وتطوير ناصر، والمنصة مخصصة لعرض أعماله وإصداراتها الرسمية.
+      </p>
+    </div>
+    <div class="about-pillars">
+      <div class="pillar">
+        <strong>منصة شخصية</strong>
+        <span>Nasser Apps مساحة مخصصة لعرض مشاريعي وتطبيقاتي الخاصة وليست سوقاً لمطورين آخرين.</span>
+      </div>
+      <div class="pillar">
+        <strong>تطوير صاحب المنصة</strong>
+        <span>جميع التطبيقات المعروضة من تصميم وتطوير Nasser Mokhter وإدارته المباشرة.</span>
+      </div>
+      <div class="pillar">
+        <strong>روابط تنزيل رسمية</strong>
+        <span>تصدر روابط التنزيل الرسمية مباشرة من المنصة لضمان موثوقية الحزم وسلامتها.</span>
+      </div>
+      <div class="pillar">
+        <strong>مراجعة واعتماد التحديثات</strong>
+        <span>يتم تحديث التطبيقات وإصداراتها بعد مراجعتها واعتمادها قبل إتاحتها للزوار.</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="brand-wordmark">Nasser Apps</span>
+        </a>
+        <p>منصتي الشخصية لتطوير التطبيقات والبرمجيات — أفكار تتحول إلى تطبيقات وتجارب رقمية.</p>
+      </div>
+
+      <nav class="footer-links" aria-label="روابط التذييل">
+        <a href="#top">الرئيسية</a>
+        <a href="#featuredSection">المميزة</a>
+        <a href="#apps">التطبيقات</a>
+        <a href="#developer">عن المطور</a>
+        <a href="#about">معلومات المنصة</a>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© <span id="year" class="tabular"></span> Nasser Apps — Nasser Mokhter. جميع الحقوق محفوظة.</span>
+      <span>منصة شخصية لتطبيقات ومشاريع ناصر الرسمية</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Mobile Bottom Navigation Bar (< 900px) -->
+<nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="التنقل السريع بالهاتف">
+  <a href="#top" class="mobile-bottom-nav-item active" data-bottom-nav="top">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M3 10.5L12 3L21 10.5V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <span>الرئيسية</span>
+  </a>
+  <a href="#apps" class="mobile-bottom-nav-item" data-bottom-nav="apps">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+      <rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+      <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+      <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+    </svg>
+    <span>التطبيقات</span>
+  </a>
+  <button type="button" id="bottomNavCategoriesBtn" class="mobile-bottom-nav-item" data-bottom-nav="categories">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 7H20M4 12H20M4 17H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span>التصنيفات</span>
+  </button>
+  <a href="#developer" class="mobile-bottom-nav-item" data-bottom-nav="developer">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+      <path d="M5 20C5 16.6863 8.13401 14 12 14C15.866 14 19 16.6863 19 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span>عن المطور</span>
+  </a>
+</nav>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- Mobile Categories & Platform Filter Bottom Sheet -->
+<dialog id="categoriesSheet" aria-labelledby="categoriesSheetTitle">
+  <div class="sheet-shell">
+    <div class="modal-topbar">
+      <span id="categoriesSheetTitle" class="modal-topbar-title">التصنيفات وتصفية المنصة</span>
+      <button type="button" id="categoriesSheetCloseBtn" class="modal-close">إغلاق ✕</button>
+    </div>
+    <div class="sheet-body">
+      <div>
+        <h3 class="sheet-section-title">تصفية حسب التصنيف</h3>
+        <div id="categoriesSheetList" class="sheet-list"></div>
+      </div>
+      <div>
+        <h3 class="sheet-section-title">تصفية حسب المنصة</h3>
+        <div id="platformFilterList" class="sheet-list">
+          <button type="button" class="sheet-option-btn active" data-platform-filter="all"><span>الكل</span><span>❖</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="android"><span>Android</span><span>🤖</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="web"><span>Web</span><span>🌐</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="ios"><span>iOS</span><span></span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Full-Screen App Details View (Mobile-First) / Large Modal (Desktop) -->
+<dialog id="details" aria-labelledby="modalAppTitle">
+  <div class="modal-shell">
+    <div class="modal-topbar">
+      <button type="button" id="modalCloseBtn" class="modal-close">→ رجوع</button>
+      <span class="modal-topbar-title" id="modalTopbarTitle">تفاصيل التطبيق</span>
+      <button type="button" id="modalShareBtn" class="modal-share-btn" aria-label="مشاركة رابط التطبيق">مشاركة</button>
+    </div>
+    <div class="modal-body" id="modalContent"></div>
+    <div class="modal-bottom-bar" id="modalBottomBar"></div>
+  </div>
+</dialog>
+
+<script type="module">
+import { fetchPublicRest } from './supabase-public.js';
+
+window.__nasserStoreBooted = true;
+
+const PUBLIC_CACHE_KEY = 'nasser_apps_public_catalog_v1';
+const CACHE_FRESH_MS = 2 * 60 * 1000;
+const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const CATALOG_TIMEOUT_MS = 15000;
+const DETAILS_TIMEOUT_MS = 12000;
+
+const PLATFORM_LABELS = {
+  android: 'Android',
+  web: 'Web',
+  ios: 'iOS',
+  windows: 'Windows',
+  other: 'أخرى'
+};
+
+const VIEW_MODE_STORAGE_KEY = 'nasser_apps_view_mode_v1';
+const ALLOWED_VIEW_MODES = ['grid', 'list', 'cards'];
+const ANALYTICS_VISITOR_KEY = 'nasser_apps_visitor_id_v1';
+const ANALYTICS_SESSION_KEY = 'nasser_apps_session_v1';
+const ANALYTICS_SESSION_TTL_MS = 30 * 60 * 1000;
+const UUID_V4_CHECK = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function generateUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().toLowerCase();
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return '00000000-0000-4000-8000-000000000000';
+}
+
+function getAnalyticsVisitorId() {
+  try {
+    const existing = localStorage.getItem(ANALYTICS_VISITOR_KEY);
+    if (existing && UUID_V4_CHECK.test(existing)) {
+      return existing.toLowerCase();
+    }
+    const created = generateUuid();
+    localStorage.setItem(ANALYTICS_VISITOR_KEY, created);
+    return created;
+  } catch {
+    return generateUuid();
+  }
+}
+
+function getAnalyticsSessionId() {
+  const now = Date.now();
+  try {
+    const raw = sessionStorage.getItem(ANALYTICS_SESSION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.session_id === 'string' &&
+        UUID_V4_CHECK.test(parsed.session_id) &&
+        Number.isFinite(parsed.last_activity) &&
+        now - parsed.last_activity < ANALYTICS_SESSION_TTL_MS
+      ) {
+        sessionStorage.setItem(
+          ANALYTICS_SESSION_KEY,
+          JSON.stringify({ session_id: parsed.session_id.toLowerCase(), last_activity: now })
+        );
+        return parsed.session_id.toLowerCase();
+      }
+    }
+    const created = generateUuid();
+    sessionStorage.setItem(
+      ANALYTICS_SESSION_KEY,
+      JSON.stringify({ session_id: created, last_activity: now })
+    );
+    return created;
+  } catch {
+    return generateUuid();
+  }
+}
+
+function getExternalReferrerDomain() {
+  try {
+    if (!document.referrer) return null;
+    const refHost = new URL(document.referrer).hostname.toLowerCase();
+    const curHost = window.location.hostname.toLowerCase();
+    if (!refHost || refHost === curHost) return null;
+    return refHost.slice(0, 255);
+  } catch {
+    return null;
+  }
+}
+
+function buildTrackedDownloadUrl(appId, versionId, source = 'direct', eventId = '') {
+  if (!appId) return '';
+  const params = new URLSearchParams();
+  params.set('app_id', String(appId));
+  if (versionId) params.set('version_id', String(versionId));
+  params.set('visitor_id', getAnalyticsVisitorId());
+  params.set('session_id', getAnalyticsSessionId());
+  params.set('source', source || 'direct');
+  if (eventId && UUID_V4_CHECK.test(eventId)) {
+    params.set('event_id', eventId.toLowerCase());
+  }
+  return `/api/download?${params.toString()}`;
+}
+
+function trackAnalyticsVisit({ eventType, appId = null } = {}) {
+  try {
+    const pagePath = (window.location.pathname || '/').slice(0, 255);
+    if (pagePath.toLowerCase().startsWith('/admin')) return;
+    if (eventType === 'app_details_view' && !UUID_V4_CHECK.test(String(appId || ''))) return;
+
+    const payload = {
+      event_id: generateUuid(),
+      visitor_id: getAnalyticsVisitorId(),
+      session_id: getAnalyticsSessionId(),
+      event_type: eventType,
+      page_path: pagePath,
+      app_id: eventType === 'app_details_view' ? String(appId).toLowerCase() : null,
+      referrer_domain: getExternalReferrerDomain()
+    };
+
+    fetch('/api/analytics/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(() => {});
+  } catch {
+    // Analytics must never interrupt storefront UX
+  }
+}
+
+const DEFAULT_DEVELOPER_PROFILE = {
+  display_name: 'Nasser Mokhter',
+  headline: 'مطور تطبيقات وأنظمة برمجية',
+  bio: 'منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد. أركّز على بناء تطبيقات عملية سريعة الاستجابة بتجربة مستخدم واضحة وإصدارات موثوقة.',
+  avatar_url: '',
+  skills: [],
+  email: '',
+  phone: '',
+  whatsapp: '',
+  social_links: {},
+  default_view_mode: 'grid'
+};
+
+function normalizeViewMode(mode) {
+  return ALLOWED_VIEW_MODES.includes(mode) ? mode : 'grid';
+}
+
+function readSavedViewMode() {
+  try {
+    const saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+    return ALLOWED_VIEW_MODES.includes(saved) ? saved : '';
+  } catch {
+    return '';
+  }
+}
+
+let categoriesList = [];
+let categoriesById = new Map();
+let appsList = [];
+let detailsCacheById = new Map();
+let developerProfile = { ...DEFAULT_DEVELOPER_PROFILE };
+let activeCategoryId = 'all';
+let activePlatform = 'all';
+let activeSort = 'featured';
+let activeViewMode = readSavedViewMode() || 'grid';
+let isLoading = true;
+let loadError = '';
+let activeModalAppId = '';
+let inFlightCatalogPromise = null;
+const inFlightDetailsMap = new Map();
+
+const searchInput = document.getElementById('search');
+const headerSearchInput = document.getElementById('headerSearch');
+const sortSelect = document.getElementById('sortSelect');
+const viewModeToggle = document.getElementById('viewModeToggle');
+const appGridEl = document.getElementById('appGrid');
+const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+const refreshCatalogBtn = document.getElementById('refreshCatalogBtn');
+const cacheStatusNote = document.getElementById('cacheStatusNote');
+const catalogNotice = document.getElementById('catalogNotice');
+const catalogNoticeText = document.getElementById('catalogNoticeText');
+const detailsDialog = document.getElementById('details');
+const modalTopbarTitle = document.getElementById('modalTopbarTitle');
+const modalBottomBar = document.getElementById('modalBottomBar');
+const modalShareBtn = document.getElementById('modalShareBtn');
+const categoriesSheet = document.getElementById('categoriesSheet');
+const categoriesSheetTrigger = document.getElementById('categoriesSheetTrigger');
+const categoriesTriggerLabel = document.getElementById('categoriesTriggerLabel');
+const categoriesSheetList = document.getElementById('categoriesSheetList');
+const categoriesSheetCloseBtn = document.getElementById('categoriesSheetCloseBtn');
+const platformFilterList = document.getElementById('platformFilterList');
+const bottomNavCategoriesBtn = document.getElementById('bottomNavCategoriesBtn');
+const mobileBottomNav = document.getElementById('mobileBottomNav');
+const toastContainer = document.getElementById('toastContainer');
+const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+const mobileNavDrawer = document.getElementById('mobileNavDrawer');
+const mobileNavBackdrop = document.getElementById('mobileNavBackdrop');
+const mobileNavCloseBtn = document.getElementById('mobileNavCloseBtn');
+
+function showToast(message, type = 'info') {
+  if (!toastContainer || !message) return;
+  const item = document.createElement('div');
+  item.className = `toast-item ${type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : ''}`;
+  item.textContent = message;
+  toastContainer.appendChild(item);
+  requestAnimationFrame(() => item.classList.add('is-visible'));
+  setTimeout(() => {
+    item.classList.remove('is-visible');
+    setTimeout(() => item.remove(), 220);
+  }, 2600);
+}
+
+function applyViewMode(mode, { persist = true, animate = false } = {}) {
+  const nextMode = normalizeViewMode(mode);
+  const changed = nextMode !== activeViewMode;
+  activeViewMode = nextMode;
+
+  if (appGridEl) {
+    if (animate && changed) {
+      appGridEl.classList.add('is-switching');
+      requestAnimationFrame(() => {
+        appGridEl.classList.toggle('is-list-view', activeViewMode === 'list');
+        appGridEl.classList.toggle('is-cards-view', activeViewMode === 'cards');
+        setTimeout(() => appGridEl.classList.remove('is-switching'), 140);
+      });
+    } else {
+      appGridEl.classList.toggle('is-list-view', activeViewMode === 'list');
+      appGridEl.classList.toggle('is-cards-view', activeViewMode === 'cards');
+    }
+  }
+
+  if (viewModeToggle) {
+    viewModeToggle.querySelectorAll('[data-view-mode]').forEach((btn) => {
+      const isActive = btn.getAttribute('data-view-mode') === activeViewMode;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  if (persist) {
+    try {
+      localStorage.setItem(VIEW_MODE_STORAGE_KEY, activeViewMode);
+    } catch {
+      // Ignore storage errors in private browsing mode
+    }
+  }
+
+  if (!isLoading || appsList.length) {
+    renderApps();
+  } else {
+    renderApps();
+  }
+}
+
+function setMobileDrawerOpen(isOpen) {
+  mobileNavDrawer.classList.toggle('is-open', isOpen);
+  mobileNavBackdrop.classList.toggle('hidden', !isOpen);
+  document.body.classList.toggle('drawer-open', isOpen);
+  mobileMenuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+}
+
+mobileMenuToggle.addEventListener('click', () => setMobileDrawerOpen(true));
+mobileNavCloseBtn.addEventListener('click', () => setMobileDrawerOpen(false));
+mobileNavBackdrop.addEventListener('click', () => setMobileDrawerOpen(false));
+mobileNavDrawer.addEventListener('click', (e) => {
+  if (e.target.closest('[data-drawer-link]')) {
+    setMobileDrawerOpen(false);
+  }
+});
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+}
+
+function safeURL(value) {
+  if (!value || typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function formatFileSize(bytes) {
+  const num = Number(bytes);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  if (num < 1024 * 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(num / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function formatDateAr(isoStr) {
+  if (!isoStr) return '';
+  const date = new Date(isoStr);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatPlatform(platform) {
+  const key = String(platform ?? '').trim().toLowerCase();
+  return PLATFORM_LABELS[key] || platform || 'Android';
+}
+
+function parseScreenshots(raw) {
+  if (!raw) return [];
+  let list = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch {
+        list = [];
+      }
+    } else if (trimmed) {
+      list = trimmed.split(/[\n,]+/).map((s) => s.trim());
+    }
+  }
+  return list.map(safeURL).filter(Boolean);
+}
+
+function sanitizePublishedCategory(c) {
+  if (!c || !c.id || !c.name) return null;
+  return {
+    id: String(c.id),
+    name: String(c.name),
+    name_en: c.name_en ? String(c.name_en) : '',
+    slug: c.slug ? String(c.slug) : '',
+    icon: c.icon ? String(c.icon) : '',
+    sort_order: Number(c.sort_order) || 0
+  };
+}
+
+function sanitizePublishedVersion(v) {
+  if (!v || !v.id || v.is_published !== true) return null;
+  return {
+    id: String(v.id),
+    app_id: v.app_id ? String(v.app_id) : '',
+    version: v.version ? String(v.version) : '',
+    build_number: v.build_number ?? null,
+    release_notes: v.release_notes ? String(v.release_notes) : '',
+    download_url: safeURL(v.download_url),
+    file_size_bytes: v.file_size_bytes ?? null,
+    min_android_version: v.min_android_version ? String(v.min_android_version) : '',
+    is_latest: Boolean(v.is_latest),
+    is_published: true,
+    published_at: v.published_at || null,
+    created_at: v.created_at || null
+  };
+}
+
+function sanitizePublishedApp(a, existingApp = null, cachedDetail = null) {
+  if (!a || !a.id || a.status !== 'published') return null;
+  const embeddedVersions = Array.isArray(a.app_versions)
+    ? a.app_versions.map(sanitizePublishedVersion).filter(Boolean)
+    : [];
+  const latestVersion =
+    embeddedVersions.find((v) => v.is_latest === true) ||
+    embeddedVersions[0] ||
+    (a.latestVersion ? sanitizePublishedVersion(a.latestVersion) : null);
+
+  const mergedDetail = cachedDetail || (existingApp && existingApp.detailsLoaded ? {
+    description: existingApp.description,
+    screenshots: existingApp.screenshots,
+    publishedVersions: existingApp.publishedVersions,
+    detailsLoaded: true
+  } : null);
+
+  const detailsStillCurrent = Boolean(
+    mergedDetail &&
+    mergedDetail.detailsLoaded &&
+    (!latestVersion ||
+      (Array.isArray(mergedDetail.publishedVersions) &&
+        mergedDetail.publishedVersions.some((v) => v.id === latestVersion.id)))
+  );
+
+  return {
+    id: String(a.id),
+    category_id: a.category_id ? String(a.category_id) : '',
+    name: String(a.name || ''),
+    name_en: a.name_en ? String(a.name_en) : '',
+    slug: a.slug ? String(a.slug) : '',
+    short_description: a.short_description ? String(a.short_description) : '',
+    icon_url: safeURL(a.icon_url),
+    platform: a.platform ? String(a.platform) : 'android',
+    status: 'published',
+    featured: Boolean(a.featured),
+    sort_order: Number(a.sort_order) || 0,
+    created_at: a.created_at || null,
+    latestVersion,
+    description: mergedDetail ? (mergedDetail.description || '') : (a.description ? String(a.description) : ''),
+    screenshots: mergedDetail ? (mergedDetail.screenshots || []) : (a.screenshots || null),
+    publishedVersions: detailsStillCurrent && Array.isArray(mergedDetail.publishedVersions)
+      ? mergedDetail.publishedVersions
+      : (latestVersion ? [latestVersion] : []),
+    detailsLoaded: detailsStillCurrent,
+    detailsError: ''
+  };
+}
+
+function readPublicCache() {
+  try {
+    const raw = localStorage.getItem(PUBLIC_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== 1 || !Number.isFinite(parsed.updatedAt)) {
+      return null;
+    }
+    const ageMs = Date.now() - parsed.updatedAt;
+    if (ageMs < 0 || ageMs > CACHE_MAX_AGE_MS) {
+      return null;
+    }
+    const cats = Array.isArray(parsed.categories)
+      ? parsed.categories.map(sanitizePublishedCategory).filter(Boolean)
+      : [];
+    const detailsObj = parsed.detailsByAppId && typeof parsed.detailsByAppId === 'object'
+      ? parsed.detailsByAppId
+      : {};
+    const detailMap = new Map();
+    for (const [k, val] of Object.entries(detailsObj)) {
+      if (val && typeof val === 'object') {
+        detailMap.set(String(k), {
+          description: val.description ? String(val.description) : '',
+          screenshots: Array.isArray(val.screenshots) ? val.screenshots.map(safeURL).filter(Boolean) : [],
+          publishedVersions: Array.isArray(val.publishedVersions)
+            ? val.publishedVersions.map(sanitizePublishedVersion).filter(Boolean)
+            : [],
+          detailsLoaded: Boolean(val.detailsLoaded)
+        });
+      }
+    }
+    const apps = Array.isArray(parsed.apps)
+      ? parsed.apps
+        .map((a) => sanitizePublishedApp(a, null, detailMap.get(String(a && a.id)) || null))
+        .filter(Boolean)
+      : [];
+    return {
+      updatedAt: parsed.updatedAt,
+      ageMs,
+      developerProfile: parsed.developerProfile || null,
+      categories: cats,
+      apps,
+      detailMap
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePublicCache(updatedAt = Date.now()) {
+  try {
+    const detailsByAppId = {};
+    for (const app of appsList) {
+      if (app.status === 'published' && app.detailsLoaded) {
+        detailsByAppId[app.id] = {
+          description: app.description || '',
+          screenshots: parseScreenshots(app.screenshots),
+          publishedVersions: (app.publishedVersions || []).filter((v) => v.is_published === true),
+          detailsLoaded: true
+        };
+      }
+    }
+    for (const [id, det] of detailsCacheById.entries()) {
+      if (!detailsByAppId[id] && det && det.detailsLoaded) {
+        detailsByAppId[id] = det;
+      }
+    }
+
+    const payload = {
+      version: 1,
+      updatedAt,
+      developerProfile,
+      categories: categoriesList.map(sanitizePublishedCategory).filter(Boolean),
+      apps: appsList
+        .filter((a) => a.status === 'published')
+        .map((a) => ({
+          id: a.id,
+          category_id: a.category_id,
+          name: a.name,
+          name_en: a.name_en,
+          slug: a.slug,
+          short_description: a.short_description,
+          icon_url: a.icon_url,
+          screenshots: parseScreenshots(a.screenshots),
+          platform: a.platform,
+          status: 'published',
+          featured: a.featured,
+          sort_order: a.sort_order,
+          created_at: a.created_at,
+          latestVersion: a.latestVersion && a.latestVersion.is_published === true ? a.latestVersion : null
+        })),
+      detailsByAppId
+    };
+
+    localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private-mode restriction
+  }
+}
+
+function sanitizeDeveloperProfile(row) {
+  if (!row || typeof row !== 'object') {
+    return { ...DEFAULT_DEVELOPER_PROFILE };
+  }
+  const rawSkills = Array.isArray(row.skills)
+    ? row.skills
+    : (typeof row.skills === 'string' ? row.skills.split(/[\n,،]+/) : []);
+  const cleanSkills = rawSkills.map((s) => String(s || '').trim()).filter(Boolean);
+  const socials = row.social_links && typeof row.social_links === 'object' ? row.social_links : {};
+  return {
+    display_name: String(row.display_name || '').trim() || DEFAULT_DEVELOPER_PROFILE.display_name,
+    headline: String(row.headline || '').trim() || DEFAULT_DEVELOPER_PROFILE.headline,
+    bio: String(row.bio || '').trim() || DEFAULT_DEVELOPER_PROFILE.bio,
+    avatar_url: safeURL(row.avatar_url),
+    skills: cleanSkills,
+    email: String(row.email || '').trim(),
+    phone: String(row.phone || '').trim(),
+    whatsapp: String(row.whatsapp || '').trim(),
+    social_links: {
+      github: safeURL(socials.github),
+      linkedin: safeURL(socials.linkedin),
+      x: safeURL(socials.x),
+      telegram: safeURL(socials.telegram),
+      website: safeURL(socials.website)
+    },
+    default_view_mode: normalizeViewMode(row.default_view_mode)
+  };
+}
+
+function renderDeveloperProfile() {
+  const prof = developerProfile || DEFAULT_DEVELOPER_PROFILE;
+  const heroOwnerEl = document.getElementById('heroOwnerName');
+  const avatarEl = document.getElementById('devProfileAvatar');
+  const nameEl = document.getElementById('devProfileName');
+  const headlineEl = document.getElementById('devProfileHeadline');
+  const bioEl = document.getElementById('devProfileBio');
+  const skillsEl = document.getElementById('devProfileSkills');
+  const projectsEl = document.getElementById('devProfileProjects');
+  const contactBtnsEl = document.getElementById('devContactButtons');
+  const socialLinksEl = document.getElementById('devSocialLinks');
+  const contactEmptyEl = document.getElementById('devContactEmptyNote');
+
+  if (heroOwnerEl) heroOwnerEl.textContent = prof.display_name;
+  if (nameEl) nameEl.textContent = prof.display_name;
+  if (headlineEl) headlineEl.textContent = prof.headline;
+  if (bioEl) bioEl.textContent = prof.bio;
+
+  if (avatarEl) {
+    const initials = prof.display_name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || 'NM';
+
+    if (prof.avatar_url) {
+      avatarEl.innerHTML = `
+        <img
+          src="${escapeHTML(prof.avatar_url)}"
+          alt="${escapeHTML(prof.display_name)}"
+          referrerpolicy="no-referrer"
+          onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
+        >
+        <span class="hidden">${escapeHTML(initials)}</span>
+      `;
+    } else {
+      avatarEl.textContent = initials;
+    }
+  }
+
+  if (skillsEl) {
+    const derivedPlatforms = Array.from(
+      new Set(appsList.map((a) => formatPlatform(a.platform)).filter(Boolean))
+    );
+    const skillsToShow = prof.skills.length
+      ? prof.skills
+      : (derivedPlatforms.length ? derivedPlatforms.map((p) => `تطوير ${p}`) : ['تطوير تطبيقات Android', 'واجهات الويب الحديثة', 'بناء الأنظمة الرقمية']);
+    skillsEl.innerHTML = skillsToShow
+      .map((skill) => `<span class="skill-item">${escapeHTML(skill)}</span>`)
+      .join('');
+  }
+
+  if (projectsEl) {
+    if (isLoading && !appsList.length) {
+      projectsEl.innerHTML = '<div class="skill-item">جاري تحميل المشاريع المنشورة...</div>';
+    } else if (!appsList.length) {
+      projectsEl.innerHTML = '<div class="skill-item">ستظهر مشاريع وتطبيقات المطور هنا فور نشرها.</div>';
+    } else {
+      const showcaseApps = sortApps(appsList).slice(0, 6);
+      projectsEl.innerHTML = showcaseApps.map((a) => {
+        const cat = categoriesById.get(String(a.category_id));
+        const verText = a.latestVersion?.version ? `v${a.latestVersion.version}` : formatPlatform(a.platform);
+        return `
+          <button type="button" class="dev-project-btn" data-details-id="${escapeHTML(a.id)}">
+            <span class="dev-project-main">
+              <span class="dev-project-icon">${renderAppIcon(a, cat, { lazy: true })}</span>
+              <span style="min-width:0">
+                <span class="dev-project-name" style="display:block">${escapeHTML(a.name)}</span>
+                <span class="dev-project-meta">${escapeHTML([cat ? cat.name : '', verText].filter(Boolean).join(' · '))}</span>
+              </span>
+            </span>
+            <span style="color:var(--blue);font-size:12.5px;font-weight:700;flex-shrink:0">التفاصيل ←</span>
+          </button>
+        `;
+      }).join('');
+    }
+  }
+
+  const contactItems = [];
+  if (prof.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(prof.email)) {
+    contactItems.push(
+      `<a class="contact-btn contact-btn-email" href="mailto:${escapeHTML(prof.email)}">تواصل عبر البريد الإلكتروني</a>`
+    );
+  }
+  const cleanTel = prof.phone.replace(/[^+\d]/g, '');
+  if (cleanTel.length >= 6) {
+    contactItems.push(
+      `<a class="contact-btn contact-btn-phone" href="tel:${escapeHTML(cleanTel)}">اتصال هاتفي</a>`
+    );
+  }
+  const waDigits = (prof.whatsapp || prof.phone || '').replace(/\D/g, '');
+  if (prof.whatsapp && waDigits.length >= 7) {
+    contactItems.push(
+      `<a class="contact-btn contact-btn-whatsapp" href="https://wa.me/${escapeHTML(waDigits)}" target="_blank" rel="noopener noreferrer">تواصل عبر WhatsApp</a>`
+    );
+  }
+  if (contactBtnsEl) {
+    contactBtnsEl.innerHTML = contactItems.join('');
+  }
+
+  const socialDefs = [
+    { key: 'github', label: 'GitHub' },
+    { key: 'linkedin', label: 'LinkedIn' },
+    { key: 'x', label: 'X / Twitter' },
+    { key: 'telegram', label: 'Telegram' },
+    { key: 'website', label: 'الموقع الشخصي' }
+  ];
+  const socialLinksHtml = socialDefs
+    .filter((item) => Boolean(prof.social_links && prof.social_links[item.key]))
+    .map(
+      (item) => `<a class="social-link-btn ltr-text" href="${escapeHTML(prof.social_links[item.key])}" target="_blank" rel="noopener noreferrer">${escapeHTML(item.label)} ↗</a>`
+    )
+    .join('');
+
+  if (socialLinksEl) {
+    socialLinksEl.innerHTML = socialLinksHtml;
+    socialLinksEl.classList.toggle('hidden', !socialLinksHtml);
+  }
+
+  if (contactEmptyEl) {
+    const hasAnyContact = contactItems.length > 0 || Boolean(socialLinksHtml);
+    contactEmptyEl.classList.toggle('hidden', hasAnyContact);
+  }
+}
+
+function formatNetworkErrorMessage(err) {
+  if (err && err.kind === 'offline') {
+    return 'لا يوجد اتصال بالإنترنت حالياً. تحقق من الشبكة ثم اضغط إعادة المحاولة.';
+  }
+  if (err && err.kind === 'timeout') {
+    return 'استغرق الاتصال بخادم التطبيقات وقتاً أطول من المعتاد. اضغط إعادة المحاولة.';
+  }
+  return 'تعذر تحميل التطبيقات من الخادم حالياً. تحقق من اتصالك ثم اضغط إعادة المحاولة.';
+}
+
+function updateCacheStatusUI(text = '') {
+  if (!text) {
+    cacheStatusNote.textContent = '';
+    cacheStatusNote.classList.add('hidden');
+    return;
+  }
+  cacheStatusNote.textContent = text;
+  cacheStatusNote.classList.remove('hidden');
+}
+
+function setCatalogNotice(message = '') {
+  if (!message) {
+    catalogNoticeText.textContent = '';
+    catalogNotice.classList.add('hidden');
+    return;
+  }
+  catalogNoticeText.textContent = message;
+  catalogNotice.classList.remove('hidden');
+}
+
+function renderAppIcon(app, category, { lazy = true } = {}) {
+  const iconHref = safeURL(app.icon_url);
+  const fallbackSymbol = escapeHTML((category && category.icon) || '📱');
+  if (iconHref) {
+    return `
+      <img
+        src="${escapeHTML(iconHref)}"
+        alt="${escapeHTML(app.name)}"
+        loading="${lazy ? 'lazy' : 'eager'}"
+        decoding="async"
+        width="72"
+        height="72"
+        referrerpolicy="no-referrer"
+        onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
+      >
+      <span class="app-icon-fallback hidden">${fallbackSymbol}</span>
+    `;
+  }
+  return `<span class="app-icon-fallback">${fallbackSymbol}</span>`;
+}
+
+function buildAppCardHTML(app, isFeaturedStyle = false, viewMode = 'grid') {
+  const cat = categoriesById.get(String(app.category_id));
+  const catName = cat ? cat.name : '';
+  const subtitle = [app.name_en, catName].filter(Boolean).join(' · ');
+  const cardSummary = app.short_description || app.description || 'تطبيق من تصميم وتطوير ناصر عبر منصة Nasser Apps.';
+  const latest = app.latestVersion;
+  const versionText = latest && latest.version ? `v${latest.version}` : 'قريباً';
+  const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '';
+  const buildText = latest && latest.build_number ? `Build ${latest.build_number}` : '';
+  const dateText = latest && (latest.published_at || latest.created_at) ? formatDateAr(latest.published_at || latest.created_at) : '';
+  const rawDownloadHref = latest ? safeURL(latest.download_url) : '';
+  const downloadHref = rawDownloadHref
+    ? buildTrackedDownloadUrl(app.id, latest.id, 'card')
+    : '';
+  const platformLabel = formatPlatform(app.platform);
+  const screenshots = parseScreenshots(app.screenshots);
+  const coverSrc = screenshots[0] || '';
+
+  const showcaseHtml = !isFeaturedStyle && viewMode === 'cards'
+    ? `
+      <div class="app-card-showcase" aria-hidden="true">
+        ${coverSrc
+          ? `<img src="${escapeHTML(coverSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
+          : `<div class="app-card-showcase-pattern">
+              <div>
+                <div class="app-card-showcase-sub">${escapeHTML(catName || platformLabel)}</div>
+                <div class="app-card-showcase-title">${escapeHTML(app.name_en || app.name)}</div>
+              </div>
+              <span class="ltr-text" style="color:#F5B942;font-weight:700;font-size:13px">${escapeHTML(versionText)}</span>
+            </div>`
+        }
+      </div>
+    `
+    : '';
+
+  const extraMetaHtml = !isFeaturedStyle && viewMode === 'list'
+    ? `
+      ${buildText ? `<span class="meta-sep" aria-hidden="true">·</span><span class="tabular">${escapeHTML(buildText)}</span>` : ''}
+      ${dateText ? `<span class="meta-sep" aria-hidden="true">·</span><span class="tabular">${escapeHTML(dateText)}</span>` : ''}
+    `
+    : '';
+
+  return `
+    <article class="app-card ${isFeaturedStyle ? 'featured-card' : ''}" data-app-card-id="${escapeHTML(app.id)}">
+      <div class="app-card-main">
+        ${showcaseHtml}
+        <div class="app-card-head">
+          <div class="app-icon-box">${renderAppIcon(app, cat, { lazy: true })}</div>
+          <div class="app-title-wrap">
+            <div class="app-title-row">
+              <h3 class="app-title">${escapeHTML(app.name)}</h3>
+              ${app.featured ? '<span class="featured-marker">★ مميز</span>' : ''}
+            </div>
+            <div class="app-sub">${escapeHTML(subtitle || platformLabel)}</div>
+          </div>
+        </div>
+        <p class="app-summary">${escapeHTML(cardSummary)}</p>
+      </div>
+
+      <div class="app-card-side">
+        <div class="app-meta-line">
+          <span class="meta-strong">${escapeHTML(platformLabel)}</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="tabular meta-strong ltr-text">${escapeHTML(versionText)}</span>
+          ${sizeText ? `<span class="meta-sep" aria-hidden="true">·</span><span class="tabular">${escapeHTML(sizeText)}</span>` : ''}
+          ${extraMetaHtml}
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn btn-secondary" data-details-id="${escapeHTML(app.id)}" aria-label="عرض تفاصيل ${escapeHTML(app.name)}">التفاصيل</button>
+          ${downloadHref
+            ? `<a class="btn btn-primary card-download-btn" href="${escapeHTML(downloadHref)}" data-dl-app-id="${escapeHTML(app.id)}" data-dl-version-id="${escapeHTML(latest.id)}" data-dl-source="card" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
+            : `<button type="button" class="btn btn-disabled card-download-btn" disabled>قريباً</button>`
+          }
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function updateFilterTriggerState() {
+  if (categoriesSheetTrigger && categoriesTriggerLabel) {
+    const activeCat = categoriesById.get(String(activeCategoryId));
+    const parts = [];
+    if (activeCat) parts.push(activeCat.name);
+    if (activePlatform !== 'all') parts.push(formatPlatform(activePlatform));
+    categoriesTriggerLabel.textContent = parts.length ? parts.join(' · ') : 'التصنيفات والفلتر';
+    categoriesSheetTrigger.classList.toggle('has-filter', parts.length > 0);
+  }
+  if (platformFilterList) {
+    platformFilterList.querySelectorAll('[data-platform-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-platform-filter') === activePlatform);
+    });
+  }
+}
+
+function renderCategories() {
+  const el = document.getElementById('categories');
+  if (isLoading && !categoriesList.length) {
+    el.innerHTML = Array.from({ length: 4 })
+      .map(() => '<div class="skel" style="width:96px;height:44px;border-radius:11px;flex-shrink:0"></div>')
+      .join('');
+    return;
+  }
+
+  const countByCat = new Map();
+  for (const app of appsList) {
+    const key = String(app.category_id);
+    countByCat.set(key, (countByCat.get(key) || 0) + 1);
+  }
+
+  const buttons = [
+    `<button type="button" class="category-btn ${activeCategoryId === 'all' ? 'active' : ''}" data-category-id="all">
+      <span class="cat-icon" aria-hidden="true">❖</span>
+      <span>الكل</span>
+      <span class="cat-count tabular">${appsList.length}</span>
+    </button>`,
+    ...categoriesList.map((c) => {
+      const active = String(c.id) === String(activeCategoryId);
+      const count = countByCat.get(String(c.id)) || 0;
+      return `
+        <button type="button" class="category-btn ${active ? 'active' : ''}" data-category-id="${escapeHTML(c.id)}">
+          ${c.icon ? `<span class="cat-icon" aria-hidden="true">${escapeHTML(c.icon)}</span>` : ''}
+          <span>${escapeHTML(c.name)}</span>
+          <span class="cat-count tabular">${count}</span>
+        </button>
+      `;
+    })
+  ];
+  el.innerHTML = buttons.join('');
+
+  if (categoriesSheetList) {
+    categoriesSheetList.innerHTML = [
+      `<button type="button" class="sheet-option-btn ${activeCategoryId === 'all' ? 'active' : ''}" data-sheet-category="all">
+        <span>كل التصنيفات</span>
+        <span class="tabular">${appsList.length}</span>
+      </button>`,
+      ...categoriesList.map((c) => {
+        const active = String(c.id) === String(activeCategoryId);
+        const count = countByCat.get(String(c.id)) || 0;
+        return `
+          <button type="button" class="sheet-option-btn ${active ? 'active' : ''}" data-sheet-category="${escapeHTML(c.id)}">
+            <span>${c.icon ? `${escapeHTML(c.icon)} ` : ''}${escapeHTML(c.name)}</span>
+            <span class="tabular">${count}</span>
+          </button>
+        `;
+      })
+    ].join('');
+  }
+
+  updateFilterTriggerState();
+}
+
+function renderFeaturedApps() {
+  const section = document.getElementById('featuredSection');
+  const grid = document.getElementById('featuredGrid');
+
+  if ((isLoading && !appsList.length) || loadError) {
+    section.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  const featuredApps = appsList.filter((a) => a.featured === true);
+  document.getElementById('featuredCount').textContent = String(featuredApps.length);
+
+  if (!featuredApps.length) {
+    section.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  section.classList.remove('hidden');
+  grid.innerHTML = featuredApps.map((a) => buildAppCardHTML(a, true)).join('');
+}
+
+function setCategory(categoryId) {
+  activeCategoryId = categoryId;
+  renderCategories();
+  renderApps();
+}
+
+function setPlatformFilter(platformKey) {
+  activePlatform = platformKey || 'all';
+  updateFilterTriggerState();
+  renderApps();
+}
+
+function renderSkeletonGrid() {
+  if (activeViewMode === 'list') {
+    return Array.from({ length: 3 }).map(() => `
+      <div class="skeleton-card skeleton-list-card" aria-hidden="true">
+        <div style="display:flex;gap:14px;align-items:center;flex:1;min-width:0">
+          <div class="skel" style="width:64px;height:64px;border-radius:15px;flex-shrink:0"></div>
+          <div style="flex:1;min-width:0">
+            <div class="skel" style="height:16px;width:45%;margin-bottom:8px"></div>
+            <div class="skel" style="height:12px;width:30%;margin-bottom:10px"></div>
+            <div class="skel" style="height:12px;width:82%"></div>
+          </div>
+        </div>
+        <div class="skeleton-list-actions">
+          <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
+          <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  return Array.from({ length: 4 }).map(() => `
+    <div class="skeleton-card" aria-hidden="true">
+      <div class="skel" style="width:54px;height:54px;border-radius:14px;margin-bottom:10px"></div>
+      <div class="skel" style="height:15px;width:78%;margin-bottom:7px"></div>
+      <div class="skel" style="height:12px;width:54%;margin-bottom:12px"></div>
+      <div class="skel" style="height:12px;width:92%;margin-bottom:6px"></div>
+      <div class="skel" style="height:12px;width:72%;margin-bottom:14px"></div>
+      <div class="skel" style="height:42px;width:100%;border-radius:10px;margin-bottom:7px"></div>
+      <div class="skel" style="height:42px;width:100%;border-radius:10px"></div>
+    </div>
+  `).join('');
+}
+
+function sortApps(list) {
+  const copy = [...list];
+  if (activeSort === 'newest') {
+    copy.sort((a, b) => {
+      const ta = Date.parse(a.latestVersion?.published_at || a.created_at || '') || 0;
+      const tb = Date.parse(b.latestVersion?.published_at || b.created_at || '') || 0;
+      return tb - ta;
+    });
+    return copy;
+  }
+  if (activeSort === 'name') {
+    copy.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    return copy;
+  }
+  copy.sort((a, b) => {
+    if (a.featured !== b.featured) return a.featured ? -1 : 1;
+    if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+    const ta = Date.parse(a.created_at || '') || 0;
+    const tb = Date.parse(b.created_at || '') || 0;
+    return tb - ta;
+  });
+  return copy;
+}
+
+function renderApps() {
+  const grid = document.getElementById('appGrid');
+  const resultCountEl = document.getElementById('resultCount');
+  const appCountEl = document.getElementById('appCount');
+  const categoryCountEl = document.getElementById('categoryCount');
+  const featuredCountEl = document.getElementById('featuredCount');
+
+  if (isLoading && !appsList.length) {
+    resultCountEl.textContent = 'جاري تحميل التطبيقات...';
+    appCountEl.textContent = '...';
+    categoryCountEl.textContent = '...';
+    featuredCountEl.textContent = '...';
+    clearFiltersBtn.classList.add('hidden');
+    grid.innerHTML = renderSkeletonGrid();
+    return;
+  }
+
+  if (loadError && !appsList.length) {
+    resultCountEl.textContent = 'تعذر التحميل';
+    appCountEl.textContent = '0';
+    categoryCountEl.textContent = '0';
+    featuredCountEl.textContent = '0';
+    clearFiltersBtn.classList.add('hidden');
+    grid.innerHTML = `
+      <div class="state-panel error-panel">
+        <div class="state-icon" aria-hidden="true">!</div>
+        <h3>تعذر تحميل التطبيقات</h3>
+        <p>${escapeHTML(loadError)}</p>
+        <button type="button" class="btn btn-primary" data-retry="true">إعادة المحاولة</button>
+      </div>
+    `;
+    return;
+  }
+
+  const query = searchInput.value.trim().toLowerCase();
+  const hasFilters = activeCategoryId !== 'all' || activePlatform !== 'all' || query.length > 0 || activeSort !== 'featured';
+  clearFiltersBtn.classList.toggle('hidden', !hasFilters);
+
+  const filtered = sortApps(appsList.filter((a) => {
+    const matchesCategory = activeCategoryId === 'all' || String(a.category_id) === String(activeCategoryId);
+    const matchesPlatform = activePlatform === 'all' || String(a.platform || 'android').toLowerCase() === activePlatform;
+    const cat = categoriesById.get(String(a.category_id));
+    const text = [
+      a.name,
+      a.name_en,
+      a.short_description,
+      a.description,
+      a.platform,
+      cat ? cat.name : '',
+      cat ? cat.name_en : ''
+    ].filter(Boolean).join(' ').toLowerCase();
+    return matchesCategory && matchesPlatform && text.includes(query);
+  }));
+
+  appCountEl.textContent = String(appsList.length);
+  categoryCountEl.textContent = String(categoriesList.length);
+  resultCountEl.textContent = `${filtered.length} من ${appsList.length} تطبيق`;
+
+  if (!appsList.length) {
+    grid.innerHTML = `
+      <div class="state-panel">
+        <div class="state-icon" aria-hidden="true">📦</div>
+        <h3>لا توجد تطبيقات منشورة حالياً</h3>
+        <p>سيتم عرض التطبيقات هنا فور نشرها واعتمادها عبر لوحة الإدارة.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (!filtered.length) {
+    grid.innerHTML = `
+      <div class="state-panel">
+        <div class="state-icon" aria-hidden="true">⌕</div>
+        <h3>لم يتم العثور على تطبيقات مطابقة</h3>
+        <p>جرّب تعديل كلمات البحث أو اختيار تصنيف آخر.</p>
+        <button type="button" class="btn btn-secondary" data-clear-filters="true">عرض جميع التطبيقات</button>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((a) => buildAppCardHTML(a, false, activeViewMode)).join('');
+}
+
+function renderModalContent(a, { loadingDetails = false } = {}) {
+  const cat = categoriesById.get(String(a.category_id));
+  const catName = cat ? cat.name : '';
+  const subtitle = [a.name_en, catName].filter(Boolean).join(' · ');
+  const latest = a.latestVersion;
+  const versionText = latest && latest.version ? latest.version : 'قريباً';
+  const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '';
+  const rawDownloadHref = latest ? safeURL(latest.download_url) : '';
+  const downloadHrefBottom = rawDownloadHref
+    ? buildTrackedDownloadUrl(a.id, latest.id, 'modal_bottom')
+    : '';
+  const downloadHrefBox = rawDownloadHref
+    ? buildTrackedDownloadUrl(a.id, latest.id, 'modal_box')
+    : '';
+  const screenshots = parseScreenshots(a.screenshots);
+  const platformLabel = formatPlatform(a.platform);
+  const publishedVersions = Array.isArray(a.publishedVersions) ? a.publishedVersions : [];
+
+  const detailsStatusHtml = loadingDetails
+    ? `<div class="modal-inline-status" style="margin-top:14px"><span>جاري تحميل الوصف الكامل وسجل الإصدارات...</span></div>`
+    : (a.detailsError
+      ? `<div class="modal-inline-status is-error" style="margin-top:14px">
+          <span>${escapeHTML(a.detailsError)}</span>
+          <button type="button" class="clear-filter-btn" data-retry-details="${escapeHTML(a.id)}">إعادة تحميل التفاصيل</button>
+        </div>`
+      : '');
+
+  const screenshotsHtml = screenshots.length
+    ? `
+      <div class="modal-section">
+        <h4 class="modal-section-title">صور التطبيق</h4>
+        <div class="screenshots-strip">
+          ${screenshots.map((src, idx) => `
+            <a class="screenshot-link" href="${escapeHTML(src)}" target="_blank" rel="noopener noreferrer">
+              <img
+                src="${escapeHTML(src)}"
+                alt="${escapeHTML(a.name)} - صورة ${idx + 1}"
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+                onerror="this.closest('a').classList.add('hidden')"
+              >
+            </a>
+          `).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  const releaseNotesHtml = latest && latest.release_notes
+    ? `
+      <div class="modal-section">
+        <h4 class="modal-section-title">ملاحظات التحديث (${escapeHTML(versionText)})</h4>
+        <div class="release-notes-box">${escapeHTML(latest.release_notes)}</div>
+      </div>
+    `
+    : '';
+
+  const versionsHistoryHtml = publishedVersions.length
+    ? `
+      <div class="modal-section">
+        <h4 class="modal-section-title">سجل الإصدارات المنشورة</h4>
+        <div class="versions-history">
+          ${publishedVersions.map((ver) => {
+            const rawVerHref = safeURL(ver.download_url);
+            const verHref = rawVerHref
+              ? buildTrackedDownloadUrl(a.id, ver.id, 'version_history')
+              : '';
+            const verSize = formatFileSize(ver.file_size_bytes);
+            const verDate = formatDateAr(ver.published_at || ver.created_at);
+            return `
+              <div class="version-history-row">
+                <div>
+                  <strong class="tabular ltr-text">v${escapeHTML(ver.version)}</strong>
+                  ${ver.is_latest ? '<span style="color:#2563EB;font-size:12px;font-weight:700;margin-inline-start:6px">الأحدث</span>' : ''}
+                  <div class="version-history-meta tabular">
+                    ${[verDate, verSize, ver.min_android_version ? `Android ${ver.min_android_version}` : ''].filter(Boolean).join(' · ') || 'إصدار منشور'}
+                  </div>
+                </div>
+                ${verHref
+                  ? `<a class="btn btn-secondary" style="min-height:40px;padding:7px 14px;font-size:13px" href="${escapeHTML(verHref)}" data-dl-app-id="${escapeHTML(a.id)}" data-dl-version-id="${escapeHTML(ver.id)}" data-dl-source="version_history" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
+                  : '<span style="font-size:12px;color:#94A3B8">غير متاح</span>'
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  if (modalTopbarTitle) {
+    modalTopbarTitle.textContent = a.name || 'تفاصيل التطبيق';
+  }
+
+  if (modalBottomBar) {
+    modalBottomBar.innerHTML = `
+      <div class="modal-bottom-meta">
+        <strong>${escapeHTML(a.name)}</strong>
+        <span class="tabular">${escapeHTML([versionText === 'قريباً' ? versionText : `v${versionText}`, sizeText || platformLabel].filter(Boolean).join(' · '))}</span>
+      </div>
+      ${downloadHrefBottom
+        ? `<a class="btn btn-primary modal-bottom-cta" href="${escapeHTML(downloadHrefBottom)}" data-dl-app-id="${escapeHTML(a.id)}" data-dl-version-id="${escapeHTML(latest.id)}" data-dl-source="modal_bottom" target="_blank" rel="noopener noreferrer" download>تنزيل APK الآن</a>`
+        : `<button type="button" class="btn btn-disabled modal-bottom-cta" disabled>قريباً</button>`
+      }
+    `;
+  }
+
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-hero">
+      <div class="modal-app-id">
+        <div class="app-icon-box modal-icon">${renderAppIcon(a, cat, { lazy: false })}</div>
+        <div>
+          <h2 id="modalAppTitle">${escapeHTML(a.name)}</h2>
+          ${subtitle ? `<div class="modal-app-sub">${escapeHTML(subtitle)}</div>` : ''}
+          ${a.featured ? '<div class="featured-marker" style="margin-top:4px">★ تطبيق مميز</div>' : ''}
+        </div>
+      </div>
+      <div class="modal-download-box">
+        ${downloadHrefBox
+          ? `<a class="btn btn-primary" href="${escapeHTML(downloadHrefBox)}" data-dl-app-id="${escapeHTML(a.id)}" data-dl-version-id="${escapeHTML(latest.id)}" data-dl-source="modal_box" target="_blank" rel="noopener noreferrer" download>تنزيل APK الآن</a>`
+          : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
+        }
+        <span class="modal-download-note tabular">${escapeHTML([versionText, sizeText].filter(Boolean).join(' · '))}</span>
+      </div>
+    </div>
+
+    ${detailsStatusHtml}
+
+    <div class="modal-section">
+      <h4 class="modal-section-title">نبذة عن التطبيق</h4>
+      <p class="modal-description">${escapeHTML(a.description || a.short_description || (loadingDetails ? 'جاري تحميل الوصف...' : 'لا يوجد وصف مفصل مضاف لهذا التطبيق حالياً.'))}</p>
+    </div>
+
+    <div class="modal-section">
+      <h4 class="modal-section-title">معلومات التطبيق والإصدار</h4>
+      <div class="specs-grid">
+        <div class="spec-item">
+          <span>المنصة</span>
+          <strong>${escapeHTML(platformLabel)}</strong>
+        </div>
+        <div class="spec-item">
+          <span>رقم الإصدار</span>
+          <strong class="tabular ltr-text">${escapeHTML(versionText)}</strong>
+        </div>
+        <div class="spec-item">
+          <span>حجم ملف APK</span>
+          <strong class="tabular">${escapeHTML(sizeText || 'غير محدد')}</strong>
+        </div>
+        ${latest && latest.build_number ? `
+          <div class="spec-item">
+            <span>رقم البناء</span>
+            <strong class="tabular">${escapeHTML(latest.build_number)}</strong>
+          </div>
+        ` : ''}
+        ${latest && latest.min_android_version ? `
+          <div class="spec-item">
+            <span>أقل إصدار Android</span>
+            <strong class="tabular ltr-text">${escapeHTML(latest.min_android_version)}</strong>
+          </div>
+        ` : ''}
+        ${latest && (latest.published_at || latest.created_at) ? `
+          <div class="spec-item">
+            <span>تاريخ النشر</span>
+            <strong class="tabular">${escapeHTML(formatDateAr(latest.published_at || latest.created_at))}</strong>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+
+    ${releaseNotesHtml}
+    ${screenshotsHtml}
+    ${versionsHistoryHtml}
+  `;
+}
+
+async function fetchAppDetails(id, { force = false } = {}) {
+  const key = String(id);
+  const app = appsList.find((x) => String(x.id) === key);
+  if (!app) return null;
+
+  if (app.detailsLoaded && !force) {
+    return app;
+  }
+
+  if (inFlightDetailsMap.has(key)) {
+    return inFlightDetailsMap.get(key);
+  }
+
+  const job = (async () => {
+    try {
+      app.detailsError = '';
+      const encodedId = encodeURIComponent(key);
+      const [appDetailRows, versionsRows] = await Promise.all([
+        fetchPublicRest(
+          `apps?select=id,description,screenshots&id=eq.${encodedId}&status=eq.published&limit=1`,
+          { timeoutMs: DETAILS_TIMEOUT_MS }
+        ),
+        fetchPublicRest(
+          `app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&app_id=eq.${encodedId}&is_published=eq.true&order=is_latest.desc,published_at.desc,created_at.desc`,
+          { timeoutMs: DETAILS_TIMEOUT_MS }
+        )
+      ]);
+
+      const detailRow = Array.isArray(appDetailRows) ? appDetailRows[0] : null;
+      const publishedVersions = Array.isArray(versionsRows)
+        ? versionsRows.map(sanitizePublishedVersion).filter(Boolean)
+        : [];
+      const latestVersion =
+        publishedVersions.find((v) => v.is_latest === true) ||
+        publishedVersions[0] ||
+        app.latestVersion;
+
+      if (detailRow) {
+        app.description = detailRow.description ? String(detailRow.description) : app.description;
+        app.screenshots = detailRow.screenshots || null;
+      }
+      if (publishedVersions.length) {
+        app.publishedVersions = publishedVersions;
+        app.latestVersion = latestVersion;
+      }
+      app.detailsLoaded = true;
+      app.detailsError = '';
+
+      detailsCacheById.set(key, {
+        description: app.description || '',
+        screenshots: parseScreenshots(app.screenshots),
+        publishedVersions: app.publishedVersions,
+        detailsLoaded: true
+      });
+      writePublicCache();
+    } catch (err) {
+      console.warn('App details load skipped or timed out:', err?.message || err);
+      app.detailsError = formatNetworkErrorMessage(err);
+    } finally {
+      inFlightDetailsMap.delete(key);
+    }
+
+    if (detailsDialog.open && activeModalAppId === key) {
+      renderModalContent(app, { loadingDetails: false });
+    }
+    return app;
+  })();
+
+  inFlightDetailsMap.set(key, job);
+  return job;
+}
+
+function closeDetails({ fromHistory = false } = {}) {
+  activeModalAppId = '';
+  if (detailsDialog.open) {
+    detailsDialog.close();
+  }
+  if (!fromHistory && window.location.hash.startsWith('#app=')) {
+    try {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      window.location.hash = '';
+    }
+  }
+}
+
+function showDetails(id, { pushHistory = true } = {}) {
+  const a = appsList.find((x) => String(x.id) === String(id));
+  if (!a) return;
+
+  activeModalAppId = String(a.id);
+  const needsFetch = !a.detailsLoaded;
+  renderModalContent(a, { loadingDetails: needsFetch });
+  if (!detailsDialog.open) {
+    detailsDialog.showModal();
+  }
+
+  if (pushHistory) {
+    const targetHash = `#app=${encodeURIComponent(activeModalAppId)}`;
+    if (window.location.hash !== targetHash) {
+      try {
+        history.pushState({ appId: activeModalAppId }, '', targetHash);
+      } catch {
+        // ignore history API restriction
+      }
+    }
+  }
+
+  if (needsFetch) {
+    fetchAppDetails(a.id);
+  }
+
+  trackAnalyticsVisit({ eventType: 'app_details_view', appId: a.id });
+}
+
+async function loadStoreData({ force = false, background = false } = {}) {
+  if (inFlightCatalogPromise) {
+    return inFlightCatalogPromise;
+  }
+
+  const hasVisibleApps = appsList.length > 0;
+  if (!background && !hasVisibleApps) {
+    isLoading = true;
+    loadError = '';
+    setCatalogNotice('');
+    renderCategories();
+    renderFeaturedApps();
+    renderApps();
+  } else if (background) {
+    updateCacheStatusUI('جاري التحديث...');
+  }
+
+  refreshCatalogBtn.disabled = true;
+  refreshCatalogBtn.textContent = 'جاري التحديث...';
+
+  inFlightCatalogPromise = (async () => {
+    try {
+      const [categoriesRows, appsRows, devSettingsRows] = await Promise.all([
+        fetchPublicRest(
+          'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
+          { timeoutMs: CATALOG_TIMEOUT_MS }
+        ),
+        fetchPublicRest(
+          'apps?select=id,category_id,name,name_en,slug,short_description,icon_url,screenshots,platform,status,featured,sort_order,created_at,app_versions(id,version,build_number,download_url,file_size_bytes,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
+          { timeoutMs: CATALOG_TIMEOUT_MS }
+        ),
+        fetchPublicRest(
+          'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
+          { timeoutMs: 8000, retries: 0 }
+        ).catch(() => null)
+      ]);
+
+      const previousAppsById = new Map(appsList.map((a) => [String(a.id), a]));
+
+      categoriesList = (Array.isArray(categoriesRows) ? categoriesRows : [])
+        .map(sanitizePublishedCategory)
+        .filter(Boolean);
+      categoriesById = new Map(categoriesList.map((c) => [c.id, c]));
+
+      appsList = (Array.isArray(appsRows) ? appsRows : [])
+        .map((row) => {
+          const prev = previousAppsById.get(String(row && row.id)) || null;
+          const cachedDet = detailsCacheById.get(String(row && row.id)) || null;
+          return sanitizePublishedApp(row, prev, cachedDet);
+        })
+        .filter(Boolean);
+
+      if (Array.isArray(devSettingsRows) && devSettingsRows[0]) {
+        developerProfile = sanitizeDeveloperProfile(devSettingsRows[0]);
+        if (!readSavedViewMode()) {
+          applyViewMode(developerProfile.default_view_mode, { persist: false });
+        }
+      }
+
+      if (activeCategoryId !== 'all' && !categoriesById.has(String(activeCategoryId))) {
+        activeCategoryId = 'all';
+      }
+
+      isLoading = false;
+      loadError = '';
+      setCatalogNotice('');
+      writePublicCache(Date.now());
+      updateCacheStatusUI('محدّث الآن');
+    } catch (err) {
+      console.warn('Store catalog load skipped or timed out:', err?.message || err);
+      const errMsg = formatNetworkErrorMessage(err);
+      isLoading = false;
+
+      if (appsList.length > 0) {
+        loadError = '';
+        setCatalogNotice(`تعذر التحديث من الخادم — تُعرض النسخة المحفوظة مؤقتاً. (${errMsg})`);
+        updateCacheStatusUI('وضع الذاكرة المؤقتة');
+      } else {
+        loadError = errMsg;
+        updateCacheStatusUI('');
+      }
+    } finally {
+      inFlightCatalogPromise = null;
+      refreshCatalogBtn.disabled = false;
+      refreshCatalogBtn.textContent = 'تحديث';
+      renderCategories();
+      renderFeaturedApps();
+      renderApps();
+      renderDeveloperProfile();
+    }
+  })();
+
+  return inFlightCatalogPromise;
+}
+
+function tryOpenAppFromHash() {
+  const match = /^#app=([^&]+)/.exec(window.location.hash || '');
+  if (!match) return;
+  const appId = decodeURIComponent(match[1]);
+  if (appsList.some((a) => String(a.id) === String(appId))) {
+    showDetails(appId, { pushHistory: false });
+  }
+}
+
+function bootStorefront() {
+  const cached = readPublicCache();
+  if (cached && (cached.apps.length > 0 || cached.categories.length > 0)) {
+    categoriesList = cached.categories;
+    categoriesById = new Map(categoriesList.map((c) => [c.id, c]));
+    detailsCacheById = cached.detailMap;
+    appsList = cached.apps;
+    if (cached.developerProfile) {
+      developerProfile = sanitizeDeveloperProfile(cached.developerProfile);
+      if (!readSavedViewMode()) {
+        applyViewMode(developerProfile.default_view_mode, { persist: false });
+      }
+    }
+    isLoading = false;
+    loadError = '';
+
+    renderCategories();
+    renderFeaturedApps();
+    renderApps();
+    renderDeveloperProfile();
+    tryOpenAppFromHash();
+
+    if (cached.ageMs < CACHE_FRESH_MS) {
+      updateCacheStatusUI('محدّث مؤخراً');
+      return;
+    }
+
+    updateCacheStatusUI('من الذاكرة المؤقتة');
+    return loadStoreData({ background: true });
+  }
+
+  renderDeveloperProfile();
+  return loadStoreData({ force: true }).then(() => tryOpenAppFromHash());
+}
+
+function resetFilters() {
+  activeCategoryId = 'all';
+  activePlatform = 'all';
+  activeSort = 'featured';
+  searchInput.value = '';
+  headerSearchInput.value = '';
+  sortSelect.value = 'featured';
+  renderCategories();
+  renderApps();
+  showToast('تمت إعادة ضبط جميع الفلاتر', 'info');
+}
+
+document.getElementById('categories').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-category-id]');
+  if (!btn) return;
+  setCategory(btn.getAttribute('data-category-id'));
+});
+
+if (categoriesSheetTrigger) {
+  categoriesSheetTrigger.addEventListener('click', () => {
+    renderCategories();
+    categoriesSheet.showModal();
+  });
+}
+if (bottomNavCategoriesBtn) {
+  bottomNavCategoriesBtn.addEventListener('click', () => {
+    renderCategories();
+    categoriesSheet.showModal();
+  });
+}
+if (categoriesSheetCloseBtn) {
+  categoriesSheetCloseBtn.addEventListener('click', () => categoriesSheet.close());
+}
+if (categoriesSheet) {
+  categoriesSheet.addEventListener('click', (e) => {
+    if (e.target === categoriesSheet) categoriesSheet.close();
+  });
+}
+if (categoriesSheetList) {
+  categoriesSheetList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-sheet-category]');
+    if (!btn) return;
+    setCategory(btn.getAttribute('data-sheet-category'));
+    categoriesSheet.close();
+    document.getElementById('apps').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+if (platformFilterList) {
+  platformFilterList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-platform-filter]');
+    if (!btn) return;
+    setPlatformFilter(btn.getAttribute('data-platform-filter'));
+    categoriesSheet.close();
+    document.getElementById('apps').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+sortSelect.addEventListener('change', () => {
+  activeSort = sortSelect.value || 'featured';
+  renderApps();
+});
+
+if (viewModeToggle) {
+  viewModeToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-view-mode]');
+    if (!btn) return;
+    applyViewMode(btn.getAttribute('data-view-mode'), { persist: true, animate: true });
+  });
+}
+
+function handleCardGridClick(e) {
+  const retryBtn = e.target.closest('[data-retry]');
+  if (retryBtn) {
+    loadStoreData({ force: true });
+    return;
+  }
+  const clearBtn = e.target.closest('[data-clear-filters]');
+  if (clearBtn) {
+    resetFilters();
+    return;
+  }
+  if (e.target.closest('a[href]')) {
+    return;
+  }
+  const detailsBtn = e.target.closest('[data-details-id]');
+  if (detailsBtn) {
+    showDetails(detailsBtn.getAttribute('data-details-id'));
+    return;
+  }
+  const cardEl = e.target.closest('[data-app-card-id]');
+  if (cardEl) {
+    showDetails(cardEl.getAttribute('data-app-card-id'));
+  }
+}
+
+document.getElementById('appGrid').addEventListener('click', handleCardGridClick);
+document.getElementById('featuredGrid').addEventListener('click', handleCardGridClick);
+document.getElementById('devProfileProjects').addEventListener('click', handleCardGridClick);
+catalogNotice.addEventListener('click', handleCardGridClick);
+clearFiltersBtn.addEventListener('click', resetFilters);
+refreshCatalogBtn.addEventListener('click', async () => {
+  await loadStoreData({ force: true });
+  if (!loadError) {
+    showToast('تم تحديث قائمة التطبيقات بنجاح', 'success');
+  }
+});
+
+document.getElementById('modalContent').addEventListener('click', (e) => {
+  const retryDetBtn = e.target.closest('[data-retry-details]');
+  if (!retryDetBtn) return;
+  const appId = retryDetBtn.getAttribute('data-retry-details');
+  const app = appsList.find((x) => String(x.id) === String(appId));
+  if (!app) return;
+  renderModalContent(app, { loadingDetails: true });
+  fetchAppDetails(app.id, { force: true });
+});
+
+searchInput.addEventListener('input', () => {
+  headerSearchInput.value = searchInput.value;
+  renderApps();
+});
+
+headerSearchInput.addEventListener('input', () => {
+  searchInput.value = headerSearchInput.value;
+  renderApps();
+});
+
+headerSearchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    setMobileDrawerOpen(false);
+    document.getElementById('apps').scrollIntoView({ behavior: 'smooth' });
+  }
+});
+
+document.getElementById('heroSearchForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  renderApps();
+});
+
+document.getElementById('modalCloseBtn').addEventListener('click', () => {
+  closeDetails();
+});
+
+if (modalShareBtn) {
+  modalShareBtn.addEventListener('click', async () => {
+    if (!activeModalAppId) return;
+    const app = appsList.find((x) => String(x.id) === String(activeModalAppId));
+    const shareUrl = `${window.location.origin}${window.location.pathname}#app=${encodeURIComponent(activeModalAppId)}`;
+    const shareTitle = app ? `${app.name} | Nasser Apps` : 'Nasser Apps';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: shareTitle, url: shareUrl });
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('تم نسخ رابط التطبيق للمشاركة', 'success');
+        return;
+      }
+      showToast('الرابط جاهز في شريط العنوان للمشاركة', 'info');
+    } catch {
+      // User cancelled native share sheet
+    }
+  });
+}
+
+detailsDialog.addEventListener('click', (e) => {
+  if (e.target === detailsDialog) {
+    closeDetails();
+  }
+});
+
+detailsDialog.addEventListener('cancel', () => {
+  closeDetails();
+});
+
+window.addEventListener('popstate', () => {
+  const match = /^#app=([^&]+)/.exec(window.location.hash || '');
+  if (match) {
+    const id = decodeURIComponent(match[1]);
+    if (appsList.some((a) => String(a.id) === String(id))) {
+      showDetails(id, { pushHistory: false });
+    }
+  } else if (detailsDialog.open) {
+    closeDetails({ fromHistory: true });
+  }
+});
+
+// Track active section in Mobile Bottom Navigation
+function setBottomNavActive(key) {
+  if (!mobileBottomNav) return;
+  mobileBottomNav.querySelectorAll('[data-bottom-nav]').forEach((item) => {
+    item.classList.toggle('active', item.getAttribute('data-bottom-nav') === key);
+  });
+}
+
+if (mobileBottomNav) {
+  mobileBottomNav.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-bottom-nav]');
+    if (!target) return;
+    const key = target.getAttribute('data-bottom-nav');
+    if (key !== 'categories') {
+      setBottomNavActive(key);
+    }
+  });
+}
+
+if (typeof IntersectionObserver !== 'undefined') {
+  const navTargets = [
+    { el: document.getElementById('top'), key: 'top' },
+    { el: document.getElementById('apps'), key: 'apps' },
+    { el: document.getElementById('developer'), key: 'developer' }
+  ].filter((item) => Boolean(item.el));
+
+  const navObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const matched = navTargets.find((item) => item.el === visible.target);
+      if (matched) setBottomNavActive(matched.key);
+    },
+    { threshold: [0.25, 0.55] }
+  );
+  navTargets.forEach((item) => navObserver.observe(item.el));
+}
+
+window.addEventListener('online', () => {
+  if (loadError || !appsList.length) {
+    loadStoreData({ force: true });
+  }
+});
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+window.renderApps = renderApps;
+window.showDetails = showDetails;
+window.loadStoreData = loadStoreData;
+
+document.addEventListener('click', (e) => {
+  const dlLink = e.target.closest('a[data-dl-app-id]');
+  if (!dlLink) return;
+  const appId = dlLink.getAttribute('data-dl-app-id');
+  const versionId = dlLink.getAttribute('data-dl-version-id') || '';
+  const source = dlLink.getAttribute('data-dl-source') || 'direct';
+  dlLink.setAttribute('href', buildTrackedDownloadUrl(appId, versionId, source, generateUuid()));
+}, true);
+
+applyViewMode(activeViewMode, { persist: false });
+bootStorefront();
+trackAnalyticsVisit({ eventType: 'page_view' });
+</script>
+<script>
+setTimeout(function () {
+  if (window.__nasserStoreBooted) return;
+  var rc = document.getElementById('resultCount');
+  var grid = document.getElementById('appGrid');
+  if (rc) rc.textContent = 'تعذر التحميل';
+  if (grid) {
+    grid.innerHTML =
+      '<div class="state-panel error-panel">' +
+      '<div class="state-icon" aria-hidden="true">!</div>' +
+      '<h3>تعذر بدء تحميل التطبيقات</h3>' +
+      '<p>استغرق تحميل وحدة الاتصال وقتاً طويلاً أو انقطع الاتصال بالشبكة.</p>' +
+      '<button type="button" class="btn btn-primary" onclick="window.location.reload()">إعادة المحاولة</button>' +
+      '</div>';
+  }
+}, 10000);
+</script>
+</body>
+</html>
