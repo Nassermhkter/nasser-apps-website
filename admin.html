@@ -94,7 +94,7 @@ img { max-width: 100%; }
 .gate-header {
   background: var(--navy);
   color: var(--white);
-  padding: 12px 16px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -262,7 +262,7 @@ img { max-width: 100%; }
   transform: translateX(0);
 }
 
-.sidebar-top { padding: 18px 14px; }
+.sidebar-top { padding: calc(16px + env(safe-area-inset-top)) 14px 16px; }
 
 .sidebar-head {
   display: flex;
@@ -396,8 +396,8 @@ img { max-width: 100%; }
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
-  padding: 8px 14px;
-  min-height: 58px;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  min-height: 54px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -459,7 +459,7 @@ img { max-width: 100%; }
 }
 
 .workspace-content {
-  padding: 16px 14px calc(36px + env(safe-area-inset-bottom));
+  padding: 14px 14px calc(36px + env(safe-area-inset-bottom));
   max-width: 1360px;
   width: 100%;
   margin: 0 auto;
@@ -471,6 +471,8 @@ img { max-width: 100%; }
   align-items: center;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
   padding-bottom: 6px;
   margin-bottom: 14px;
   -webkit-overflow-scrolling: touch;
@@ -483,7 +485,7 @@ img { max-width: 100%; }
 
 .mobile-tab-chip {
   min-height: 42px;
-  padding: 8px 14px;
+  padding: 8px 13px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--white);
@@ -499,6 +501,128 @@ img { max-width: 100%; }
   background: var(--navy);
   border-color: var(--navy);
   color: var(--white);
+}
+
+/* Mobile Subview Toggle (Form vs List) */
+.mobile-subview-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mobile-subview-btn {
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mobile-subview-btn.active {
+  background: var(--navy);
+  color: var(--white);
+}
+
+/* Grouped Fieldsets */
+.form-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #FAFBFD;
+  padding: 14px;
+  margin: 0 0 14px;
+  min-width: 0;
+}
+
+.form-section legend {
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.form-section > :last-child {
+  margin-bottom: 0;
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(400px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast-item {
+  width: 100%;
+  background: var(--navy);
+  color: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-item.toast-success { background: #14532D; border-color: #22C55E; }
+.toast-item.toast-error { background: #7F1D1D; border-color: #F87171; }
+.toast-item.toast-warning { background: #78350F; border-color: #F59E0B; }
+
+/* Tab Sub-Modes for APK Upload & Platform Settings */
+#tab-versions.mode-apk-only #versionsListCard,
+#tab-versions.mode-apk-only .mobile-subview-switch {
+  display: none !important;
+}
+
+#tab-versions.mode-apk-only .workspace-grid {
+  grid-template-columns: minmax(0, 820px);
+}
+
+#tab-versions.mode-apk-only #versionFormCard {
+  display: block !important;
+}
+
+#tab-profile.mode-profile-only #platformDefaultViewCard,
+#tab-profile.mode-profile-only #featuredOrderCard {
+  display: none !important;
+}
+
+#tab-profile.mode-profile-only .workspace-grid {
+  grid-template-columns: minmax(0, 840px);
+}
+
+#tab-profile.mode-platform-only #developerProfileCard {
+  display: none !important;
+}
+
+#tab-profile.mode-platform-only .workspace-grid {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Alerts */
@@ -594,6 +718,7 @@ img { max-width: 100%; }
 
 .field input[type="text"],
 .field input[type="email"],
+.field input[type="tel"],
 .field input[type="password"],
 .field input[type="number"],
 .field input[type="url"],
@@ -1142,7 +1267,8 @@ img { max-width: 100%; }
 dialog {
   border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 20px;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  margin: auto;
   width: min(460px, 94vw);
   max-height: 92dvh;
   overflow-y: auto;
@@ -1209,6 +1335,16 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
   min-height: 36px;
 }
 
+/* Mobile Subview Collapse (< 1140px) */
+@media (max-width: 1139px) {
+  .tab-panel[data-mobile-subview="list"] .subview-form-card {
+    display: none;
+  }
+  .tab-panel[data-mobile-subview="form"] .subview-list-card {
+    display: none;
+  }
+}
+
 /* Tablet Breakpoints (>= 640px) */
 @media (min-width: 640px) {
   .topbar { padding: 10px 22px; }
@@ -1220,7 +1356,7 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
   .welcome-banner { flex-direction: row; align-items: center; justify-content: space-between; padding: 20px 22px; }
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toolbar { grid-template-columns: 1fr 145px 165px; }
-  .quick-actions-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quick-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .stat-card { padding: 17px; }
   .stat-card strong { font-size: 26px; }
@@ -1245,6 +1381,7 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
 
 /* Large Desktop Split (>= 1140px) */
 @media (min-width: 1140px) {
+  .mobile-subview-switch { display: none; }
   .workspace-grid { grid-template-columns: 430px minmax(0, 1fr); gap: 20px; }
   .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 }
@@ -1380,7 +1517,7 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
               <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
               <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
             </svg>
-            <span>إدارة التطبيقات</span>
+            <span>التطبيقات</span>
           </span>
           <span id="navAppsCount" class="nav-count tabular">0</span>
         </button>
@@ -1390,7 +1527,7 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 7H20M4 12H20M4 17H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <span>إدارة التصنيفات</span>
+            <span>التصنيفات</span>
           </span>
           <span id="navCategoriesCount" class="nav-count tabular">0</span>
         </button>
@@ -1398,12 +1535,53 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
         <button type="button" class="nav-item tab-btn" data-tab="versions">
           <span class="nav-item-main">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 12L20 7.5M12 12V21M12 12L4 7.5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <span>الإصدارات</span>
+          </span>
+          <span id="navVersionsCount" class="nav-count tabular">0</span>
+        </button>
+
+        <button type="button" class="nav-item tab-btn" data-tab="apk">
+          <span class="nav-item-main">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 3V15M12 3L8 7M12 3L16 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M4 15V18C4 19.6569 5.34315 21 7 21H17C18.6569 21 20 19.6569 20 18V15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <span>الإصدارات ورفع APK</span>
+            <span>رفع APK</span>
           </span>
-          <span id="navVersionsCount" class="nav-count tabular">0</span>
+        </button>
+
+        <button type="button" class="nav-item tab-btn" data-tab="updates">
+          <span class="nav-item-main">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 12A9 9 0 1 1 18.36 5.64" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M21 4V9H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>مركز التحديثات</span>
+          </span>
+          <span id="navUpdatesCount" class="nav-count tabular">0</span>
+        </button>
+
+        <button type="button" class="nav-item tab-btn" data-tab="platform">
+          <span class="nav-item-main">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+              <path d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14 20.85V21A2 2 0 1 1 10 21V20.91A1.65 1.65 0 0 0 8.92 19.39A1.65 1.65 0 0 0 7.1 19.72L7.04 19.78A2 2 0 1 1 4.21 16.95L4.27 16.89A1.65 1.65 0 0 0 4.6 15.07A1.65 1.65 0 0 0 3.07 14H3A2 2 0 1 1 3 10H3.09A1.65 1.65 0 0 0 4.61 8.92A1.65 1.65 0 0 0 4.28 7.1L4.22 7.04A2 2 0 1 1 7.05 4.21L7.11 4.27A1.65 1.65 0 0 0 8.93 4.6H9A1.65 1.65 0 0 0 10 3.09V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15.08 4.61A1.65 1.65 0 0 0 16.9 4.28L16.96 4.22A2 2 0 1 1 19.79 7.05L19.73 7.11A1.65 1.65 0 0 0 19.4 8.93V9A1.65 1.65 0 0 0 20.91 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            <span>إعدادات المنصة</span>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item tab-btn" data-tab="profile">
+          <span class="nav-item-main">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+              <path d="M5 20C5 16.6863 8.13401 14 12 14C15.866 14 19 16.6863 19 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>ملف المطور</span>
+          </span>
         </button>
       </nav>
     </div>
@@ -1444,7 +1622,11 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
         <button type="button" class="mobile-tab-chip tab-btn active" data-tab="overview">الرئيسية</button>
         <button type="button" class="mobile-tab-chip tab-btn" data-tab="apps">التطبيقات</button>
         <button type="button" class="mobile-tab-chip tab-btn" data-tab="categories">التصنيفات</button>
-        <button type="button" class="mobile-tab-chip tab-btn" data-tab="versions">الإصدارات وAPK</button>
+        <button type="button" class="mobile-tab-chip tab-btn" data-tab="versions">الإصدارات</button>
+        <button type="button" class="mobile-tab-chip tab-btn" data-tab="apk">رفع APK</button>
+        <button type="button" class="mobile-tab-chip tab-btn" data-tab="updates">مركز التحديثات</button>
+        <button type="button" class="mobile-tab-chip tab-btn" data-tab="platform">إعدادات المنصة</button>
+        <button type="button" class="mobile-tab-chip tab-btn" data-tab="profile">ملف المطور</button>
       </nav>
 
       <div id="globalAlert" class="alert hidden"></div>
@@ -1455,11 +1637,11 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
           <div>
             <div class="welcome-kicker">لوحة إدارة Nasser Apps</div>
             <h2 id="adminWelcomeHeading">مرحباً بك في لوحة التحكم</h2>
-            <p>أدر التطبيقات والتصنيفات، واضبط شعارات المتجر، وارفع حزم APK وانشرها بأمان.</p>
+            <p>أدر التطبيقات والتصنيفات، واضبط شعارات المتجر، وارفع حزم APK وانشرها بأمان من هاتفك.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn btn-gold btn-sm" data-jump-tab="apps">+ إضافة تطبيق</button>
-            <button type="button" class="btn btn-outline-light btn-sm" data-jump-tab="versions">رفع إصدار APK</button>
+            <button type="button" class="btn btn-outline-light btn-sm" data-jump-tab="apk">رفع APK جديد</button>
           </div>
         </div>
 
@@ -1516,6 +1698,20 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
             </div>
             <span>←</span>
           </button>
+          <button type="button" class="quick-action-btn" data-jump-tab="apk">
+            <div>
+              <strong>رفع ملف APK</strong>
+              <small>رفع الحزم عبر TUS/XHR وتعبئة الرابط تلقائياً</small>
+            </div>
+            <span>←</span>
+          </button>
+          <button type="button" class="quick-action-btn" data-jump-tab="updates">
+            <div>
+              <strong>مركز التحديثات</strong>
+              <small>نشر المسودات وتحديث آخر إصدار لكل تطبيق</small>
+            </div>
+            <span>←</span>
+          </button>
           <button type="button" class="quick-action-btn" data-jump-tab="categories">
             <div>
               <strong>إدارة التصنيفات</strong>
@@ -1523,10 +1719,17 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
             </div>
             <span>←</span>
           </button>
-          <button type="button" class="quick-action-btn" data-jump-tab="versions">
+          <button type="button" class="quick-action-btn" data-jump-tab="platform">
             <div>
-              <strong>الإصدارات ورفع APK</strong>
-              <small>رفع الحزم ومتابعة التقدم والنشر الذري</small>
+              <strong>إعدادات المنصة والترتيب</strong>
+              <small>طريقة العرض الافتراضية والتطبيقات المميزة</small>
+            </div>
+            <span>←</span>
+          </button>
+          <button type="button" class="quick-action-btn" data-jump-tab="profile">
+            <div>
+              <strong>ملف المطور</strong>
+              <small>الصورة الشخصية والنبذة وقنوات التواصل</small>
             </div>
             <span>←</span>
           </button>
@@ -1552,109 +1755,126 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
       </section>
 
       <!-- Apps Tab -->
-      <section id="tab-apps" class="tab-panel hidden">
+      <section id="tab-apps" class="tab-panel hidden" data-mobile-subview="list">
+        <div class="mobile-subview-switch" role="tablist" aria-label="عرض إدارة التطبيقات">
+          <button type="button" class="mobile-subview-btn active" data-subview-target="apps" data-subview="list">قائمة التطبيقات</button>
+          <button type="button" class="mobile-subview-btn" data-subview-target="apps" data-subview="form">إضافة / تعديل تطبيق</button>
+        </div>
+
         <div class="workspace-grid">
-          <div class="card">
+          <div class="card subview-form-card">
             <div class="panel-head">
               <h3 id="appFormTitle">إضافة تطبيق جديد</h3>
               <button id="appCancelEditBtn" type="button" class="btn btn-secondary btn-sm hidden">إلغاء التعديل</button>
             </div>
             <form id="appForm">
               <input id="appEditId" type="hidden">
-              <div class="form-grid">
-                <div class="field">
-                  <label for="appName">اسم التطبيق (عربي) *</label>
-                  <input id="appName" type="text" required placeholder="مثال: أذان عدن">
-                </div>
-                <div class="field">
-                  <label for="appNameEn">الاسم بالإنجليزية</label>
-                  <input id="appNameEn" type="text" class="ltr-text" placeholder="Adhan Aden">
-                </div>
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="appSlug">المعرف اللطيف (Slug) *</label>
-                  <input id="appSlug" type="text" required class="ltr-text" placeholder="adhan-aden">
-                  <small>يُستخدم في مسار الملفات داخل apks</small>
-                </div>
-                <div class="field">
-                  <label for="appCategoryId">التصنيف *</label>
-                  <select id="appCategoryId" required></select>
-                </div>
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="appPlatform">المنصة *</label>
-                  <select id="appPlatform" required>
-                    <option value="android" selected>Android (android)</option>
-                    <option value="web">Web (web)</option>
-                    <option value="ios">iOS (ios)</option>
-                    <option value="windows">Windows (windows)</option>
-                    <option value="other">أخرى (other)</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="appStatus">الحالة *</label>
-                  <select id="appStatus" required>
-                    <option value="draft">مسودة (draft)</option>
-                    <option value="published">منشور (published)</option>
-                    <option value="archived">مؤرشف (archived)</option>
-                  </select>
-                </div>
-              </div>
-              <div class="field">
-                <label for="appSortOrder">الترتيب</label>
-                <input id="appSortOrder" type="number" value="0" class="tabular">
-              </div>
 
-              <!-- Mobile-Friendly App Logo Picker, Interactive Square Cropper & Uploader -->
-              <div class="logo-uploader-card">
-                <div class="logo-uploader-top">
-                  <div id="appIconPreview" class="logo-preview-stage" aria-label="معاينة شعار التطبيق">📱</div>
-                  <div class="logo-uploader-meta">
-                    <strong>شعار التطبيق (من المعرض أو الكاميرا)</strong>
-                    <small id="appIconFileInfo">PNG أو JPG أو WEBP بحد أقصى 2 MB — مع أداة قص تفاعلية مربعة دون تشويه.</small>
+              <fieldset class="form-section">
+                <legend>المعلومات الأساسية</legend>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="appName">اسم التطبيق (عربي) *</label>
+                    <input id="appName" type="text" required placeholder="مثال: أذان عدن">
+                  </div>
+                  <div class="field">
+                    <label for="appNameEn">الاسم بالإنجليزية</label>
+                    <input id="appNameEn" type="text" class="ltr-text" placeholder="Adhan Aden">
                   </div>
                 </div>
-                <input id="appIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
-                <input id="appIconCameraInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" capture="environment" class="hidden">
-                <div class="logo-uploader-actions">
-                  <button id="appIconGalleryBtn" type="button" class="btn btn-secondary btn-sm">اختيار من المعرض</button>
-                  <button id="appIconCameraBtn" type="button" class="btn btn-secondary btn-sm">التقاط بالكاميرا</button>
-                  <button id="appIconCropBtn" type="button" class="btn btn-secondary btn-sm hidden">ضبط القص</button>
-                  <button id="appIconUploadBtn" type="button" class="btn btn-primary btn-sm hidden">رفع الشعار الآن</button>
-                  <button id="appIconRemoveBtn" type="button" class="btn btn-danger btn-sm hidden">إزالة الشعار</button>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="appSlug">المعرف اللطيف (Slug) *</label>
+                    <input id="appSlug" type="text" required class="ltr-text" placeholder="adhan-aden">
+                    <small>يُستخدم في مسار الملفات داخل apks</small>
+                  </div>
+                  <div class="field">
+                    <label for="appCategoryId">التصنيف *</label>
+                    <select id="appCategoryId" required></select>
+                  </div>
                 </div>
-                <div id="appIconUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
-              </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="appPlatform">المنصة *</label>
+                    <select id="appPlatform" required>
+                      <option value="android" selected>Android (android)</option>
+                      <option value="web">Web (web)</option>
+                      <option value="ios">iOS (ios)</option>
+                      <option value="windows">Windows (windows)</option>
+                      <option value="other">أخرى (other)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="appStatus">الحالة *</label>
+                    <select id="appStatus" required>
+                      <option value="draft">مسودة (draft)</option>
+                      <option value="published">منشور (published)</option>
+                      <option value="archived">مؤرشف (archived)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="appSortOrder">الترتيب</label>
+                  <input id="appSortOrder" type="number" value="0" class="tabular">
+                </div>
+              </fieldset>
 
-              <div class="field">
-                <label for="appIconUrl">رابط الأيقونة (icon_url)</label>
-                <input id="appIconUrl" type="url" class="ltr-text" placeholder="https://... (يُملأ تلقائياً بعد رفع الشعار)">
-              </div>
-              <div class="field">
-                <label for="appShortDesc">وصف مختصر (short_description)</label>
-                <input id="appShortDesc" type="text" placeholder="وصف مختصر يظهر في بطاقة المتجر">
-              </div>
-              <div class="field">
-                <label for="appDesc">الوصف الكامل (description)</label>
-                <textarea id="appDesc" rows="3" placeholder="تفاصيل التطبيق ومميزاته..."></textarea>
-              </div>
-              <div class="field">
-                <label for="appScreenshots">روابط الصور (screenshots)</label>
-                <textarea id="appScreenshots" rows="2" class="ltr-text" placeholder="رابط في كل سطر أو مفصولة بفاصلة"></textarea>
-              </div>
-              <label class="checkbox-row">
-                <input id="appFeatured" type="checkbox">
-                <span>تطبيق مميز (featured)</span>
-              </label>
+              <fieldset class="form-section">
+                <legend>الشعار والوسائط</legend>
+                <!-- Mobile-Friendly App Logo Picker, Interactive Square Cropper & Uploader -->
+                <div class="logo-uploader-card">
+                  <div class="logo-uploader-top">
+                    <div id="appIconPreview" class="logo-preview-stage" aria-label="معاينة شعار التطبيق">📱</div>
+                    <div class="logo-uploader-meta">
+                      <strong>شعار التطبيق (من المعرض أو الكاميرا)</strong>
+                      <small id="appIconFileInfo">PNG أو JPG أو WEBP بحد أقصى 2 MB — مع أداة قص تفاعلية مربعة دون تشويه.</small>
+                    </div>
+                  </div>
+                  <input id="appIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
+                  <input id="appIconCameraInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" capture="environment" class="hidden">
+                  <div class="logo-uploader-actions">
+                    <button id="appIconGalleryBtn" type="button" class="btn btn-secondary btn-sm">اختيار من المعرض</button>
+                    <button id="appIconCameraBtn" type="button" class="btn btn-secondary btn-sm">التقاط بالكاميرا</button>
+                    <button id="appIconCropBtn" type="button" class="btn btn-secondary btn-sm hidden">ضبط القص</button>
+                    <button id="appIconUploadBtn" type="button" class="btn btn-primary btn-sm hidden">رفع الشعار الآن</button>
+                    <button id="appIconRemoveBtn" type="button" class="btn btn-danger btn-sm hidden">إزالة الشعار</button>
+                  </div>
+                  <div id="appIconUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
+                </div>
+
+                <div class="field">
+                  <label for="appIconUrl">رابط الأيقونة (icon_url)</label>
+                  <input id="appIconUrl" type="url" class="ltr-text" placeholder="https://... (يُملأ تلقائياً بعد رفع الشعار)">
+                </div>
+                <div class="field">
+                  <label for="appScreenshots">روابط الصور (screenshots)</label>
+                  <textarea id="appScreenshots" rows="2" class="ltr-text" placeholder="رابط في كل سطر أو مفصولة بفاصلة"></textarea>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>الوصف والنشر</legend>
+                <div class="field">
+                  <label for="appShortDesc">وصف مختصر (short_description)</label>
+                  <input id="appShortDesc" type="text" placeholder="وصف مختصر يظهر في بطاقة المتجر">
+                </div>
+                <div class="field">
+                  <label for="appDesc">الوصف الكامل (description)</label>
+                  <textarea id="appDesc" rows="3" placeholder="تفاصيل التطبيق ومميزاته..."></textarea>
+                </div>
+                <label class="checkbox-row">
+                  <input id="appFeatured" type="checkbox">
+                  <span>تطبيق مميز (featured)</span>
+                </label>
+              </fieldset>
+
               <div class="form-actions">
                 <button id="appSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ التطبيق</button>
               </div>
             </form>
           </div>
 
-          <div class="card">
+          <div class="card subview-list-card">
             <div class="panel-head">
               <h2>قائمة التطبيقات</h2>
               <span id="appsCountBadge" class="panel-count tabular">0</span>
@@ -1677,9 +1897,14 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
       </section>
 
       <!-- Categories Tab -->
-      <section id="tab-categories" class="tab-panel hidden">
+      <section id="tab-categories" class="tab-panel hidden" data-mobile-subview="list">
+        <div class="mobile-subview-switch" role="tablist" aria-label="عرض إدارة التصنيفات">
+          <button type="button" class="mobile-subview-btn active" data-subview-target="categories" data-subview="list">قائمة التصنيفات</button>
+          <button type="button" class="mobile-subview-btn" data-subview-target="categories" data-subview="form">إضافة / تعديل تصنيف</button>
+        </div>
+
         <div class="workspace-grid">
-          <div class="card">
+          <div class="card subview-form-card">
             <div class="panel-head">
               <h3 id="categoryFormTitle">إضافة تصنيف جديد</h3>
               <button id="catCancelEditBtn" type="button" class="btn btn-secondary btn-sm hidden">إلغاء التعديل</button>
@@ -1720,7 +1945,7 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
             </form>
           </div>
 
-          <div class="card">
+          <div class="card subview-list-card">
             <div class="panel-head">
               <h2>التصنيفات</h2>
               <span id="categoriesCountBadge" class="panel-count tabular">0</span>
@@ -1731,7 +1956,7 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
       </section>
 
       <!-- Versions & APK Upload Tab -->
-      <section id="tab-versions" class="tab-panel hidden">
+      <section id="tab-versions" class="tab-panel hidden" data-mobile-subview="list">
         <div id="selectedVersionAppBanner" class="selected-app-banner">
           <div class="selected-app-info">
             <div id="selectedAppBannerIcon" class="selected-app-icon">📱</div>
@@ -1749,89 +1974,106 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
 
         <div id="apkNoAppNotice" class="alert alert-warning hidden"></div>
 
+        <div class="mobile-subview-switch" role="tablist" aria-label="عرض إدارة الإصدارات">
+          <button type="button" class="mobile-subview-btn active" data-subview-target="versions" data-subview="list">سجل الإصدارات</button>
+          <button type="button" class="mobile-subview-btn" data-subview-target="versions" data-subview="form">إضافة إصدار / رفع APK</button>
+        </div>
+
         <div class="workspace-grid">
-          <div class="card">
+          <div id="versionFormCard" class="card subview-form-card">
             <div class="panel-head">
               <h3 id="versionFormTitle">إضافة إصدار جديد (مسودة)</h3>
               <button id="verCancelEditBtn" type="button" class="btn btn-secondary btn-sm hidden">إلغاء التعديل</button>
             </div>
             <form id="versionForm">
               <input id="versionEditId" type="hidden">
-              <div class="field">
-                <label for="verAppId">التطبيق الأساسي *</label>
-                <select id="verAppId" required></select>
-                <small>يجب اختيار التطبيق الأب قبل رفع ملف APK أو حفظ الإصدار.</small>
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="verNumber">رقم الإصدار (version) *</label>
-                  <input id="verNumber" type="text" required class="ltr-text tabular" placeholder="1.0.0">
-                </div>
-                <div class="field">
-                  <label for="verBuildNumber">رقم البناء (Build Number) *</label>
-                  <input id="verBuildNumber" type="number" min="1" step="1" inputmode="numeric" required class="tabular" placeholder="1">
-                  <small id="verBuildNumberHint">إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).</small>
-                </div>
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="verMinAndroid">أقل إصدار Android</label>
-                  <input id="verMinAndroid" type="text" class="ltr-text" placeholder="8.0+">
-                </div>
-                <div class="field">
-                  <label for="verFileSize">حجم الملف بالبايت</label>
-                  <input id="verFileSize" type="number" min="0" class="tabular" placeholder="يُحسب تلقائياً عند اختيار APK">
-                  <small id="verFileSizeFormatted" class="tabular"></small>
-                </div>
-              </div>
 
-              <div id="apkUploadBox" class="upload-box">
-                <div class="upload-box-head">
-                  <strong>رفع ملف APK إلى Bucket: apks</strong>
-                  <span id="apkTargetAppText" class="upload-target-text"></span>
+              <fieldset class="form-section">
+                <legend>بيانات الإصدار</legend>
+                <div class="field">
+                  <label for="verAppId">التطبيق الأساسي *</label>
+                  <select id="verAppId" required></select>
+                  <small>يجب اختيار التطبيق الأب قبل رفع ملف APK أو حفظ الإصدار.</small>
                 </div>
-                <div class="field" style="margin-bottom:10px">
-                  <label for="apkFileInput">اختر ملف الحزمة (.apk)</label>
-                  <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive">
-                  <small id="apkFileInfo">الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).</small>
-                </div>
-                <div class="upload-btn-row">
-                  <button id="apkUploadBtn" type="button" class="btn btn-secondary btn-sm">بدء رفع APK</button>
-                  <button id="apkRetryBtn" type="button" class="btn btn-warning btn-sm hidden">إعادة المحاولة بدون إعادة الاختيار</button>
-                </div>
-                <div id="apkProgressWrap" class="hidden">
-                  <div class="progress-header">
-                    <span id="apkProgressStatusLabel">جاري الرفع...</span>
-                    <span id="apkProgressPercent" class="tabular">0%</span>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="verNumber">رقم الإصدار (version) *</label>
+                    <input id="verNumber" type="text" required class="ltr-text tabular" placeholder="1.0.0">
                   </div>
-                  <div class="progress-track">
-                    <div id="apkProgressBar" class="progress-fill"></div>
+                  <div class="field">
+                    <label for="verBuildNumber">رقم البناء (Build Number) *</label>
+                    <input id="verBuildNumber" type="number" min="1" step="1" inputmode="numeric" required class="tabular" placeholder="1">
+                    <small id="verBuildNumberHint">إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).</small>
                   </div>
-                  <small id="apkProgressText" class="tabular" style="display:block;margin-top:6px;color:#475467">0%</small>
                 </div>
-                <div id="apkUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
-                <small id="apkUploadVerificationNote" class="hidden" style="display:block;margin-top:8px;color:#475467"></small>
-              </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="verMinAndroid">أقل إصدار Android</label>
+                    <input id="verMinAndroid" type="text" class="ltr-text" placeholder="8.0+">
+                  </div>
+                  <div class="field">
+                    <label for="verFileSize">حجم الملف بالبايت</label>
+                    <input id="verFileSize" type="number" min="0" class="tabular" placeholder="يُحسب تلقائياً عند اختيار APK">
+                    <small id="verFileSizeFormatted" class="tabular"></small>
+                  </div>
+                </div>
+              </fieldset>
 
-              <div class="field">
-                <label for="verDownloadUrl">رابط التنزيل العام (download_url) *</label>
-                <input id="verDownloadUrl" type="url" required class="ltr-text" placeholder="يُملأ تلقائياً بعد رفع APK">
-                <a id="verDownloadPreview" href="#" target="_blank" rel="noopener noreferrer" class="download-url-preview ltr-text hidden"></a>
-              </div>
-              <div class="field">
-                <label for="verReleaseNotes">ملاحظات الإصدار (release_notes)</label>
-                <textarea id="verReleaseNotes" rows="3" placeholder="ما الجديد في هذا الإصدار؟"></textarea>
-              </div>
-              <p style="margin:0 0 12px;font-size:12px;color:var(--muted)">
-                ملاحظة أمان: يتم حفظ الإصدارات الجديدة كمسودة (غير منشورة) أولاً، ولا تُنشر إلا بعد تأكيد المدير من قائمة الإصدارات.
-              </p>
+              <fieldset class="form-section">
+                <legend>رفع حزمة APK والرابط</legend>
+                <div id="apkUploadBox" class="upload-box">
+                  <div class="upload-box-head">
+                    <strong>رفع ملف APK إلى Bucket: apks</strong>
+                    <span id="apkTargetAppText" class="upload-target-text"></span>
+                  </div>
+                  <div class="field" style="margin-bottom:10px">
+                    <label for="apkFileInput">اختر ملف الحزمة (.apk)</label>
+                    <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive">
+                    <small id="apkFileInfo">الحد الأقصى للرفع حالياً: 50 MB (ملفات .apk فقط).</small>
+                  </div>
+                  <div class="upload-btn-row">
+                    <button id="apkUploadBtn" type="button" class="btn btn-secondary btn-sm">بدء رفع APK</button>
+                    <button id="apkRetryBtn" type="button" class="btn btn-warning btn-sm hidden">إعادة المحاولة بدون إعادة الاختيار</button>
+                  </div>
+                  <div id="apkProgressWrap" class="hidden">
+                    <div class="progress-header">
+                      <span id="apkProgressStatusLabel">جاري الرفع...</span>
+                      <span id="apkProgressPercent" class="tabular">0%</span>
+                    </div>
+                    <div class="progress-track">
+                      <div id="apkProgressBar" class="progress-fill"></div>
+                    </div>
+                    <small id="apkProgressText" class="tabular" style="display:block;margin-top:6px;color:#475467">0%</small>
+                  </div>
+                  <div id="apkUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
+                  <small id="apkUploadVerificationNote" class="hidden" style="display:block;margin-top:8px;color:#475467"></small>
+                </div>
+
+                <div class="field">
+                  <label for="verDownloadUrl">رابط التنزيل العام (download_url) *</label>
+                  <input id="verDownloadUrl" type="url" required class="ltr-text" placeholder="يُملأ تلقائياً بعد رفع APK">
+                  <a id="verDownloadPreview" href="#" target="_blank" rel="noopener noreferrer" class="download-url-preview ltr-text hidden"></a>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>ملاحظات الإصدار</legend>
+                <div class="field">
+                  <label for="verReleaseNotes">ملاحظات الإصدار (release_notes)</label>
+                  <textarea id="verReleaseNotes" rows="3" placeholder="ما الجديد في هذا الإصدار؟"></textarea>
+                </div>
+                <p style="margin:0;font-size:12px;color:var(--muted)">
+                  ملاحظة أمان: يتم حفظ الإصدارات الجديدة كمسودة (غير منشورة) أولاً، ولا تُنشر إلا بعد تأكيد المدير من قائمة الإصدارات أو مركز التحديثات.
+                </p>
+              </fieldset>
+
               <div class="form-actions">
                 <button id="verSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ كمسودة</button>
               </div>
             </form>
           </div>
 
-          <div class="card">
+          <div id="versionsListCard" class="card subview-list-card">
             <div class="panel-head">
               <h2>سجل الإصدارات</h2>
               <span id="versionsCountBadge" class="panel-count tabular">0</span>
@@ -1840,9 +2082,210 @@ dialog p { margin: 0 0 16px; color: var(--text-2); font-size: 14px; line-height:
           </div>
         </div>
       </section>
+
+      <!-- Updates Center Tab -->
+      <section id="tab-updates" class="tab-panel hidden">
+        <div class="welcome-banner">
+          <div>
+            <div class="welcome-kicker">إدارة الإصدارات الحية</div>
+            <h2>مركز التحديثات</h2>
+            <p>راجع الإصدارات غير المنشورة وانشرها بضغطة واحدة عبر النشر الذري، أو ابدأ رفع تحديث جديد لأي تطبيق.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-gold btn-sm" data-jump-tab="apk">رفع تحديث APK جديد</button>
+            <button type="button" class="btn btn-outline-light btn-sm" data-jump-tab="versions">كل الإصدارات</button>
+          </div>
+        </div>
+
+        <div class="overview-grid">
+          <div id="updatesPendingCard" class="card">
+            <div class="panel-head">
+              <h2>إصدارات بانتظار النشر (مسودات)</h2>
+              <span id="updatesPendingCount" class="panel-count tabular">0</span>
+            </div>
+            <div id="updatesPendingList" class="item-list"></div>
+          </div>
+
+          <div id="updatesLatestCard" class="card">
+            <div class="panel-head">
+              <h2>أحدث إصدار منشور لكل تطبيق</h2>
+              <span id="updatesLatestCount" class="panel-count tabular">0</span>
+            </div>
+            <div id="updatesLatestList" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Developer Profile & Platform Settings Tab -->
+      <section id="tab-profile" class="tab-panel hidden mode-profile-only">
+        <div id="profileSchemaNotice" class="alert alert-warning hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span id="profileSchemaNoticeText">جدول developer_settings غير منشأ بعد في Supabase. نفّذ كود SQL المقترح لتفعيل حفظ وتزامن الملف الشخصي على المنصة.</span>
+            <button id="copyProfileSqlBtn" type="button" class="btn btn-secondary btn-sm">نسخ كود SQL المقترح</button>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <div id="developerProfileCard" class="card">
+            <div class="panel-head">
+              <h3>إعدادات الملف الشخصي للمطور</h3>
+              <span class="panel-count">Nasser Apps</span>
+            </div>
+            <form id="developerProfileForm">
+              <fieldset class="form-section">
+                <legend>الهوية والصورة الشخصية</legend>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="devDisplayName">الاسم المعروض *</label>
+                    <input id="devDisplayName" type="text" required placeholder="Nasser Mokhter">
+                  </div>
+                  <div class="field">
+                    <label for="devHeadline">المسمى التعريفي</label>
+                    <input id="devHeadline" type="text" placeholder="مطور تطبيقات وأنظمة برمجية">
+                  </div>
+                </div>
+
+                <div class="logo-uploader-card">
+                  <div class="logo-uploader-top">
+                    <div id="devAvatarPreview" class="logo-preview-stage" aria-label="معاينة الصورة الشخصية">NM</div>
+                    <div class="logo-uploader-meta">
+                      <strong>الصورة الشخصية (اختياري)</strong>
+                      <small id="devAvatarFileInfo">PNG أو JPG أو WEBP بحد أقصى 2 MB — مع قص مربع متناسب.</small>
+                    </div>
+                  </div>
+                  <input id="devAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
+                  <input id="devAvatarCameraInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" capture="user" class="hidden">
+                  <div class="logo-uploader-actions">
+                    <button id="devAvatarGalleryBtn" type="button" class="btn btn-secondary btn-sm">اختيار صورة</button>
+                    <button id="devAvatarCameraBtn" type="button" class="btn btn-secondary btn-sm">التقاط بالكاميرا</button>
+                    <button id="devAvatarCropBtn" type="button" class="btn btn-secondary btn-sm hidden">ضبط القص</button>
+                    <button id="devAvatarUploadBtn" type="button" class="btn btn-primary btn-sm hidden">رفع الصورة الآن</button>
+                    <button id="devAvatarRemoveBtn" type="button" class="btn btn-danger btn-sm hidden">إزالة الصورة</button>
+                  </div>
+                  <div id="devAvatarUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
+                </div>
+
+                <div class="field">
+                  <label for="devAvatarUrl">رابط الصورة الشخصية (avatar_url)</label>
+                  <input id="devAvatarUrl" type="url" class="ltr-text" placeholder="يُملأ تلقائياً بعد الرفع أو أدخل رابطاً مباشراً">
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>النبذة والمهارات</legend>
+                <div class="field">
+                  <label for="devBio">النبذة التعريفية</label>
+                  <textarea id="devBio" rows="4" placeholder="اكتب نبذة احترافية عن خبرتك وتطويرك للتطبيقات والأنظمة..."></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="devSkills">المهارات والتقنيات</label>
+                  <textarea id="devSkills" rows="2" placeholder="افصل بين المهارات بفاصلة أو سطر جديد"></textarea>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>قنوات التواصل والروابط</legend>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="devEmail">البريد الإلكتروني للتواصل</label>
+                    <input id="devEmail" type="email" class="ltr-text" placeholder="أدخل بريدك الإلكتروني الحقيقي">
+                  </div>
+                  <div class="field">
+                    <label for="devPhone">رقم الهاتف</label>
+                    <input id="devPhone" type="tel" class="ltr-text" placeholder="أدخل رقم الهاتف مع رمز الدولة">
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="devWhatsapp">رقم WhatsApp</label>
+                    <input id="devWhatsapp" type="tel" class="ltr-text" placeholder="رقم WhatsApp مع رمز الدولة">
+                  </div>
+                  <div class="field">
+                    <label for="devDefaultViewMode">طريقة عرض التطبيقات الافتراضية</label>
+                    <select id="devDefaultViewMode">
+                      <option value="grid">عرض شبكي (Grid View)</option>
+                      <option value="list">عرض قائمة (List View)</option>
+                      <option value="cards">عرض بطاقات كبيرة (Card View)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="devGithubUrl">رابط GitHub</label>
+                    <input id="devGithubUrl" type="url" class="ltr-text" placeholder="https://...">
+                  </div>
+                  <div class="field">
+                    <label for="devLinkedinUrl">رابط LinkedIn</label>
+                    <input id="devLinkedinUrl" type="url" class="ltr-text" placeholder="https://...">
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="devXUrl">رابط X / Twitter</label>
+                    <input id="devXUrl" type="url" class="ltr-text" placeholder="https://...">
+                  </div>
+                  <div class="field">
+                    <label for="devTelegramUrl">رابط Telegram</label>
+                    <input id="devTelegramUrl" type="url" class="ltr-text" placeholder="https://...">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="devWebsiteUrl">الموقع الشخصي</label>
+                  <input id="devWebsiteUrl" type="url" class="ltr-text" placeholder="https://...">
+                </div>
+              </fieldset>
+
+              <div class="form-actions">
+                <button id="devProfileSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ الملف الشخصي وإعدادات المنصة</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="platformDefaultViewCard" class="card">
+            <div class="panel-head">
+              <h3>طريقة العرض الافتراضية في المتجر</h3>
+              <span class="panel-count">واجهة الزوار</span>
+            </div>
+            <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">
+              اختر تخطيط العرض الافتراضي عند فتح الزائر لمتجر Nasser Apps لأول مرة (يعتمد Grid View عمودين على الهواتف).
+            </p>
+            <form id="platformViewForm">
+              <div class="field">
+                <label for="platformDefaultViewSelect">العرض الافتراضي</label>
+                <select id="platformDefaultViewSelect">
+                  <option value="grid">عرض شبكي (Grid View) — عمودان على الهاتف</option>
+                  <option value="list">عرض قائمة (List View)</option>
+                  <option value="cards">عرض بطاقات كبيرة (Card View)</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button id="platformViewSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ إعداد العرض الافتراضي</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="featuredOrderCard" class="card">
+            <div class="panel-head">
+              <h2>التحكم في التطبيقات المميزة والترتيب</h2>
+              <span id="featuredOrderCount" class="panel-count tabular">0</span>
+            </div>
+            <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">
+              تحكم مباشرة في تمييز التطبيقات وترتيب ظهورها في الواجهة الرئيسية دون الحاجة لفتح نموذج كل تطبيق.
+            </p>
+            <div id="featuredOrderList" class="item-list"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 </div>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
 <!-- Confirm Action Dialog -->
 <dialog id="confirmDialog">

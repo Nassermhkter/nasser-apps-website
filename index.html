@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#101828">
-<meta name="description" content="Nasser Apps - منصة توزيع تطبيقات ناصر الرسمية بأحدث الإصدارات وروابط التنزيل المباشرة.">
-<meta property="og:title" content="Nasser Apps | منصة تطبيقات ناصر">
-<meta property="og:description" content="اكتشف وحمّل تطبيقات ناصر الرسمية بأحدث الإصدارات وروابط التنزيل المباشرة.">
-<title>Nasser Apps | منصة تطبيقات ناصر</title>
+<meta name="description" content="Nasser Apps - المنصة الشخصية للمطور Nasser Mokhter لعرض مشاريعه وتطبيقاته البرمجية وإصداراتها الرسمية.">
+<meta property="og:title" content="Nasser Apps | منصة تطبيقات ومشاريع Nasser Mokhter">
+<meta property="og:description" content="منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد.">
+<title>Nasser Apps | منصة تطبيقات Nasser Mokhter</title>
 <link rel="preconnect" href="https://tulspmhqitxaabtpifpx.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://tulspmhqitxaabtpifpx.supabase.co">
 <link rel="modulepreload" href="./supabase-public.js">
@@ -102,9 +102,9 @@ img {
 
 .container {
   width: 100%;
-  max-width: 1220px;
+  max-width: 1380px;
   margin: 0 auto;
-  padding-inline: 16px;
+  padding-inline: 14px;
 }
 
 /* Header: 3-Zone Mobile-First Top Bar */
@@ -115,15 +115,16 @@ img {
   background: rgba(16, 24, 40, 0.96);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: env(safe-area-inset-top);
   color: var(--white);
 }
 
 .header-inner {
-  min-height: 60px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .brand {
@@ -328,7 +329,7 @@ img {
   text-decoration: none;
 }
 
-/* Hero Section */
+/* Hero Section (Compact Mobile-First -> Split Desktop) */
 .hero {
   position: relative;
   overflow: hidden;
@@ -337,45 +338,53 @@ img {
     radial-gradient(460px 280px at 88% 86%, rgba(245, 185, 66, 0.12), transparent 64%),
     var(--navy);
   color: var(--white);
-  padding: 34px 0 40px;
+  padding: 20px 0 22px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 14px;
   align-items: center;
 }
 
 .hero-kicker {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--gold);
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .hero h1 {
-  margin: 0 0 12px;
-  font-size: clamp(1.75rem, 4.4vw, 3.05rem);
+  margin: 0 0 8px;
+  font-size: clamp(1.42rem, 5vw, 3.05rem);
   font-weight: 800;
   line-height: 1.24;
   text-wrap: balance;
-  max-width: 18ch;
+  max-width: 19ch;
 }
 
 .hero-desc {
-  margin: 0 0 22px;
+  margin: 0 0 14px;
   color: #D2DCEB;
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: 13.8px;
+  line-height: 1.62;
   max-width: 56ch;
 }
 
+.hero-ownership-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
 .hero-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .btn-hero-primary,
@@ -384,10 +393,10 @@ img {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 11px 22px;
+  min-height: 44px;
+  padding: 9px 14px;
   border-radius: 11px;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -418,12 +427,12 @@ img {
 .hero-panel {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 18px;
-  padding: 18px;
+  border-radius: 14px;
+  padding: 10px 12px;
 }
 
 .hero-panel-top {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -447,22 +456,27 @@ img {
 
 .hero-metrics {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .hero-metric {
-  background: rgba(16, 24, 40, 0.6);
+  background: rgba(16, 24, 40, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-  padding: 13px 14px;
+  border-radius: 10px;
+  padding: 8px 10px;
   min-width: 0;
+  text-align: center;
+}
+
+.hero-metric--desktop-only {
+  display: none;
 }
 
 .hero-metric strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--white);
   line-height: 1.2;
@@ -470,16 +484,19 @@ img {
 
 .hero-metric span {
   display: block;
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: 11px;
   color: #B4C2D8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hero-assurance {
+  display: none;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-  display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: 12.5px;
@@ -488,11 +505,14 @@ img {
 
 /* Main Content */
 main {
-  padding: 28px 0 60px;
+  padding: 24px 0 56px;
+  min-width: 0;
 }
 
 .section-block {
-  margin-bottom: 36px;
+  margin-bottom: 34px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .section-head {
@@ -555,7 +575,9 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .search-box {
@@ -566,7 +588,7 @@ main {
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   padding: 4px 12px;
-  min-height: 48px;
+  min-height: 46px;
   box-shadow: var(--shadow-sm);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -595,20 +617,28 @@ main {
   color: var(--muted);
 }
 
+.controls-filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
 .sort-select-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: var(--white);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
-  padding: 0 12px;
-  min-height: 48px;
+  padding: 0 10px;
+  min-height: 46px;
+  min-width: 0;
   box-shadow: var(--shadow-sm);
 }
 
 .sort-select-wrap label {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
   white-space: nowrap;
   font-weight: 500;
@@ -622,8 +652,79 @@ main {
   outline: 0;
   background: transparent;
   color: var(--navy);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
+}
+
+.categories-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.categories-trigger-btn:hover {
+  border-color: var(--blue);
+  background: #F8FAFD;
+}
+
+.categories-trigger-btn.has-filter {
+  background: var(--blue-soft);
+  border-color: #93C5FD;
+  color: var(--blue);
+}
+
+.view-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 4px;
+  min-height: 46px;
+  box-shadow: var(--shadow-sm);
+}
+
+.view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.view-toggle-btn:hover:not(.active) {
+  background: #F3F6FB;
+  color: var(--navy);
+}
+
+.view-toggle-btn.active {
+  background: var(--navy);
+  color: var(--white);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.14);
 }
 
 .catalog-notice {
@@ -646,9 +747,16 @@ main {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  touch-action: pan-x;
   padding-bottom: 6px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -658,6 +766,7 @@ main {
 }
 
 .category-btn {
+  scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -666,7 +775,7 @@ main {
   border: 1px solid var(--border);
   background: var(--white);
   color: var(--text-2);
-  padding: 9px 15px;
+  padding: 9px 14px;
   border-radius: 11px;
   font-size: 13.5px;
   font-weight: 600;
@@ -697,28 +806,44 @@ main {
   opacity: 0.78;
 }
 
-/* Grids & Consistent Cards */
+/* Grids & Consistent Cards (Mobile-First 2 Columns) */
 .featured-grid,
 .apps-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
   align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.apps-grid.is-switching {
+  opacity: 0.45;
+  transform: translateY(3px);
 }
 
 .app-card {
+  position: relative;
   height: 100%;
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 18px;
+  border-radius: 16px;
+  padding: 13px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
   box-shadow: var(--shadow-sm);
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  cursor: pointer;
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.app-card:active {
+  transform: scale(0.985);
 }
 
 .app-card:hover {
@@ -736,23 +861,30 @@ main {
   border-color: var(--gold);
 }
 
+.app-card-main,
+.app-card-side {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .app-card-head {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 9px;
   min-width: 0;
 }
 
 .app-icon-box {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
   background: var(--blue-soft);
   border: 1px solid #DCE7FE;
   color: var(--blue);
   display: grid;
   place-items: center;
-  font-size: 26px;
+  font-size: 24px;
   flex-shrink: 0;
   overflow: hidden;
   position: relative;
@@ -773,6 +905,7 @@ main {
 }
 
 .app-title-wrap {
+  width: 100%;
   flex: 1;
   min-width: 0;
 }
@@ -781,29 +914,42 @@ main {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .app-title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--navy);
   line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  min-height: 2.7em;
 }
 
 .featured-marker {
   color: #9A6404;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
+.apps-grid:not(.is-list-view):not(.is-cards-view) .featured-marker,
+.featured-grid .featured-marker {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+}
+
 .app-sub {
-  margin-top: 3px;
-  font-size: 12.5px;
+  margin-top: 2px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -811,26 +957,28 @@ main {
 }
 
 .app-summary {
-  margin: 14px 0 0;
-  font-size: 13.5px;
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--text-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
-  min-height: 44px;
+  min-height: 3em;
 }
 
 .app-meta-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 4px 6px;
+  font-size: 11.5px;
   color: var(--muted);
-  padding-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid #F1F4F9;
+  min-width: 0;
 }
 
 .app-meta-line .meta-strong {
@@ -844,9 +992,15 @@ main {
 
 .card-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin-top: 9px;
+}
+
+/* On narrow phone 2-col Grid View, keep a clean 1-button "التفاصيل" CTA so cards stay breathable; show full Download in Details page, List, Cards, and >=640px */
+.apps-grid:not(.is-list-view):not(.is-cards-view) .card-download-btn,
+.featured-grid .card-download-btn {
+  display: none;
 }
 
 .btn {
@@ -854,14 +1008,18 @@ main {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
   border: 1px solid transparent;
-  border-radius: 11px;
-  padding: 10px 14px;
-  font-size: 13.5px;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
@@ -894,12 +1052,163 @@ main {
   cursor: not-allowed;
 }
 
+/* Rectangle / List View Mode */
+.apps-grid.is-list-view {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.apps-grid.is-list-view .app-card {
+  padding: 15px 16px;
+  gap: 12px;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+.apps-grid.is-list-view .app-card-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 13px;
+}
+
+.apps-grid.is-list-view .app-icon-box {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+}
+
+.apps-grid.is-list-view .app-title {
+  font-size: 16px;
+  min-height: 0;
+}
+
+.apps-grid.is-list-view .app-summary {
+  margin-top: 10px;
+  min-height: 0;
+  font-size: 13.5px;
+}
+
+.apps-grid.is-list-view .app-meta-line {
+  padding-top: 10px;
+  font-size: 12.5px;
+}
+
+.apps-grid.is-list-view .card-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Large Card View Mode */
+.apps-grid.is-cards-view {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.app-card-showcase {
+  display: none;
+  position: relative;
+  height: 146px;
+  margin: -18px -18px 16px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(280px 140px at 15% 20%, rgba(37, 99, 235, 0.24), transparent 70%),
+    radial-gradient(240px 120px at 85% 90%, rgba(245, 185, 66, 0.22), transparent 70%),
+    linear-gradient(135deg, #101828 0%, #1D2939 100%);
+}
+
+.app-card-showcase img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.app-card-showcase-pattern {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 16px 20px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.app-card-showcase-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.app-card-showcase-sub {
+  font-size: 12px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.apps-grid.is-cards-view .app-card {
+  padding: 18px;
+  gap: 16px;
+  border-radius: var(--radius-lg);
+}
+
+.apps-grid.is-cards-view .app-card-showcase {
+  display: block;
+}
+
+.apps-grid.is-cards-view .app-card-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.apps-grid.is-cards-view .app-icon-box {
+  width: 68px;
+  height: 68px;
+  border-radius: 17px;
+}
+
+.apps-grid.is-cards-view .app-title {
+  font-size: 17.5px;
+  min-height: 0;
+}
+
+.apps-grid.is-cards-view .app-summary {
+  -webkit-line-clamp: 3;
+  min-height: 54px;
+  font-size: 13.8px;
+}
+
+.apps-grid.is-cards-view .app-meta-line {
+  font-size: 12.5px;
+}
+
+.apps-grid.is-cards-view .card-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
 /* Skeletons, Empty & Error States */
 .skeleton-card {
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 18px;
+  border-radius: 16px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.skeleton-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.skeleton-list-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
 }
 
 .skel {
@@ -959,7 +1268,263 @@ main {
   color: var(--muted);
 }
 
-/* About Section */
+/* Developer Profile Section */
+.developer-panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+
+.developer-identity {
+  background:
+    radial-gradient(320px 180px at 15% 15%, rgba(37, 99, 235, 0.22), transparent 65%),
+    var(--navy);
+  color: var(--white);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.developer-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.developer-avatar {
+  width: 74px;
+  height: 74px;
+  border-radius: 18px;
+  border: 2px solid rgba(245, 185, 66, 0.55);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.developer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.developer-name-wrap {
+  min-width: 0;
+}
+
+.developer-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.developer-name {
+  margin: 2px 0 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.developer-headline {
+  margin-top: 3px;
+  font-size: 13px;
+  color: #CBD5E1;
+}
+
+.developer-ownership {
+  margin: 0;
+  font-size: 13px;
+  color: #DCE5F2;
+  line-height: 1.65;
+  padding: 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.developer-contact-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.14s ease, background 0.14s ease, filter 0.14s ease;
+}
+
+.contact-btn:hover { transform: translateY(-1px); }
+.contact-btn-email { background: var(--blue); color: var(--white); }
+.contact-btn-phone { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: var(--white); }
+.contact-btn-whatsapp { background: #15803D; color: var(--white); }
+
+.developer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.social-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #E2E8F0;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.social-link-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--gold);
+}
+
+.contact-empty-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: #B6C2D6;
+}
+
+.developer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.developer-block h3 {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.developer-bio {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.skills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-item {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--navy);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dev-projects-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.dev-project-btn {
+  width: 100%;
+  text-align: right;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 13px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dev-project-btn:hover {
+  border-color: var(--blue);
+  background: var(--white);
+}
+
+.dev-project-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dev-project-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  border: 1px solid #DCE7FE;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dev-project-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dev-project-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dev-project-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* About / Platform Info Section */
 .about-panel {
   background: var(--white);
   border: 1px solid var(--border);
@@ -968,7 +1533,7 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  align-items: center;
+  align-items: start;
 }
 
 .about-panel h3 {
@@ -981,6 +1546,7 @@ main {
   margin: 0;
   color: var(--text-2);
   font-size: 14px;
+  line-height: 1.7;
 }
 
 .about-pillars {
@@ -1014,7 +1580,7 @@ main {
 footer {
   background: var(--navy);
   color: var(--white);
-  padding: 28px 0 calc(28px + env(safe-area-inset-bottom));
+  padding: 28px 0 calc(78px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -1063,15 +1629,171 @@ footer {
   color: #9FB0C9;
 }
 
-/* App Details Mobile-First Sheet -> Centered Modal */
-dialog#details {
+/* Mobile Bottom Navigation Bar (< 900px) */
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 24px rgba(16, 24, 40, 0.08);
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+}
+
+.mobile-bottom-nav-item {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+  min-height: 48px;
+  padding: 5px 4px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  position: relative;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.mobile-bottom-nav-item svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mobile-bottom-nav-item.active {
+  color: var(--blue);
+  background: rgba(37, 99, 235, 0.08);
+  font-weight: 700;
+}
+
+/* Mobile Categories & Platform Filter Sheet */
+dialog#categoriesSheet {
   border: 1px solid var(--border);
   padding: 0;
   margin: auto 0 0;
   width: 100%;
   max-width: 100%;
-  max-height: 92dvh;
+  max-height: 82dvh;
   border-radius: 22px 22px 0 0;
+  overflow: hidden;
+  background: var(--white);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+dialog#categoriesSheet::backdrop {
+  background: rgba(16, 24, 40, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.sheet-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: 82dvh;
+}
+
+.sheet-body {
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sheet-section-title {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.sheet-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sheet-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #FAFBFD;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.sheet-option-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(380px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast-item {
+  width: 100%;
+  background: var(--navy);
+  color: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-item.toast-success { background: #14532D; border-color: #22C55E; }
+.toast-item.toast-error { background: #7F1D1D; border-color: #F87171; }
+
+/* App Details Full-Screen View on Mobile -> Large Centered Modal on Tablet/Desktop */
+dialog#details {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
   overflow: hidden;
   background: var(--white);
   color: var(--text);
@@ -1086,47 +1808,96 @@ dialog#details::backdrop {
 .modal-shell {
   display: flex;
   flex-direction: column;
-  max-height: 92dvh;
+  height: 100dvh;
+  max-height: 100dvh;
 }
 
 .modal-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
   border-bottom: 1px solid var(--border);
-  background: #FAFBFD;
+  background: rgba(250, 251, 253, 0.96);
+  backdrop-filter: blur(8px);
   flex-shrink: 0;
 }
 
-.modal-topbar span {
+.modal-topbar-title {
   font-size: 14px;
   font-weight: 700;
   color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.modal-close {
-  min-height: 40px;
+.modal-close,
+.modal-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
   min-width: 44px;
   border: 1px solid var(--border);
   background: var(--white);
-  color: var(--text-2);
-  padding: 6px 13px;
-  border-radius: 9px;
+  color: var(--navy);
+  padding: 6px 12px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
+  flex-shrink: 0;
 }
 
-.modal-close:hover {
+.modal-close:hover,
+.modal-share-btn:hover {
   background: #F1F5F9;
-  color: var(--navy);
 }
 
 .modal-body {
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 16px 16px 24px;
   overflow-y: auto;
   flex: 1;
+}
+
+.modal-bottom-bar {
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(8px);
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 -4px 18px rgba(16, 24, 40, 0.06);
+}
+
+.modal-bottom-meta {
+  min-width: 0;
+}
+
+.modal-bottom-meta strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modal-bottom-meta span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.modal-bottom-cta {
+  flex: 1 1 180px;
+  max-width: 240px;
+  min-height: 46px;
 }
 
 .modal-hero {
@@ -1146,9 +1917,9 @@ dialog#details::backdrop {
 }
 
 .modal-icon {
-  width: 80px;
-  height: 80px;
-  border-radius: 18px;
+  width: 82px;
+  height: 82px;
+  border-radius: 19px;
   font-size: 32px;
 }
 
@@ -1167,7 +1938,7 @@ dialog#details::backdrop {
 }
 
 .modal-download-box {
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
@@ -1312,42 +2083,130 @@ dialog#details::backdrop {
 
 /* Very small phones (320px - 359px) */
 @media (max-width: 359px) {
-  .container { padding-inline: 12px; }
+  .container { padding-inline: 10px; }
   .header-cta { display: none; }
-  .card-actions { grid-template-columns: 1fr; }
+  .hero-actions { grid-template-columns: 1fr; }
+  .featured-grid,
+  .apps-grid { gap: 9px; }
+  .apps-grid.is-list-view { gap: 11px; }
+  .apps-grid.is-cards-view { gap: 14px; }
+  .app-card { padding: 11px; gap: 9px; border-radius: 14px; }
+  .app-icon-box { width: 48px; height: 48px; border-radius: 12px; font-size: 21px; }
+  .apps-grid:not(.is-list-view):not(.is-cards-view) .featured-marker,
+  .featured-grid .featured-marker { top: 11px; inset-inline-end: 10px; font-size: 11px; }
+  .app-title { font-size: 13.5px; }
+  .app-summary { font-size: 12px; }
+  .btn { padding: 8px 8px; font-size: 12.5px; }
   .specs-grid { grid-template-columns: 1fr; }
+  .view-toggle-btn { padding: 0 7px; font-size: 12.5px; }
+  .sheet-list { grid-template-columns: 1fr; }
 }
 
-/* Tablet & Larger Phones (>= 640px) */
+@media (min-width: 540px) {
+  .featured-grid,
+  .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .apps-grid.is-cards-view { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .dev-projects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Larger phones & small tablets (>= 640px) */
 @media (min-width: 640px) {
   .container { padding-inline: 24px; }
-  .hero { padding: 48px 0 54px; }
-  .hero-actions { flex-direction: row; align-items: center; }
-  .hero-assurance { flex-direction: row; align-items: center; justify-content: space-between; }
-  .catalog-controls { grid-template-columns: minmax(0, 1fr) 230px; }
+  .hero { padding: 40px 0 46px; }
+  .hero-actions { display: flex; flex-direction: row; align-items: center; }
+  .view-toggle { display: inline-flex; }
+  .controls-filter-row { display: flex; align-items: center; gap: 10px; }
   .featured-grid,
   .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .app-card { padding: 17px; gap: 14px; border-radius: var(--radius-lg); }
+  .app-icon-box { width: 60px; height: 60px; border-radius: 15px; }
+  .app-title { font-size: 16px; }
+  .app-summary { font-size: 13.5px; min-height: 42px; }
+  .app-meta-line { font-size: 12.5px; }
+  .card-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+  .apps-grid:not(.is-list-view):not(.is-cards-view) .card-download-btn,
+  .featured-grid .card-download-btn { display: inline-flex; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .apps-grid.is-list-view .app-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 18px 22px;
+  }
+  .apps-grid.is-list-view .app-card-main { flex: 1; }
+  .apps-grid.is-list-view .app-icon-box { width: 64px; height: 64px; border-radius: 15px; }
+  .apps-grid.is-list-view .app-card-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    flex-shrink: 0;
+    min-width: 232px;
+  }
+  .apps-grid.is-list-view .app-meta-line {
+    border-top: 0;
+    padding-top: 0;
+    justify-content: flex-end;
+  }
+  .apps-grid.is-list-view .card-actions {
+    margin-top: 0;
+    width: 100%;
+  }
+  .apps-grid.is-list-view .skeleton-list-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+  }
+  .apps-grid.is-list-view .skeleton-list-actions {
+    width: auto;
+    min-width: 232px;
+    flex-shrink: 0;
+  }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .apps-grid.is-cards-view .app-card { padding: 22px; }
+  .apps-grid.is-cards-view .app-card-showcase { margin: -22px -22px 16px; }
+  .developer-panel { padding: 26px; }
   .about-panel { padding: 26px; }
-  .about-pillars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .about-pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-grid { flex-direction: row; align-items: center; justify-content: space-between; }
   .footer-bottom { flex-direction: row; align-items: center; justify-content: space-between; }
   dialog#details {
     margin: auto;
-    width: min(720px, 92vw);
+    width: min(760px, 92vw);
+    height: auto;
     max-height: 88dvh;
+    border: 1px solid var(--border);
     border-radius: 20px;
   }
-  .modal-shell { max-height: 88dvh; }
-  .modal-topbar { padding: 16px 22px; }
+  .modal-shell { height: auto; max-height: 88dvh; }
+  .modal-topbar { padding: 14px 22px; }
   .modal-body { padding: 22px; }
   .modal-hero { flex-direction: row; align-items: flex-start; justify-content: space-between; }
-  .modal-download-box { width: auto; min-width: 195px; }
+  .modal-download-box { display: flex; width: auto; min-width: 195px; }
+  .modal-bottom-bar { display: none; }
   .specs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  dialog#categoriesSheet {
+    margin: auto;
+    width: min(540px, 92vw);
+    border-radius: 20px;
+  }
 }
 
-/* Medium & Desktop (>= 900px / 1024px) */
+/* Tablets (>= 768px): 3 Columns */
+@media (min-width: 768px) {
+  .featured-grid,
+  .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Medium & Desktop (>= 900px) */
 @media (min-width: 900px) {
-  .header-inner { min-height: 68px; gap: 32px; }
+  .header-inner { min-height: 66px; gap: 32px; }
   .brand-mark { width: 40px; height: 40px; }
   .brand-wordmark { font-size: 18px; }
   .header-nav {
@@ -1370,18 +2229,42 @@ dialog#details::backdrop {
     border-bottom-color: var(--gold);
   }
   .mobile-menu-toggle { display: none; }
+  .mobile-bottom-nav { display: none; }
+  footer { padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); }
+  .hero-panel { padding: 18px; border-radius: 18px; }
+  .hero-panel-top { display: flex; }
+  .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hero-metric { padding: 13px 14px; text-align: right; border-radius: 12px; }
+  .hero-metric strong { font-size: 22px; }
+  .hero-metric span { font-size: 12px; }
+  .hero-metric--desktop-only { display: block; }
+  .hero-assurance { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+  .catalog-controls { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
   .section-head { flex-direction: row; align-items: flex-end; }
   .categories-bar { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+  .developer-panel { grid-template-columns: 340px minmax(0, 1fr); gap: 28px; }
 }
 
+/* Large Tablets & Desktops (>= 1024px): 4 Columns */
 @media (min-width: 1024px) {
   .hero { padding: 58px 0 64px; }
   .hero-grid {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
     gap: 36px;
   }
-  .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .about-panel { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .featured-grid,
+  .apps-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); }
+  .apps-grid.is-list-view .app-card-side { min-width: 256px; }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-panel { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+}
+
+/* Wide Desktops (>= 1380px): 5 Columns for Grid View, 3 for Cards View */
+@media (min-width: 1380px) {
+  .apps-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .apps-grid.is-list-view { grid-template-columns: minmax(0, 1fr); }
+  .apps-grid.is-cards-view { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1410,12 +2293,13 @@ dialog#details::backdrop {
     <nav class="header-nav" aria-label="التنقل الرئيسي">
       <a href="#top">الرئيسية</a>
       <a href="#featuredSection">المميزة</a>
-      <a href="#apps">استكشاف التطبيقات</a>
-      <a href="#about">عن المنصة</a>
+      <a href="#apps">التطبيقات</a>
+      <a href="#developer">عن المطور</a>
+      <a href="#about">معلومات المنصة</a>
     </nav>
 
     <div class="header-actions">
-      <a class="header-cta" href="#apps">استكشف التطبيقات</a>
+      <a class="header-cta" href="#apps">تصفح التطبيقات</a>
       <button
         id="mobileMenuToggle"
         type="button"
@@ -1452,43 +2336,45 @@ dialog#details::backdrop {
         <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
         <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      <input id="headerSearch" type="search" placeholder="ابحث عن تطبيق...">
+      <input id="headerSearch" type="search" placeholder="ابحث عن تطبيق أو مشروع...">
     </label>
 
-    <nav class="drawer-links" aria-label="روابط أقسام المتجر">
+    <nav class="drawer-links" aria-label="روابط أقسام المنصة">
       <a href="#top" data-drawer-link>الرئيسية</a>
-      <a href="#featuredSection" data-drawer-link>التطبيقات المميزة</a>
-      <a href="#apps" data-drawer-link>استكشاف التطبيقات</a>
-      <a href="#about" data-drawer-link>عن المنصة</a>
+      <a href="#featuredSection" data-drawer-link>المشاريع المميزة</a>
+      <a href="#apps" data-drawer-link>التطبيقات والمشاريع</a>
+      <a href="#developer" data-drawer-link>عن المطور</a>
+      <a href="#about" data-drawer-link>معلومات المنصة</a>
     </nav>
   </div>
 
-  <a href="#apps" class="drawer-cta" data-drawer-link>استكشف التطبيقات الآن</a>
+  <a href="#apps" class="drawer-cta" data-drawer-link>استكشف مشاريعي وتطبيقاتي</a>
 </aside>
 
 <section class="hero" id="top">
   <div class="container hero-grid">
     <div>
-      <div class="hero-kicker">منصة Nasser Apps الرسمية</div>
-      <h1>تطبيقات ناصر في منصة واحدة موثوقة وسريعة.</h1>
+      <div class="hero-kicker"><span id="heroOwnerName">Nasser Mokhter</span> · المنصة الشخصية</div>
+      <h1>أفكار تتحول إلى تطبيقات وتجارب رقمية.</h1>
       <p class="hero-desc">
-        استعرض التطبيقات المصنّفة بعناية، اطّلع على تفاصيل كل إصدار وملاحظات التحديث، وحمّل حزم APK الرسمية مباشرة بوضوح وأمان.
+        منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد.
+        <span class="hero-ownership-note">جميع التطبيقات والمشاريع المعروضة في Nasser Apps هي من تصميم وتطوير ناصر، والمنصة مخصصة لعرض أعماله وإصداراتها الرسمية.</span>
       </p>
       <div class="hero-actions">
         <a href="#apps" class="btn-hero-primary">استكشف التطبيقات</a>
-        <a href="#about" class="btn-hero-ghost">معلومات المنصة</a>
+        <a href="#developer" class="btn-hero-ghost">عن المطور</a>
       </div>
     </div>
 
-    <aside class="hero-panel" aria-label="ملخص الكتالوج">
+    <aside class="hero-panel" aria-label="ملخص المكتبة الرقمية">
       <div class="hero-panel-top">
-        <span class="hero-panel-title">ملخص الكتالوج الرسمي</span>
-        <span class="hero-panel-tag">تنزيل مباشر وآمن</span>
+        <span class="hero-panel-title">مكتبة ناصر البرمجية</span>
+        <span class="hero-panel-tag">إصدارات رسمية مباشرة</span>
       </div>
       <div class="hero-metrics">
         <div class="hero-metric">
           <strong id="appCount" class="tabular">...</strong>
-          <span>تطبيقاً منشوراً</span>
+          <span>تطبيقاً ومشروعاً</span>
         </div>
         <div class="hero-metric">
           <strong id="categoryCount" class="tabular">...</strong>
@@ -1496,27 +2382,27 @@ dialog#details::backdrop {
         </div>
         <div class="hero-metric">
           <strong id="featuredCount" class="tabular">...</strong>
-          <span>تطبيقات مميزة</span>
+          <span>أعمالاً مميزة</span>
         </div>
-        <div class="hero-metric">
-          <strong>مباشر</strong>
-          <span>إصدارات محققة من المصدر</span>
+        <div class="hero-metric hero-metric--desktop-only">
+          <strong>رسمي</strong>
+          <span>تطوير ونشر Nasser Mokhter</span>
         </div>
       </div>
       <div class="hero-assurance">
-        <span>ملفات رسمية محدثة مع سجل كامل للإصدارات</span>
-        <span class="ltr-text" style="color:#F5B942;font-weight:600">Android &amp; Multi-Platform</span>
+        <span>ملفات ومشاريع معتمدة مع سجل كامل للإصدارات</span>
+        <span class="ltr-text" style="color:#F5B942;font-weight:600">Personal App Portfolio</span>
       </div>
     </aside>
   </div>
 </section>
 
 <main class="container">
-  <section id="featuredSection" class="section-block hidden" aria-label="التطبيقات المميزة">
+  <section id="featuredSection" class="section-block hidden" aria-label="المشاريع والتطبيقات المميزة">
     <div class="section-head">
       <div>
-        <h2>التطبيقات المميزة</h2>
-        <p>مختارات مميزة من أبرز التطبيقات المنشورة في Nasser Apps.</p>
+        <h2>المشاريع والتطبيقات المميزة</h2>
+        <p>مختارات بارزة من التطبيقات التي صممتها وطورتها في Nasser Apps.</p>
       </div>
     </div>
     <div class="featured-grid" id="featuredGrid"></div>
@@ -1525,8 +2411,8 @@ dialog#details::backdrop {
   <section id="apps" class="section-block">
     <div class="section-head">
       <div>
-        <h2>استكشف التطبيقات</h2>
-        <p>ابحث بالاسم أو اختر التصنيف والترتيب للوصول السريع إلى ملفات التثبيت الرسمية.</p>
+        <h2>مكتبة التطبيقات والمشاريع</h2>
+        <p>ابحث بالاسم أو التصنيف، وبدّل بين طرق العرض المتعددة للوصول السريع للتفاصيل وروابط التثبيت الرسمية.</p>
       </div>
       <div class="section-meta">
         <span id="resultCount" class="tabular">جاري التحميل...</span>
@@ -1545,13 +2431,48 @@ dialog#details::backdrop {
         <input id="search" type="search" placeholder="ابحث باسم التطبيق، التصنيف، أو المنصة..." aria-label="ابحث عن تطبيق">
       </form>
 
-      <div class="sort-select-wrap">
-        <label for="sortSelect">الترتيب:</label>
-        <select id="sortSelect">
-          <option value="featured">الأبرز والمميزة</option>
-          <option value="newest">الأحدث نشراً</option>
-          <option value="name">حسب الاسم</option>
-        </select>
+      <div class="controls-filter-row">
+        <button id="categoriesSheetTrigger" type="button" class="categories-trigger-btn" aria-haspopup="dialog" aria-controls="categoriesSheet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 6H20M7 12H17M10 18H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span id="categoriesTriggerLabel">التصنيفات والفلتر</span>
+        </button>
+
+        <div class="sort-select-wrap">
+          <label for="sortSelect">ترتيب:</label>
+          <select id="sortSelect">
+            <option value="featured">الأبرز والمميزة</option>
+            <option value="newest">الأحدث نشراً</option>
+            <option value="name">حسب الاسم</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="view-toggle" id="viewModeToggle" role="group" aria-label="طريقة عرض التطبيقات">
+        <button type="button" class="view-toggle-btn active" data-view-mode="grid" aria-pressed="true" title="عرض شبكي">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>شبكي</span>
+        </button>
+        <button type="button" class="view-toggle-btn" data-view-mode="list" aria-pressed="false" title="عرض قائمة">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+            <rect x="3" y="13.5" width="18" height="6.5" rx="2" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>قائمة</span>
+        </button>
+        <button type="button" class="view-toggle-btn" data-view-mode="cards" aria-pressed="false" title="عرض بطاقات كبيرة">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+            <path d="M3 17H21M3 21H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>بطاقات</span>
+        </button>
       </div>
     </div>
 
@@ -1564,25 +2485,86 @@ dialog#details::backdrop {
     <div class="apps-grid" id="appGrid"></div>
   </section>
 
+  <!-- Developer Profile Section -->
+  <section class="section-block" id="developer" aria-label="عن المطور">
+    <div class="section-head">
+      <div>
+        <h2>عن المطور</h2>
+        <p>الملف الشخصي والخبرات البرمجية وقنوات التواصل المباشر مع صاحب منصة Nasser Apps.</p>
+      </div>
+    </div>
+
+    <div class="developer-panel">
+      <aside class="developer-identity">
+        <div>
+          <div class="developer-head">
+            <div class="developer-avatar" id="devProfileAvatar" aria-label="صورة المطور">NM</div>
+            <div class="developer-name-wrap">
+              <div class="developer-kicker">مؤسس ومطور المنصة</div>
+              <h3 class="developer-name ltr-text" id="devProfileName">Nasser Mokhter</h3>
+              <div class="developer-headline" id="devProfileHeadline">مطور تطبيقات وأنظمة برمجية</div>
+            </div>
+          </div>
+
+          <p class="developer-ownership" style="margin-top:16px">
+            جميع التطبيقات والمشاريع المعروضة في Nasser Apps هي من تصميم وتطوير ناصر، والمنصة مخصصة لعرض أعماله وإصداراتها الرسمية.
+          </p>
+        </div>
+
+        <div id="devContactArea">
+          <div class="developer-contact-actions" id="devContactButtons"></div>
+          <div class="developer-socials" id="devSocialLinks" style="margin-top:12px"></div>
+          <p class="contact-empty-note hidden" id="devContactEmptyNote">
+            تُعرض أزرار البريد الإلكتروني والاتصال وWhatsApp وروابط التواصل هنا فور إضافتها من لوحة الإدارة.
+          </p>
+        </div>
+      </aside>
+
+      <div class="developer-body">
+        <div class="developer-block">
+          <h3>نبذة تعريفية</h3>
+          <p class="developer-bio" id="devProfileBio">منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد. أركّز على بناء تطبيقات عملية سريعة الاستجابة بتجربة مستخدم واضحة وإصدارات موثوقة.</p>
+        </div>
+
+        <div class="developer-block" id="devSkillsBlock">
+          <h3>المهارات والتقنيات</h3>
+          <div class="skills-grid" id="devProfileSkills"></div>
+        </div>
+
+        <div class="developer-block">
+          <h3>المشاريع والتطبيقات التي طورتها</h3>
+          <div class="dev-projects-grid" id="devProfileProjects">
+            <div class="skill-item">جاري تحميل المشاريع...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Platform Info Section -->
   <section class="about-panel" id="about">
     <div>
-      <h3>عن منصة Nasser Apps</h3>
+      <h3>معلومات المنصة</h3>
       <p>
-        بوابة توزيع رسمية تجمع تطبيقات ناصر وإصداراتها المعتمدة في واجهة واحدة. يُعرض كل تطبيق مع معلوماته التقنية، رقم البناء، وحجم الحزمة وملاحظات التحديث لضمان تنزيل واضح وموثوق.
+        Nasser Apps منصة شخصية تمثل مكتبتي الرقمية لعرض التطبيقات والمشاريع البرمجية التي أصممها وأطورها بنفسي. جميع التطبيقات والمشاريع المعروضة في Nasser Apps هي من تصميم وتطوير ناصر، والمنصة مخصصة لعرض أعماله وإصداراتها الرسمية.
       </p>
     </div>
     <div class="about-pillars">
       <div class="pillar">
-        <strong>مصدر رسمي</strong>
-        <span>روابط تنزيل مباشرة وموثقة لكل إصدار منشور.</span>
+        <strong>منصة شخصية</strong>
+        <span>Nasser Apps مساحة مخصصة لعرض مشاريعي وتطبيقاتي الخاصة وليست سوقاً لمطورين آخرين.</span>
       </div>
       <div class="pillar">
-        <strong>تفاصيل دقيقة</strong>
-        <span>معلومات الحجم، المنصة، ورقم الإصدار قبل التنزيل.</span>
+        <strong>تطوير صاحب المنصة</strong>
+        <span>جميع التطبيقات المعروضة من تصميم وتطوير Nasser Mokhter وإدارته المباشرة.</span>
       </div>
       <div class="pillar">
-        <strong>ملائمة للهاتف</strong>
-        <span>واجهة سريعة وخفيفة مصممة للتصفح المريح على الشاشات الصغيرة.</span>
+        <strong>روابط تنزيل رسمية</strong>
+        <span>تصدر روابط التنزيل الرسمية مباشرة من المنصة لضمان موثوقية الحزم وسلامتها.</span>
+      </div>
+      <div class="pillar">
+        <strong>مراجعة واعتماد التحديثات</strong>
+        <span>يتم تحديث التطبيقات وإصداراتها بعد مراجعتها واعتمادها قبل إتاحتها للزوار.</span>
       </div>
     </div>
   </section>
@@ -1600,31 +2582,94 @@ dialog#details::backdrop {
           </div>
           <span class="brand-wordmark">Nasser Apps</span>
         </a>
-        <p>منصة توزيع التطبيقات الرسمية — إصدارات محققة وروابط تنزيل مباشرة.</p>
+        <p>منصتي الشخصية لتطوير التطبيقات والبرمجيات — أفكار تتحول إلى تطبيقات وتجارب رقمية.</p>
       </div>
 
       <nav class="footer-links" aria-label="روابط التذييل">
         <a href="#top">الرئيسية</a>
         <a href="#featuredSection">المميزة</a>
-        <a href="#apps">استكشاف التطبيقات</a>
-        <a href="#about">عن المنصة</a>
+        <a href="#apps">التطبيقات</a>
+        <a href="#developer">عن المطور</a>
+        <a href="#about">معلومات المنصة</a>
       </nav>
     </div>
 
     <div class="footer-bottom">
-      <span>© <span id="year" class="tabular"></span> Nasser Apps. جميع الحقوق محفوظة.</span>
-      <span>منصة تطبيقات ناصر الرسمية</span>
+      <span>© <span id="year" class="tabular"></span> Nasser Apps — Nasser Mokhter. جميع الحقوق محفوظة.</span>
+      <span>منصة شخصية لتطبيقات ومشاريع ناصر الرسمية</span>
     </div>
   </div>
 </footer>
 
+<!-- Mobile Bottom Navigation Bar (< 900px) -->
+<nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="التنقل السريع بالهاتف">
+  <a href="#top" class="mobile-bottom-nav-item active" data-bottom-nav="top">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M3 10.5L12 3L21 10.5V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <span>الرئيسية</span>
+  </a>
+  <a href="#apps" class="mobile-bottom-nav-item" data-bottom-nav="apps">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+      <rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+      <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+      <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/>
+    </svg>
+    <span>التطبيقات</span>
+  </a>
+  <button type="button" id="bottomNavCategoriesBtn" class="mobile-bottom-nav-item" data-bottom-nav="categories">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 7H20M4 12H20M4 17H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span>التصنيفات</span>
+  </button>
+  <a href="#developer" class="mobile-bottom-nav-item" data-bottom-nav="developer">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+      <path d="M5 20C5 16.6863 8.13401 14 12 14C15.866 14 19 16.6863 19 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span>عن المطور</span>
+  </a>
+</nav>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- Mobile Categories & Platform Filter Bottom Sheet -->
+<dialog id="categoriesSheet" aria-labelledby="categoriesSheetTitle">
+  <div class="sheet-shell">
+    <div class="modal-topbar">
+      <span id="categoriesSheetTitle" class="modal-topbar-title">التصنيفات وتصفية المنصة</span>
+      <button type="button" id="categoriesSheetCloseBtn" class="modal-close">إغلاق ✕</button>
+    </div>
+    <div class="sheet-body">
+      <div>
+        <h3 class="sheet-section-title">تصفية حسب التصنيف</h3>
+        <div id="categoriesSheetList" class="sheet-list"></div>
+      </div>
+      <div>
+        <h3 class="sheet-section-title">تصفية حسب المنصة</h3>
+        <div id="platformFilterList" class="sheet-list">
+          <button type="button" class="sheet-option-btn active" data-platform-filter="all"><span>الكل</span><span>❖</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="android"><span>Android</span><span>🤖</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="web"><span>Web</span><span>🌐</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="ios"><span>iOS</span><span></span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Full-Screen App Details View (Mobile-First) / Large Modal (Desktop) -->
 <dialog id="details" aria-labelledby="modalAppTitle">
   <div class="modal-shell">
     <div class="modal-topbar">
-      <span>تفاصيل التطبيق والإصدارات</span>
-      <button type="button" id="modalCloseBtn" class="modal-close">إغلاق ✕</button>
+      <button type="button" id="modalCloseBtn" class="modal-close">→ رجوع</button>
+      <span class="modal-topbar-title" id="modalTopbarTitle">تفاصيل التطبيق</span>
+      <button type="button" id="modalShareBtn" class="modal-share-btn" aria-label="مشاركة رابط التطبيق">مشاركة</button>
     </div>
     <div class="modal-body" id="modalContent"></div>
+    <div class="modal-bottom-bar" id="modalBottomBar"></div>
   </div>
 </dialog>
 
@@ -1647,12 +2692,44 @@ const PLATFORM_LABELS = {
   other: 'أخرى'
 };
 
+const VIEW_MODE_STORAGE_KEY = 'nasser_apps_view_mode_v1';
+const ALLOWED_VIEW_MODES = ['grid', 'list', 'cards'];
+
+const DEFAULT_DEVELOPER_PROFILE = {
+  display_name: 'Nasser Mokhter',
+  headline: 'مطور تطبيقات وأنظمة برمجية',
+  bio: 'منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد. أركّز على بناء تطبيقات عملية سريعة الاستجابة بتجربة مستخدم واضحة وإصدارات موثوقة.',
+  avatar_url: '',
+  skills: [],
+  email: '',
+  phone: '',
+  whatsapp: '',
+  social_links: {},
+  default_view_mode: 'grid'
+};
+
+function normalizeViewMode(mode) {
+  return ALLOWED_VIEW_MODES.includes(mode) ? mode : 'grid';
+}
+
+function readSavedViewMode() {
+  try {
+    const saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+    return ALLOWED_VIEW_MODES.includes(saved) ? saved : '';
+  } catch {
+    return '';
+  }
+}
+
 let categoriesList = [];
 let categoriesById = new Map();
 let appsList = [];
 let detailsCacheById = new Map();
+let developerProfile = { ...DEFAULT_DEVELOPER_PROFILE };
 let activeCategoryId = 'all';
+let activePlatform = 'all';
 let activeSort = 'featured';
+let activeViewMode = readSavedViewMode() || 'grid';
 let isLoading = true;
 let loadError = '';
 let activeModalAppId = '';
@@ -1662,16 +2739,85 @@ const inFlightDetailsMap = new Map();
 const searchInput = document.getElementById('search');
 const headerSearchInput = document.getElementById('headerSearch');
 const sortSelect = document.getElementById('sortSelect');
+const viewModeToggle = document.getElementById('viewModeToggle');
+const appGridEl = document.getElementById('appGrid');
 const clearFiltersBtn = document.getElementById('clearFiltersBtn');
 const refreshCatalogBtn = document.getElementById('refreshCatalogBtn');
 const cacheStatusNote = document.getElementById('cacheStatusNote');
 const catalogNotice = document.getElementById('catalogNotice');
 const catalogNoticeText = document.getElementById('catalogNoticeText');
 const detailsDialog = document.getElementById('details');
+const modalTopbarTitle = document.getElementById('modalTopbarTitle');
+const modalBottomBar = document.getElementById('modalBottomBar');
+const modalShareBtn = document.getElementById('modalShareBtn');
+const categoriesSheet = document.getElementById('categoriesSheet');
+const categoriesSheetTrigger = document.getElementById('categoriesSheetTrigger');
+const categoriesTriggerLabel = document.getElementById('categoriesTriggerLabel');
+const categoriesSheetList = document.getElementById('categoriesSheetList');
+const categoriesSheetCloseBtn = document.getElementById('categoriesSheetCloseBtn');
+const platformFilterList = document.getElementById('platformFilterList');
+const bottomNavCategoriesBtn = document.getElementById('bottomNavCategoriesBtn');
+const mobileBottomNav = document.getElementById('mobileBottomNav');
+const toastContainer = document.getElementById('toastContainer');
 const mobileMenuToggle = document.getElementById('mobileMenuToggle');
 const mobileNavDrawer = document.getElementById('mobileNavDrawer');
 const mobileNavBackdrop = document.getElementById('mobileNavBackdrop');
 const mobileNavCloseBtn = document.getElementById('mobileNavCloseBtn');
+
+function showToast(message, type = 'info') {
+  if (!toastContainer || !message) return;
+  const item = document.createElement('div');
+  item.className = `toast-item ${type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : ''}`;
+  item.textContent = message;
+  toastContainer.appendChild(item);
+  requestAnimationFrame(() => item.classList.add('is-visible'));
+  setTimeout(() => {
+    item.classList.remove('is-visible');
+    setTimeout(() => item.remove(), 220);
+  }, 2600);
+}
+
+function applyViewMode(mode, { persist = true, animate = false } = {}) {
+  const nextMode = normalizeViewMode(mode);
+  const changed = nextMode !== activeViewMode;
+  activeViewMode = nextMode;
+
+  if (appGridEl) {
+    if (animate && changed) {
+      appGridEl.classList.add('is-switching');
+      requestAnimationFrame(() => {
+        appGridEl.classList.toggle('is-list-view', activeViewMode === 'list');
+        appGridEl.classList.toggle('is-cards-view', activeViewMode === 'cards');
+        setTimeout(() => appGridEl.classList.remove('is-switching'), 140);
+      });
+    } else {
+      appGridEl.classList.toggle('is-list-view', activeViewMode === 'list');
+      appGridEl.classList.toggle('is-cards-view', activeViewMode === 'cards');
+    }
+  }
+
+  if (viewModeToggle) {
+    viewModeToggle.querySelectorAll('[data-view-mode]').forEach((btn) => {
+      const isActive = btn.getAttribute('data-view-mode') === activeViewMode;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  if (persist) {
+    try {
+      localStorage.setItem(VIEW_MODE_STORAGE_KEY, activeViewMode);
+    } catch {
+      // Ignore storage errors in private browsing mode
+    }
+  }
+
+  if (!isLoading || appsList.length) {
+    renderApps();
+  } else {
+    renderApps();
+  }
+}
 
 function setMobileDrawerOpen(isOpen) {
   mobileNavDrawer.classList.toggle('is-open', isOpen);
@@ -1871,6 +3017,7 @@ function readPublicCache() {
     return {
       updatedAt: parsed.updatedAt,
       ageMs,
+      developerProfile: parsed.developerProfile || null,
       categories: cats,
       apps,
       detailMap
@@ -1902,6 +3049,7 @@ function writePublicCache(updatedAt = Date.now()) {
     const payload = {
       version: 1,
       updatedAt,
+      developerProfile,
       categories: categoriesList.map(sanitizePublishedCategory).filter(Boolean),
       apps: appsList
         .filter((a) => a.status === 'published')
@@ -1913,6 +3061,7 @@ function writePublicCache(updatedAt = Date.now()) {
           slug: a.slug,
           short_description: a.short_description,
           icon_url: a.icon_url,
+          screenshots: parseScreenshots(a.screenshots),
           platform: a.platform,
           status: 'published',
           featured: a.featured,
@@ -1926,6 +3075,162 @@ function writePublicCache(updatedAt = Date.now()) {
     localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage quota or private-mode restriction
+  }
+}
+
+function sanitizeDeveloperProfile(row) {
+  if (!row || typeof row !== 'object') {
+    return { ...DEFAULT_DEVELOPER_PROFILE };
+  }
+  const rawSkills = Array.isArray(row.skills)
+    ? row.skills
+    : (typeof row.skills === 'string' ? row.skills.split(/[\n,،]+/) : []);
+  const cleanSkills = rawSkills.map((s) => String(s || '').trim()).filter(Boolean);
+  const socials = row.social_links && typeof row.social_links === 'object' ? row.social_links : {};
+  return {
+    display_name: String(row.display_name || '').trim() || DEFAULT_DEVELOPER_PROFILE.display_name,
+    headline: String(row.headline || '').trim() || DEFAULT_DEVELOPER_PROFILE.headline,
+    bio: String(row.bio || '').trim() || DEFAULT_DEVELOPER_PROFILE.bio,
+    avatar_url: safeURL(row.avatar_url),
+    skills: cleanSkills,
+    email: String(row.email || '').trim(),
+    phone: String(row.phone || '').trim(),
+    whatsapp: String(row.whatsapp || '').trim(),
+    social_links: {
+      github: safeURL(socials.github),
+      linkedin: safeURL(socials.linkedin),
+      x: safeURL(socials.x),
+      telegram: safeURL(socials.telegram),
+      website: safeURL(socials.website)
+    },
+    default_view_mode: normalizeViewMode(row.default_view_mode)
+  };
+}
+
+function renderDeveloperProfile() {
+  const prof = developerProfile || DEFAULT_DEVELOPER_PROFILE;
+  const heroOwnerEl = document.getElementById('heroOwnerName');
+  const avatarEl = document.getElementById('devProfileAvatar');
+  const nameEl = document.getElementById('devProfileName');
+  const headlineEl = document.getElementById('devProfileHeadline');
+  const bioEl = document.getElementById('devProfileBio');
+  const skillsEl = document.getElementById('devProfileSkills');
+  const projectsEl = document.getElementById('devProfileProjects');
+  const contactBtnsEl = document.getElementById('devContactButtons');
+  const socialLinksEl = document.getElementById('devSocialLinks');
+  const contactEmptyEl = document.getElementById('devContactEmptyNote');
+
+  if (heroOwnerEl) heroOwnerEl.textContent = prof.display_name;
+  if (nameEl) nameEl.textContent = prof.display_name;
+  if (headlineEl) headlineEl.textContent = prof.headline;
+  if (bioEl) bioEl.textContent = prof.bio;
+
+  if (avatarEl) {
+    const initials = prof.display_name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || 'NM';
+
+    if (prof.avatar_url) {
+      avatarEl.innerHTML = `
+        <img
+          src="${escapeHTML(prof.avatar_url)}"
+          alt="${escapeHTML(prof.display_name)}"
+          referrerpolicy="no-referrer"
+          onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
+        >
+        <span class="hidden">${escapeHTML(initials)}</span>
+      `;
+    } else {
+      avatarEl.textContent = initials;
+    }
+  }
+
+  if (skillsEl) {
+    const derivedPlatforms = Array.from(
+      new Set(appsList.map((a) => formatPlatform(a.platform)).filter(Boolean))
+    );
+    const skillsToShow = prof.skills.length
+      ? prof.skills
+      : (derivedPlatforms.length ? derivedPlatforms.map((p) => `تطوير ${p}`) : ['تطوير تطبيقات Android', 'واجهات الويب الحديثة', 'بناء الأنظمة الرقمية']);
+    skillsEl.innerHTML = skillsToShow
+      .map((skill) => `<span class="skill-item">${escapeHTML(skill)}</span>`)
+      .join('');
+  }
+
+  if (projectsEl) {
+    if (isLoading && !appsList.length) {
+      projectsEl.innerHTML = '<div class="skill-item">جاري تحميل المشاريع المنشورة...</div>';
+    } else if (!appsList.length) {
+      projectsEl.innerHTML = '<div class="skill-item">ستظهر مشاريع وتطبيقات المطور هنا فور نشرها.</div>';
+    } else {
+      const showcaseApps = sortApps(appsList).slice(0, 6);
+      projectsEl.innerHTML = showcaseApps.map((a) => {
+        const cat = categoriesById.get(String(a.category_id));
+        const verText = a.latestVersion?.version ? `v${a.latestVersion.version}` : formatPlatform(a.platform);
+        return `
+          <button type="button" class="dev-project-btn" data-details-id="${escapeHTML(a.id)}">
+            <span class="dev-project-main">
+              <span class="dev-project-icon">${renderAppIcon(a, cat, { lazy: true })}</span>
+              <span style="min-width:0">
+                <span class="dev-project-name" style="display:block">${escapeHTML(a.name)}</span>
+                <span class="dev-project-meta">${escapeHTML([cat ? cat.name : '', verText].filter(Boolean).join(' · '))}</span>
+              </span>
+            </span>
+            <span style="color:var(--blue);font-size:12.5px;font-weight:700;flex-shrink:0">التفاصيل ←</span>
+          </button>
+        `;
+      }).join('');
+    }
+  }
+
+  const contactItems = [];
+  if (prof.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(prof.email)) {
+    contactItems.push(
+      `<a class="contact-btn contact-btn-email" href="mailto:${escapeHTML(prof.email)}">تواصل عبر البريد الإلكتروني</a>`
+    );
+  }
+  const cleanTel = prof.phone.replace(/[^+\d]/g, '');
+  if (cleanTel.length >= 6) {
+    contactItems.push(
+      `<a class="contact-btn contact-btn-phone" href="tel:${escapeHTML(cleanTel)}">اتصال هاتفي</a>`
+    );
+  }
+  const waDigits = (prof.whatsapp || prof.phone || '').replace(/\D/g, '');
+  if (prof.whatsapp && waDigits.length >= 7) {
+    contactItems.push(
+      `<a class="contact-btn contact-btn-whatsapp" href="https://wa.me/${escapeHTML(waDigits)}" target="_blank" rel="noopener noreferrer">تواصل عبر WhatsApp</a>`
+    );
+  }
+  if (contactBtnsEl) {
+    contactBtnsEl.innerHTML = contactItems.join('');
+  }
+
+  const socialDefs = [
+    { key: 'github', label: 'GitHub' },
+    { key: 'linkedin', label: 'LinkedIn' },
+    { key: 'x', label: 'X / Twitter' },
+    { key: 'telegram', label: 'Telegram' },
+    { key: 'website', label: 'الموقع الشخصي' }
+  ];
+  const socialLinksHtml = socialDefs
+    .filter((item) => Boolean(prof.social_links && prof.social_links[item.key]))
+    .map(
+      (item) => `<a class="social-link-btn ltr-text" href="${escapeHTML(prof.social_links[item.key])}" target="_blank" rel="noopener noreferrer">${escapeHTML(item.label)} ↗</a>`
+    )
+    .join('');
+
+  if (socialLinksEl) {
+    socialLinksEl.innerHTML = socialLinksHtml;
+    socialLinksEl.classList.toggle('hidden', !socialLinksHtml);
+  }
+
+  if (contactEmptyEl) {
+    const hasAnyContact = contactItems.length > 0 || Boolean(socialLinksHtml);
+    contactEmptyEl.classList.toggle('hidden', hasAnyContact);
   }
 }
 
@@ -1980,20 +3285,49 @@ function renderAppIcon(app, category, { lazy = true } = {}) {
   return `<span class="app-icon-fallback">${fallbackSymbol}</span>`;
 }
 
-function buildAppCardHTML(app, isFeaturedStyle = false) {
+function buildAppCardHTML(app, isFeaturedStyle = false, viewMode = 'grid') {
   const cat = categoriesById.get(String(app.category_id));
   const catName = cat ? cat.name : '';
   const subtitle = [app.name_en, catName].filter(Boolean).join(' · ');
-  const cardSummary = app.short_description || app.description || 'تطبيق متاح عبر منصة Nasser Apps.';
+  const cardSummary = app.short_description || app.description || 'تطبيق من تصميم وتطوير ناصر عبر منصة Nasser Apps.';
   const latest = app.latestVersion;
   const versionText = latest && latest.version ? `v${latest.version}` : 'قريباً';
   const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '';
+  const buildText = latest && latest.build_number ? `Build ${latest.build_number}` : '';
+  const dateText = latest && (latest.published_at || latest.created_at) ? formatDateAr(latest.published_at || latest.created_at) : '';
   const downloadHref = latest ? safeURL(latest.download_url) : '';
   const platformLabel = formatPlatform(app.platform);
+  const screenshots = parseScreenshots(app.screenshots);
+  const coverSrc = screenshots[0] || '';
+
+  const showcaseHtml = !isFeaturedStyle && viewMode === 'cards'
+    ? `
+      <div class="app-card-showcase" aria-hidden="true">
+        ${coverSrc
+          ? `<img src="${escapeHTML(coverSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
+          : `<div class="app-card-showcase-pattern">
+              <div>
+                <div class="app-card-showcase-sub">${escapeHTML(catName || platformLabel)}</div>
+                <div class="app-card-showcase-title">${escapeHTML(app.name_en || app.name)}</div>
+              </div>
+              <span class="ltr-text" style="color:#F5B942;font-weight:700;font-size:13px">${escapeHTML(versionText)}</span>
+            </div>`
+        }
+      </div>
+    `
+    : '';
+
+  const extraMetaHtml = !isFeaturedStyle && viewMode === 'list'
+    ? `
+      ${buildText ? `<span class="meta-sep" aria-hidden="true">·</span><span class="tabular">${escapeHTML(buildText)}</span>` : ''}
+      ${dateText ? `<span class="meta-sep" aria-hidden="true">·</span><span class="tabular">${escapeHTML(dateText)}</span>` : ''}
+    `
+    : '';
 
   return `
-    <article class="app-card ${isFeaturedStyle ? 'featured-card' : ''}">
-      <div>
+    <article class="app-card ${isFeaturedStyle ? 'featured-card' : ''}" data-app-card-id="${escapeHTML(app.id)}">
+      <div class="app-card-main">
+        ${showcaseHtml}
         <div class="app-card-head">
           <div class="app-icon-box">${renderAppIcon(app, cat, { lazy: true })}</div>
           <div class="app-title-wrap">
@@ -2007,23 +3341,40 @@ function buildAppCardHTML(app, isFeaturedStyle = false) {
         <p class="app-summary">${escapeHTML(cardSummary)}</p>
       </div>
 
-      <div>
+      <div class="app-card-side">
         <div class="app-meta-line">
           <span class="meta-strong">${escapeHTML(platformLabel)}</span>
           <span class="meta-sep" aria-hidden="true">·</span>
           <span class="tabular meta-strong ltr-text">${escapeHTML(versionText)}</span>
           ${sizeText ? `<span class="meta-sep" aria-hidden="true">·</span><span class="tabular">${escapeHTML(sizeText)}</span>` : ''}
+          ${extraMetaHtml}
         </div>
         <div class="card-actions">
-          <button type="button" class="btn btn-secondary" data-details-id="${escapeHTML(app.id)}">عرض التفاصيل</button>
+          <button type="button" class="btn btn-secondary" data-details-id="${escapeHTML(app.id)}" aria-label="عرض تفاصيل ${escapeHTML(app.name)}">التفاصيل</button>
           ${downloadHref
-            ? `<a class="btn btn-primary" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
-            : `<button type="button" class="btn btn-disabled" disabled>قريباً</button>`
+            ? `<a class="btn btn-primary card-download-btn" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل</a>`
+            : `<button type="button" class="btn btn-disabled card-download-btn" disabled>قريباً</button>`
           }
         </div>
       </div>
     </article>
   `;
+}
+
+function updateFilterTriggerState() {
+  if (categoriesSheetTrigger && categoriesTriggerLabel) {
+    const activeCat = categoriesById.get(String(activeCategoryId));
+    const parts = [];
+    if (activeCat) parts.push(activeCat.name);
+    if (activePlatform !== 'all') parts.push(formatPlatform(activePlatform));
+    categoriesTriggerLabel.textContent = parts.length ? parts.join(' · ') : 'التصنيفات والفلتر';
+    categoriesSheetTrigger.classList.toggle('has-filter', parts.length > 0);
+  }
+  if (platformFilterList) {
+    platformFilterList.querySelectorAll('[data-platform-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-platform-filter') === activePlatform);
+    });
+  }
 }
 
 function renderCategories() {
@@ -2060,6 +3411,27 @@ function renderCategories() {
     })
   ];
   el.innerHTML = buttons.join('');
+
+  if (categoriesSheetList) {
+    categoriesSheetList.innerHTML = [
+      `<button type="button" class="sheet-option-btn ${activeCategoryId === 'all' ? 'active' : ''}" data-sheet-category="all">
+        <span>كل التصنيفات</span>
+        <span class="tabular">${appsList.length}</span>
+      </button>`,
+      ...categoriesList.map((c) => {
+        const active = String(c.id) === String(activeCategoryId);
+        const count = countByCat.get(String(c.id)) || 0;
+        return `
+          <button type="button" class="sheet-option-btn ${active ? 'active' : ''}" data-sheet-category="${escapeHTML(c.id)}">
+            <span>${c.icon ? `${escapeHTML(c.icon)} ` : ''}${escapeHTML(c.name)}</span>
+            <span class="tabular">${count}</span>
+          </button>
+        `;
+      })
+    ].join('');
+  }
+
+  updateFilterTriggerState();
 }
 
 function renderFeaturedApps() {
@@ -2091,22 +3463,40 @@ function setCategory(categoryId) {
   renderApps();
 }
 
+function setPlatformFilter(platformKey) {
+  activePlatform = platformKey || 'all';
+  updateFilterTriggerState();
+  renderApps();
+}
+
 function renderSkeletonGrid() {
-  return Array.from({ length: 3 }).map(() => `
-    <div class="skeleton-card" aria-hidden="true">
-      <div style="display:flex;gap:14px;align-items:center">
-        <div class="skel" style="width:68px;height:68px;border-radius:16px;flex-shrink:0"></div>
-        <div style="flex:1">
-          <div class="skel" style="height:16px;width:62%;margin-bottom:8px"></div>
-          <div class="skel" style="height:12px;width:44%"></div>
+  if (activeViewMode === 'list') {
+    return Array.from({ length: 3 }).map(() => `
+      <div class="skeleton-card skeleton-list-card" aria-hidden="true">
+        <div style="display:flex;gap:14px;align-items:center;flex:1;min-width:0">
+          <div class="skel" style="width:64px;height:64px;border-radius:15px;flex-shrink:0"></div>
+          <div style="flex:1;min-width:0">
+            <div class="skel" style="height:16px;width:45%;margin-bottom:8px"></div>
+            <div class="skel" style="height:12px;width:30%;margin-bottom:10px"></div>
+            <div class="skel" style="height:12px;width:82%"></div>
+          </div>
+        </div>
+        <div class="skeleton-list-actions">
+          <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
+          <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
         </div>
       </div>
-      <div class="skel" style="height:13px;width:92%;margin-top:18px"></div>
-      <div class="skel" style="height:13px;width:74%;margin-top:8px"></div>
-      <div style="display:flex;gap:10px;margin-top:20px">
-        <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
-        <div class="skel" style="height:44px;flex:1;border-radius:11px"></div>
-      </div>
+    `).join('');
+  }
+  return Array.from({ length: 4 }).map(() => `
+    <div class="skeleton-card" aria-hidden="true">
+      <div class="skel" style="width:54px;height:54px;border-radius:14px;margin-bottom:10px"></div>
+      <div class="skel" style="height:15px;width:78%;margin-bottom:7px"></div>
+      <div class="skel" style="height:12px;width:54%;margin-bottom:12px"></div>
+      <div class="skel" style="height:12px;width:92%;margin-bottom:6px"></div>
+      <div class="skel" style="height:12px;width:72%;margin-bottom:14px"></div>
+      <div class="skel" style="height:42px;width:100%;border-radius:10px;margin-bottom:7px"></div>
+      <div class="skel" style="height:42px;width:100%;border-radius:10px"></div>
     </div>
   `).join('');
 }
@@ -2170,11 +3560,12 @@ function renderApps() {
   }
 
   const query = searchInput.value.trim().toLowerCase();
-  const hasFilters = activeCategoryId !== 'all' || query.length > 0 || activeSort !== 'featured';
+  const hasFilters = activeCategoryId !== 'all' || activePlatform !== 'all' || query.length > 0 || activeSort !== 'featured';
   clearFiltersBtn.classList.toggle('hidden', !hasFilters);
 
   const filtered = sortApps(appsList.filter((a) => {
     const matchesCategory = activeCategoryId === 'all' || String(a.category_id) === String(activeCategoryId);
+    const matchesPlatform = activePlatform === 'all' || String(a.platform || 'android').toLowerCase() === activePlatform;
     const cat = categoriesById.get(String(a.category_id));
     const text = [
       a.name,
@@ -2185,7 +3576,7 @@ function renderApps() {
       cat ? cat.name : '',
       cat ? cat.name_en : ''
     ].filter(Boolean).join(' ').toLowerCase();
-    return matchesCategory && text.includes(query);
+    return matchesCategory && matchesPlatform && text.includes(query);
   }));
 
   appCountEl.textContent = String(appsList.length);
@@ -2215,7 +3606,7 @@ function renderApps() {
     return;
   }
 
-  grid.innerHTML = filtered.map((a) => buildAppCardHTML(a, false)).join('');
+  grid.innerHTML = filtered.map((a) => buildAppCardHTML(a, false, activeViewMode)).join('');
 }
 
 function renderModalContent(a, { loadingDetails = false } = {}) {
@@ -2299,6 +3690,23 @@ function renderModalContent(a, { loadingDetails = false } = {}) {
       </div>
     `
     : '';
+
+  if (modalTopbarTitle) {
+    modalTopbarTitle.textContent = a.name || 'تفاصيل التطبيق';
+  }
+
+  if (modalBottomBar) {
+    modalBottomBar.innerHTML = `
+      <div class="modal-bottom-meta">
+        <strong>${escapeHTML(a.name)}</strong>
+        <span class="tabular">${escapeHTML([versionText === 'قريباً' ? versionText : `v${versionText}`, sizeText || platformLabel].filter(Boolean).join(' · '))}</span>
+      </div>
+      ${downloadHref
+        ? `<a class="btn btn-primary modal-bottom-cta" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer" download>تنزيل APK الآن</a>`
+        : `<button type="button" class="btn btn-disabled modal-bottom-cta" disabled>قريباً</button>`
+      }
+    `;
+  }
 
   document.getElementById('modalContent').innerHTML = `
     <div class="modal-hero">
@@ -2440,14 +3848,41 @@ async function fetchAppDetails(id, { force = false } = {}) {
   return job;
 }
 
-function showDetails(id) {
+function closeDetails({ fromHistory = false } = {}) {
+  activeModalAppId = '';
+  if (detailsDialog.open) {
+    detailsDialog.close();
+  }
+  if (!fromHistory && window.location.hash.startsWith('#app=')) {
+    try {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      window.location.hash = '';
+    }
+  }
+}
+
+function showDetails(id, { pushHistory = true } = {}) {
   const a = appsList.find((x) => String(x.id) === String(id));
   if (!a) return;
 
   activeModalAppId = String(a.id);
   const needsFetch = !a.detailsLoaded;
   renderModalContent(a, { loadingDetails: needsFetch });
-  detailsDialog.showModal();
+  if (!detailsDialog.open) {
+    detailsDialog.showModal();
+  }
+
+  if (pushHistory) {
+    const targetHash = `#app=${encodeURIComponent(activeModalAppId)}`;
+    if (window.location.hash !== targetHash) {
+      try {
+        history.pushState({ appId: activeModalAppId }, '', targetHash);
+      } catch {
+        // ignore history API restriction
+      }
+    }
+  }
 
   if (needsFetch) {
     fetchAppDetails(a.id);
@@ -2476,15 +3911,19 @@ async function loadStoreData({ force = false, background = false } = {}) {
 
   inFlightCatalogPromise = (async () => {
     try {
-      const [categoriesRows, appsRows] = await Promise.all([
+      const [categoriesRows, appsRows, devSettingsRows] = await Promise.all([
         fetchPublicRest(
           'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
           { timeoutMs: CATALOG_TIMEOUT_MS }
         ),
         fetchPublicRest(
-          'apps?select=id,category_id,name,name_en,slug,short_description,icon_url,platform,status,featured,sort_order,created_at,app_versions(id,version,download_url,file_size_bytes,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
+          'apps?select=id,category_id,name,name_en,slug,short_description,icon_url,screenshots,platform,status,featured,sort_order,created_at,app_versions(id,version,build_number,download_url,file_size_bytes,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
           { timeoutMs: CATALOG_TIMEOUT_MS }
-        )
+        ),
+        fetchPublicRest(
+          'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
+          { timeoutMs: 8000, retries: 0 }
+        ).catch(() => null)
       ]);
 
       const previousAppsById = new Map(appsList.map((a) => [String(a.id), a]));
@@ -2501,6 +3940,13 @@ async function loadStoreData({ force = false, background = false } = {}) {
           return sanitizePublishedApp(row, prev, cachedDet);
         })
         .filter(Boolean);
+
+      if (Array.isArray(devSettingsRows) && devSettingsRows[0]) {
+        developerProfile = sanitizeDeveloperProfile(devSettingsRows[0]);
+        if (!readSavedViewMode()) {
+          applyViewMode(developerProfile.default_view_mode, { persist: false });
+        }
+      }
 
       if (activeCategoryId !== 'all' && !categoriesById.has(String(activeCategoryId))) {
         activeCategoryId = 'all';
@@ -2531,10 +3977,20 @@ async function loadStoreData({ force = false, background = false } = {}) {
       renderCategories();
       renderFeaturedApps();
       renderApps();
+      renderDeveloperProfile();
     }
   })();
 
   return inFlightCatalogPromise;
+}
+
+function tryOpenAppFromHash() {
+  const match = /^#app=([^&]+)/.exec(window.location.hash || '');
+  if (!match) return;
+  const appId = decodeURIComponent(match[1]);
+  if (appsList.some((a) => String(a.id) === String(appId))) {
+    showDetails(appId, { pushHistory: false });
+  }
 }
 
 function bootStorefront() {
@@ -2544,12 +4000,20 @@ function bootStorefront() {
     categoriesById = new Map(categoriesList.map((c) => [c.id, c]));
     detailsCacheById = cached.detailMap;
     appsList = cached.apps;
+    if (cached.developerProfile) {
+      developerProfile = sanitizeDeveloperProfile(cached.developerProfile);
+      if (!readSavedViewMode()) {
+        applyViewMode(developerProfile.default_view_mode, { persist: false });
+      }
+    }
     isLoading = false;
     loadError = '';
 
     renderCategories();
     renderFeaturedApps();
     renderApps();
+    renderDeveloperProfile();
+    tryOpenAppFromHash();
 
     if (cached.ageMs < CACHE_FRESH_MS) {
       updateCacheStatusUI('محدّث مؤخراً');
@@ -2560,17 +4024,20 @@ function bootStorefront() {
     return loadStoreData({ background: true });
   }
 
-  return loadStoreData({ force: true });
+  renderDeveloperProfile();
+  return loadStoreData({ force: true }).then(() => tryOpenAppFromHash());
 }
 
 function resetFilters() {
   activeCategoryId = 'all';
+  activePlatform = 'all';
   activeSort = 'featured';
   searchInput.value = '';
   headerSearchInput.value = '';
   sortSelect.value = 'featured';
   renderCategories();
   renderApps();
+  showToast('تمت إعادة ضبط جميع الفلاتر', 'info');
 }
 
 document.getElementById('categories').addEventListener('click', (e) => {
@@ -2579,10 +4046,57 @@ document.getElementById('categories').addEventListener('click', (e) => {
   setCategory(btn.getAttribute('data-category-id'));
 });
 
+if (categoriesSheetTrigger) {
+  categoriesSheetTrigger.addEventListener('click', () => {
+    renderCategories();
+    categoriesSheet.showModal();
+  });
+}
+if (bottomNavCategoriesBtn) {
+  bottomNavCategoriesBtn.addEventListener('click', () => {
+    renderCategories();
+    categoriesSheet.showModal();
+  });
+}
+if (categoriesSheetCloseBtn) {
+  categoriesSheetCloseBtn.addEventListener('click', () => categoriesSheet.close());
+}
+if (categoriesSheet) {
+  categoriesSheet.addEventListener('click', (e) => {
+    if (e.target === categoriesSheet) categoriesSheet.close();
+  });
+}
+if (categoriesSheetList) {
+  categoriesSheetList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-sheet-category]');
+    if (!btn) return;
+    setCategory(btn.getAttribute('data-sheet-category'));
+    categoriesSheet.close();
+    document.getElementById('apps').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+if (platformFilterList) {
+  platformFilterList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-platform-filter]');
+    if (!btn) return;
+    setPlatformFilter(btn.getAttribute('data-platform-filter'));
+    categoriesSheet.close();
+    document.getElementById('apps').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
 sortSelect.addEventListener('change', () => {
   activeSort = sortSelect.value || 'featured';
   renderApps();
 });
+
+if (viewModeToggle) {
+  viewModeToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-view-mode]');
+    if (!btn) return;
+    applyViewMode(btn.getAttribute('data-view-mode'), { persist: true, animate: true });
+  });
+}
 
 function handleCardGridClick(e) {
   const retryBtn = e.target.closest('[data-retry]');
@@ -2595,17 +4109,31 @@ function handleCardGridClick(e) {
     resetFilters();
     return;
   }
+  if (e.target.closest('a[href]')) {
+    return;
+  }
   const detailsBtn = e.target.closest('[data-details-id]');
   if (detailsBtn) {
     showDetails(detailsBtn.getAttribute('data-details-id'));
+    return;
+  }
+  const cardEl = e.target.closest('[data-app-card-id]');
+  if (cardEl) {
+    showDetails(cardEl.getAttribute('data-app-card-id'));
   }
 }
 
 document.getElementById('appGrid').addEventListener('click', handleCardGridClick);
 document.getElementById('featuredGrid').addEventListener('click', handleCardGridClick);
+document.getElementById('devProfileProjects').addEventListener('click', handleCardGridClick);
 catalogNotice.addEventListener('click', handleCardGridClick);
 clearFiltersBtn.addEventListener('click', resetFilters);
-refreshCatalogBtn.addEventListener('click', () => loadStoreData({ force: true }));
+refreshCatalogBtn.addEventListener('click', async () => {
+  await loadStoreData({ force: true });
+  if (!loadError) {
+    showToast('تم تحديث قائمة التطبيقات بنجاح', 'success');
+  }
+});
 
 document.getElementById('modalContent').addEventListener('click', (e) => {
   const retryDetBtn = e.target.closest('[data-retry-details]');
@@ -2641,16 +4169,93 @@ document.getElementById('heroSearchForm').addEventListener('submit', (e) => {
 });
 
 document.getElementById('modalCloseBtn').addEventListener('click', () => {
-  activeModalAppId = '';
-  detailsDialog.close();
+  closeDetails();
 });
+
+if (modalShareBtn) {
+  modalShareBtn.addEventListener('click', async () => {
+    if (!activeModalAppId) return;
+    const app = appsList.find((x) => String(x.id) === String(activeModalAppId));
+    const shareUrl = `${window.location.origin}${window.location.pathname}#app=${encodeURIComponent(activeModalAppId)}`;
+    const shareTitle = app ? `${app.name} | Nasser Apps` : 'Nasser Apps';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: shareTitle, url: shareUrl });
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('تم نسخ رابط التطبيق للمشاركة', 'success');
+        return;
+      }
+      showToast('الرابط جاهز في شريط العنوان للمشاركة', 'info');
+    } catch {
+      // User cancelled native share sheet
+    }
+  });
+}
 
 detailsDialog.addEventListener('click', (e) => {
   if (e.target === detailsDialog) {
-    activeModalAppId = '';
-    detailsDialog.close();
+    closeDetails();
   }
 });
+
+detailsDialog.addEventListener('cancel', () => {
+  closeDetails();
+});
+
+window.addEventListener('popstate', () => {
+  const match = /^#app=([^&]+)/.exec(window.location.hash || '');
+  if (match) {
+    const id = decodeURIComponent(match[1]);
+    if (appsList.some((a) => String(a.id) === String(id))) {
+      showDetails(id, { pushHistory: false });
+    }
+  } else if (detailsDialog.open) {
+    closeDetails({ fromHistory: true });
+  }
+});
+
+// Track active section in Mobile Bottom Navigation
+function setBottomNavActive(key) {
+  if (!mobileBottomNav) return;
+  mobileBottomNav.querySelectorAll('[data-bottom-nav]').forEach((item) => {
+    item.classList.toggle('active', item.getAttribute('data-bottom-nav') === key);
+  });
+}
+
+if (mobileBottomNav) {
+  mobileBottomNav.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-bottom-nav]');
+    if (!target) return;
+    const key = target.getAttribute('data-bottom-nav');
+    if (key !== 'categories') {
+      setBottomNavActive(key);
+    }
+  });
+}
+
+if (typeof IntersectionObserver !== 'undefined') {
+  const navTargets = [
+    { el: document.getElementById('top'), key: 'top' },
+    { el: document.getElementById('apps'), key: 'apps' },
+    { el: document.getElementById('developer'), key: 'developer' }
+  ].filter((item) => Boolean(item.el));
+
+  const navObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const matched = navTargets.find((item) => item.el === visible.target);
+      if (matched) setBottomNavActive(matched.key);
+    },
+    { threshold: [0.25, 0.55] }
+  );
+  navTargets.forEach((item) => navObserver.observe(item.el));
+}
 
 window.addEventListener('online', () => {
   if (loadError || !appsList.length) {
@@ -2664,6 +4269,7 @@ window.renderApps = renderApps;
 window.showDetails = showDetails;
 window.loadStoreData = loadStoreData;
 
+applyViewMode(activeViewMode, { persist: false });
 bootStorefront();
 </script>
 <script>

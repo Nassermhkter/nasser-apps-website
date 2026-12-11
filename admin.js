@@ -30,10 +30,59 @@ const TAB_META = {
     subtitle: 'تنظيم تصنيفات المتجر وأيقوناتها وترتيب ظهورها'
   },
   versions: {
-    title: 'الإصدارات ورفع APK',
-    subtitle: 'رفع حزم APK عبر البروتوكول المستأنف ومتابعة التقدم'
+    title: 'الإصدارات',
+    subtitle: 'مراجعة سجل الإصدارات والنشر الذري وإدارة المسودات'
+  },
+  apk: {
+    title: 'رفع حزمة APK',
+    subtitle: 'رفع ملف APK عبر البروتوكول المستأنف وتعبئة رابط التنزيل تلقائياً'
+  },
+  updates: {
+    title: 'مركز التحديثات',
+    subtitle: 'نشر الإصدارات المعلقة ومتابعة آخر تحديث لكل تطبيق'
+  },
+  platform: {
+    title: 'إعدادات المنصة',
+    subtitle: 'ضبط طريقة العرض الافتراضية وترتيب التطبيقات المميزة'
+  },
+  profile: {
+    title: 'ملف المطور',
+    subtitle: 'إدارة الصورة الشخصية والنبذة وقنوات التواصل'
   }
 };
+
+const PROPOSED_PROFILE_SQL = `CREATE TABLE IF NOT EXISTS public.developer_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  display_name text NOT NULL DEFAULT 'Nasser Mokhter',
+  headline text,
+  bio text,
+  avatar_url text,
+  skills text[] NOT NULL DEFAULT '{}',
+  email text,
+  phone text,
+  whatsapp text,
+  social_links jsonb NOT NULL DEFAULT '{}'::jsonb,
+  default_view_mode text NOT NULL DEFAULT 'grid' CHECK (default_view_mode IN ('grid', 'list', 'cards')),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.developer_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can view developer settings" ON public.developer_settings;
+CREATE POLICY "Public can view developer settings"
+  ON public.developer_settings FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "Admins manage developer settings" ON public.developer_settings;
+CREATE POLICY "Admins manage developer settings"
+  ON public.developer_settings FOR ALL
+  TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+GRANT SELECT ON TABLE public.developer_settings TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON TABLE public.developer_settings TO authenticated;`;
 
 let authCheckSeq = 0;
 let dataLoadSeq = 0;
@@ -46,14 +95,20 @@ const state = {
   categories: [],
   apps: [],
   versions: [],
+  developerSettings: null,
+  profileTableMissing: false,
   activeTab: 'overview',
   selectedVersionAppId: '',
   confirmResolver: null,
   isUploading: false,
   isIconUploading: false,
+  isAvatarUploading: false,
+  cropTarget: 'app',      // 'app' | 'avatar'
   pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
   pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
-  pendingIconSource: null // { file, img, mimeType, srcW, srcH, zoom, offsetX, offsetY }
+  pendingIconSource: null, // { file, img, mimeType, srcW, srcH, zoom, offsetX, offsetY }
+  pendingAvatar: null,
+  pendingAvatarSource: null
 };
 
 const els = {
@@ -88,6 +143,10 @@ const els = {
   navAppsCount: document.getElementById('navAppsCount'),
   navCategoriesCount: document.getElementById('navCategoriesCount'),
   navVersionsCount: document.getElementById('navVersionsCount'),
+  navUpdatesCount: document.getElementById('navUpdatesCount'),
+  tabVersions: document.getElementById('tab-versions'),
+  tabProfile: document.getElementById('tab-profile'),
+  toastContainer: document.getElementById('toastContainer'),
 
   statTotalApps: document.getElementById('statTotalApps'),
   statPublishedApps: document.getElementById('statPublishedApps'),
@@ -195,7 +254,45 @@ const els = {
   iconCropResetBtn: document.getElementById('iconCropResetBtn'),
   iconCropMeta: document.getElementById('iconCropMeta'),
   iconCropApplyBtn: document.getElementById('iconCropApplyBtn'),
-  iconCropCancelBtn: document.getElementById('iconCropCancelBtn')
+  iconCropCancelBtn: document.getElementById('iconCropCancelBtn'),
+
+  profileSchemaNotice: document.getElementById('profileSchemaNotice'),
+  copyProfileSqlBtn: document.getElementById('copyProfileSqlBtn'),
+  developerProfileForm: document.getElementById('developerProfileForm'),
+  devDisplayName: document.getElementById('devDisplayName'),
+  devHeadline: document.getElementById('devHeadline'),
+  devAvatarPreview: document.getElementById('devAvatarPreview'),
+  devAvatarFileInput: document.getElementById('devAvatarFileInput'),
+  devAvatarCameraInput: document.getElementById('devAvatarCameraInput'),
+  devAvatarGalleryBtn: document.getElementById('devAvatarGalleryBtn'),
+  devAvatarCameraBtn: document.getElementById('devAvatarCameraBtn'),
+  devAvatarCropBtn: document.getElementById('devAvatarCropBtn'),
+  devAvatarUploadBtn: document.getElementById('devAvatarUploadBtn'),
+  devAvatarRemoveBtn: document.getElementById('devAvatarRemoveBtn'),
+  devAvatarFileInfo: document.getElementById('devAvatarFileInfo'),
+  devAvatarUploadStatus: document.getElementById('devAvatarUploadStatus'),
+  devAvatarUrl: document.getElementById('devAvatarUrl'),
+  devBio: document.getElementById('devBio'),
+  devSkills: document.getElementById('devSkills'),
+  devEmail: document.getElementById('devEmail'),
+  devPhone: document.getElementById('devPhone'),
+  devWhatsapp: document.getElementById('devWhatsapp'),
+  devDefaultViewMode: document.getElementById('devDefaultViewMode'),
+  devGithubUrl: document.getElementById('devGithubUrl'),
+  devLinkedinUrl: document.getElementById('devLinkedinUrl'),
+  devXUrl: document.getElementById('devXUrl'),
+  devTelegramUrl: document.getElementById('devTelegramUrl'),
+  devWebsiteUrl: document.getElementById('devWebsiteUrl'),
+  devProfileSaveBtn: document.getElementById('devProfileSaveBtn'),
+  platformViewForm: document.getElementById('platformViewForm'),
+  platformDefaultViewSelect: document.getElementById('platformDefaultViewSelect'),
+  platformViewSaveBtn: document.getElementById('platformViewSaveBtn'),
+  featuredOrderCount: document.getElementById('featuredOrderCount'),
+  featuredOrderList: document.getElementById('featuredOrderList'),
+  updatesPendingList: document.getElementById('updatesPendingList'),
+  updatesPendingCount: document.getElementById('updatesPendingCount'),
+  updatesLatestList: document.getElementById('updatesLatestList'),
+  updatesLatestCount: document.getElementById('updatesLatestCount')
 };
 
 document.querySelectorAll('.year-copy').forEach((el) => {
@@ -350,10 +447,27 @@ function showAlert(el, message, type = 'info') {
   el.textContent = message;
 }
 
+function showToast(message, type = 'info') {
+  if (!message || !els.toastContainer) return;
+  const toast = document.createElement('div');
+  const cls = ['success', 'error', 'warning'].includes(type) ? ` toast-${type}` : '';
+  toast.className = `toast-item${cls}`;
+  toast.textContent = message;
+  els.toastContainer.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('is-visible'));
+  setTimeout(() => {
+    toast.classList.remove('is-visible');
+    setTimeout(() => toast.remove(), 220);
+  }, 3400);
+}
+
 function showGlobalAlert(message, type = 'info') {
   showAlert(els.globalAlert, message, type);
   if (message) {
     els.globalAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (['success', 'error', 'warning'].includes(type)) {
+      showToast(message, type);
+    }
   }
 }
 
@@ -363,16 +477,45 @@ function setMobileSidebarOpen(isOpen) {
   document.body.classList.toggle('sidebar-open', isOpen);
 }
 
+function setMobileSubview(tabId, subview) {
+  const panel = document.getElementById(`tab-${tabId}`);
+  if (!panel) return;
+  const next = subview === 'form' ? 'form' : 'list';
+  panel.setAttribute('data-mobile-subview', next);
+  panel.querySelectorAll(`[data-subview-target="${tabId}"][data-subview]`).forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-subview') === next);
+  });
+}
+
 function switchTab(tab) {
   if (!TAB_META[tab]) return;
   state.activeTab = tab;
+
+  const targetPanelId =
+    tab === 'apk'
+      ? 'tab-versions'
+      : tab === 'platform' || tab === 'profile'
+        ? 'tab-profile'
+        : `tab-${tab}`;
 
   document.querySelectorAll('.tab-btn').forEach((b) => {
     b.classList.toggle('active', b.getAttribute('data-tab') === tab);
   });
   document.querySelectorAll('.tab-panel').forEach((p) => {
-    p.classList.toggle('hidden', p.id !== `tab-${tab}`);
+    p.classList.toggle('hidden', p.id !== targetPanelId);
   });
+
+  if (els.tabVersions) {
+    els.tabVersions.classList.toggle('mode-apk-only', tab === 'apk');
+  }
+  if (els.tabProfile) {
+    els.tabProfile.classList.toggle('mode-platform-only', tab === 'platform');
+    els.tabProfile.classList.toggle('mode-profile-only', tab === 'profile');
+  }
+
+  if (tab === 'apk') {
+    setMobileSubview('versions', 'form');
+  }
 
   els.activeSectionTitle.textContent = TAB_META[tab].title;
   els.activeSectionSubtitle.textContent = TAB_META[tab].subtitle;
@@ -430,6 +573,22 @@ function clearPendingAppIcon({ keepSource = false } = {}) {
   }
 }
 
+function clearPendingAvatar({ keepSource = false } = {}) {
+  if (state.pendingAvatar && state.pendingAvatar.previewUrl) {
+    try {
+      URL.revokeObjectURL(state.pendingAvatar.previewUrl);
+    } catch {
+      // ignore revoke errors
+    }
+  }
+  state.pendingAvatar = null;
+  if (!keepSource) {
+    state.pendingAvatarSource = null;
+    if (els.devAvatarFileInput) els.devAvatarFileInput.value = '';
+    if (els.devAvatarCameraInput) els.devAvatarCameraInput.value = '';
+  }
+}
+
 function clearPendingApkUpload() {
   state.pendingApkUpload = null;
   els.apkRetryBtn.classList.add('hidden');
@@ -442,12 +601,18 @@ function clearAdminState() {
   state.categories = [];
   state.apps = [];
   state.versions = [];
+  state.developerSettings = null;
+  state.profileTableMissing = false;
   state.selectedVersionAppId = '';
   clearPendingAppIcon();
+  clearPendingAvatar();
   clearPendingApkUpload();
   els.appsListContainer.innerHTML = '';
   els.categoriesListContainer.innerHTML = '';
   els.versionsListContainer.innerHTML = '';
+  if (els.updatesPendingList) els.updatesPendingList.innerHTML = '';
+  if (els.updatesLatestList) els.updatesLatestList.innerHTML = '';
+  if (els.featuredOrderList) els.featuredOrderList.innerHTML = '';
   els.overviewRecentApps.innerHTML = '';
   els.overviewRecentVersions.innerHTML = '';
   els.adminEmailDisplay.textContent = '';
@@ -527,11 +692,18 @@ async function verifyAdminAndBoot(session) {
   await loadAllAdminData(currentAuthSeq);
 }
 
+function isMissingRelationError(err) {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = `${err.message || ''} ${err.details || ''}`.toLowerCase();
+  return code === '42P01' || code === 'PGRST205' || msg.includes('does not exist') || msg.includes('could not find the table');
+}
+
 async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
   const currentDataSeq = ++dataLoadSeq;
 
   try {
-    const [catRes, appRes, verRes] = await Promise.all([
+    const [catRes, appRes, verRes, devRes] = await Promise.all([
       supabase
         .from('categories')
         .select('id, name, name_en, slug, description, icon, sort_order, created_at')
@@ -545,7 +717,12 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
       supabase
         .from('app_versions')
         .select('id, app_id, version, build_number, release_notes, download_url, file_size_bytes, min_android_version, is_latest, is_published, published_at, created_at')
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('developer_settings')
+        .select('id, display_name, headline, bio, avatar_url, skills, email, phone, whatsapp, social_links, default_view_mode, updated_at')
+        .eq('id', 1)
+        .maybeSingle()
     ]);
 
     if (expectedAuthSeq !== authCheckSeq || currentDataSeq !== dataLoadSeq) {
@@ -558,6 +735,19 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
     if (catRes.error) throw catRes.error;
     if (appRes.error) throw appRes.error;
     if (verRes.error) throw verRes.error;
+
+    if (devRes.error) {
+      if (isMissingRelationError(devRes.error)) {
+        state.profileTableMissing = true;
+        state.developerSettings = null;
+      } else {
+        console.warn('Developer settings query warning:', devRes.error.message);
+        state.profileTableMissing = false;
+      }
+    } else {
+      state.profileTableMissing = false;
+      state.developerSettings = devRes.data || null;
+    }
 
     state.categories = catRes.data ?? [];
     state.apps = appRes.data ?? [];
@@ -591,8 +781,11 @@ function renderAll() {
   renderVersionAppSelects();
   updateVersionUploadState();
   renderVersionsList();
+  renderUpdatesCenter();
   updateAppIconPreview();
   updateVersionFileHelpers();
+  populateDeveloperProfileForm();
+  renderFeaturedOrderList();
 }
 
 function renderStats() {
@@ -613,6 +806,7 @@ function renderStats() {
   els.navAppsCount.textContent = String(totalApps);
   els.navCategoriesCount.textContent = String(totalCategories);
   els.navVersionsCount.textContent = String(state.versions.length);
+  if (els.navUpdatesCount) els.navUpdatesCount.textContent = String(draftVersions);
 }
 
 function renderOverview() {
@@ -999,6 +1193,93 @@ function renderVersionsList() {
     .join('');
 }
 
+function renderUpdatesCenter() {
+  if (!els.updatesPendingList || !els.updatesLatestList) return;
+  const appMap = new Map(state.apps.map((a) => [String(a.id), a]));
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+
+  const pendingVersions = state.versions.filter((v) => v.is_published !== true);
+  if (els.updatesPendingCount) {
+    els.updatesPendingCount.textContent = `${pendingVersions.length} معلق`;
+  }
+
+  if (!pendingVersions.length) {
+    els.updatesPendingList.innerHTML = '<div class="empty-box">لا توجد إصدارات بانتظار النشر حالياً. جميع الإصدارات المسجلة منشورة.</div>';
+  } else {
+    els.updatesPendingList.innerHTML = pendingVersions.map((v) => {
+      const parent = appMap.get(String(v.app_id));
+      const cat = parent ? catMap.get(String(parent.category_id)) : null;
+      return `
+        <article class="item-row">
+          <div class="item-main">
+            <div class="item-icon">${renderIconMarkup(parent && parent.icon_url, (cat && cat.icon) || '📦', parent ? parent.name : '')}</div>
+            <div style="min-width:0;flex:1">
+              <div class="item-title">
+                <span>${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</span>
+                <span class="tabular ltr-text" style="color:var(--blue)">v${escapeHTML(v.version)}</span>
+                <span class="status-tag status-draft">مسودة</span>
+              </div>
+              <div class="item-sub">${escapeHTML(v.release_notes || 'بدون ملاحظات إصدار')}</div>
+              <div class="item-meta">
+                ${v.build_number ? `<span class="tabular">Build ${escapeHTML(v.build_number)}</span><span class="meta-sep">·</span>` : ''}
+                <span class="tabular">${escapeHTML(formatFileSize(v.file_size_bytes))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn btn-success btn-sm" data-updates-publish="${escapeHTML(v.id)}">نشر وتعيين كأحدث</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-updates-edit="${escapeHTML(v.id)}">تعديل</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  if (els.updatesLatestCount) {
+    els.updatesLatestCount.textContent = `${state.apps.length} تطبيق`;
+  }
+
+  if (!state.apps.length) {
+    els.updatesLatestList.innerHTML = '<div class="empty-box">لا توجد تطبيقات مسجلة بعد.</div>';
+    return;
+  }
+
+  els.updatesLatestList.innerHTML = state.apps.map((app) => {
+    const cat = catMap.get(String(app.category_id));
+    const latest = state.versions.find(
+      (v) => String(v.app_id) === String(app.id) && v.is_published === true && v.is_latest === true
+    ) || state.versions.find((v) => String(v.app_id) === String(app.id) && v.is_published === true);
+    const totalVers = state.versions.filter((v) => String(v.app_id) === String(app.id)).length;
+    return `
+      <article class="item-row">
+        <div class="item-main">
+          <div class="item-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name)}</div>
+          <div style="min-width:0;flex:1">
+            <div class="item-title">
+              <span>${escapeHTML(app.name)}</span>
+              ${
+                latest
+                  ? `<span class="status-tag status-latest tabular ltr-text">v${escapeHTML(latest.version)}</span>`
+                  : '<span class="status-tag status-draft">لا يوجد إصدار منشور</span>'
+              }
+            </div>
+            <div class="item-meta">
+              <span>${escapeHTML(PLATFORM_LABELS[normalizePlatform(app.platform)] || app.platform)}</span>
+              <span class="meta-sep">·</span>
+              <span class="tabular">${totalVers} إصدار</span>
+              ${latest && latest.build_number ? `<span class="meta-sep">·</span><span class="tabular">Build ${escapeHTML(latest.build_number)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-updates-upload="${escapeHTML(app.id)}">رفع تحديث جديد</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-overview-app-versions="${escapeHTML(app.id)}">السجل</button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
 function updateAppIconPreview() {
   if (state.pendingAppIcon && state.pendingAppIcon.previewUrl) {
     els.appIconPreview.innerHTML = `<img src="${escapeHTML(state.pendingAppIcon.previewUrl)}" alt="معاينة شعار التطبيق المرفوع">`;
@@ -1013,6 +1294,109 @@ function updateAppIconPreview() {
   els.appIconCropBtn.classList.add('hidden');
   els.appIconUploadBtn.classList.add('hidden');
   els.appIconRemoveBtn.classList.toggle('hidden', !href);
+}
+
+function updateDevAvatarPreview() {
+  if (!els.devAvatarPreview) return;
+  if (state.pendingAvatar && state.pendingAvatar.previewUrl) {
+    els.devAvatarPreview.innerHTML = `<img src="${escapeHTML(state.pendingAvatar.previewUrl)}" alt="معاينة الصورة الشخصية">`;
+    els.devAvatarCropBtn.classList.toggle('hidden', !state.pendingAvatarSource || Boolean(state.pendingAvatar.uploaded));
+    els.devAvatarUploadBtn.classList.toggle('hidden', Boolean(state.pendingAvatar.uploaded));
+    els.devAvatarRemoveBtn.classList.remove('hidden');
+    return;
+  }
+
+  const href = safeURL(els.devAvatarUrl.value);
+  els.devAvatarPreview.innerHTML = renderIconMarkup(href, 'NM', 'الصورة الشخصية');
+  els.devAvatarCropBtn.classList.add('hidden');
+  els.devAvatarUploadBtn.classList.add('hidden');
+  els.devAvatarRemoveBtn.classList.toggle('hidden', !href);
+}
+
+function populateDeveloperProfileForm() {
+  if (!els.developerProfileForm) return;
+  if (els.profileSchemaNotice) {
+    els.profileSchemaNotice.classList.toggle('hidden', !state.profileTableMissing);
+  }
+  const s = state.developerSettings || {};
+  const socials = s.social_links && typeof s.social_links === 'object' ? s.social_links : {};
+  els.devDisplayName.value = s.display_name || 'Nasser Mokhter';
+  els.devHeadline.value = s.headline || '';
+  els.devAvatarUrl.value = s.avatar_url || '';
+  els.devBio.value = s.bio || '';
+  els.devSkills.value = Array.isArray(s.skills) ? s.skills.join('، ') : (s.skills || '');
+  els.devEmail.value = s.email || '';
+  els.devPhone.value = s.phone || '';
+  els.devWhatsapp.value = s.whatsapp || '';
+  els.devDefaultViewMode.value = ['grid', 'list', 'cards'].includes(s.default_view_mode) ? s.default_view_mode : 'grid';
+  if (els.platformDefaultViewSelect) {
+    els.platformDefaultViewSelect.value = els.devDefaultViewMode.value;
+  }
+  els.devGithubUrl.value = socials.github || '';
+  els.devLinkedinUrl.value = socials.linkedin || '';
+  els.devXUrl.value = socials.x || '';
+  els.devTelegramUrl.value = socials.telegram || '';
+  els.devWebsiteUrl.value = socials.website || '';
+  updateDevAvatarPreview();
+}
+
+function renderFeaturedOrderList() {
+  if (!els.featuredOrderList) return;
+  const sorted = [...state.apps].sort((a, b) => {
+    if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
+    if ((Number(a.sort_order) || 0) !== (Number(b.sort_order) || 0)) {
+      return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    }
+    return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0);
+  });
+
+  if (els.featuredOrderCount) {
+    const featTotal = sorted.filter((a) => a.featured).length;
+    els.featuredOrderCount.textContent = `${featTotal} مميز من ${sorted.length}`;
+  }
+
+  if (!sorted.length) {
+    els.featuredOrderList.innerHTML = '<div class="empty-box">لا توجد تطبيقات لإدارتها بعد.</div>';
+    return;
+  }
+
+  const catMap = new Map(state.categories.map((c) => [String(c.id), c]));
+  const statusLabels = {
+    published: { text: 'منشور', cls: 'status-published' },
+    draft: { text: 'مسودة', cls: 'status-draft' },
+    archived: { text: 'مؤرشف', cls: 'status-archived' }
+  };
+
+  els.featuredOrderList.innerHTML = sorted.map((a) => {
+    const cat = catMap.get(String(a.category_id));
+    const st = statusLabels[a.status] || { text: a.status, cls: '' };
+    return `
+      <article class="item-row">
+        <div class="item-main">
+          <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+          <div>
+            <div class="item-title">
+              <span>${escapeHTML(a.name)}</span>
+              ${a.featured ? '<span style="color:#B47807;font-size:12px">★ مميز</span>' : ''}
+            </div>
+            <div class="item-meta">
+              <span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span>
+              <span class="meta-sep">·</span>
+              <span class="tabular">الترتيب: ${escapeHTML(a.sort_order ?? 0)}</span>
+              ${cat ? `<span class="meta-sep">·</span><span>${escapeHTML(cat.name)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn ${a.featured ? 'btn-gold' : 'btn-secondary'} btn-sm" data-feat-toggle="${escapeHTML(a.id)}">
+            ${a.featured ? '★ إلغاء التمييز' : '☆ تمييز'}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-feat-move="-1" data-feat-id="${escapeHTML(a.id)}" title="تقديم الترتيب">↑</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-feat-move="1" data-feat-id="${escapeHTML(a.id)}" title="تأخير الترتيب">↓</button>
+        </div>
+      </article>
+    `;
+  }).join('');
 }
 
 function updateVersionFileHelpers() {
@@ -1168,8 +1552,12 @@ function clampCropOffsets(crop) {
   return { stageSize, scale, drawnW, drawnH };
 }
 
+function getActiveCropSource() {
+  return state.cropTarget === 'avatar' ? state.pendingAvatarSource : state.pendingIconSource;
+}
+
 function renderIconCropCanvas() {
-  const crop = state.pendingIconSource;
+  const crop = getActiveCropSource();
   if (!crop || !els.iconCropCanvas) return;
 
   const { stageSize, drawnW, drawnH } = clampCropOffsets(crop);
@@ -1278,6 +1666,7 @@ async function handleAppIconPicked(file) {
       throw new Error('أبعاد الصورة غير صالحة.');
     }
 
+    state.cropTarget = 'app';
     state.pendingIconSource = {
       file,
       img,
@@ -1294,6 +1683,123 @@ async function handleAppIconPicked(file) {
     els.iconCropDialog.showModal();
   } catch (err) {
     showAlert(els.appIconUploadStatus, err.message || 'تعذر قراءة أو تجهيز الشعار.', 'error');
+  }
+}
+
+function stagePreparedDevAvatar(prepared) {
+  clearPendingAvatar({ keepSource: true });
+  const previewUrl = URL.createObjectURL(prepared.blob);
+  const ext = prepared.mimeType === 'image/png' ? 'png' : prepared.mimeType === 'image/webp' ? 'webp' : 'jpg';
+  const randomPart = Math.random().toString(36).slice(2, 8);
+  const objectPath = `profile/avatar_${Date.now()}_${randomPart}.${ext}`;
+
+  state.pendingAvatar = {
+    blob: prepared.blob,
+    fileName: `avatar.${ext}`,
+    mimeType: prepared.mimeType,
+    previewUrl,
+    objectPath,
+    publicUrl: '',
+    uploaded: false
+  };
+
+  els.devAvatarFileInfo.textContent = `تم تجهيز الصورة (${prepared.width}×${prepared.height} · ${formatFileSize(prepared.blob.size)}). اضغط "رفع الصورة الآن" أو احفظ الملف الشخصي.`;
+  updateDevAvatarPreview();
+}
+
+async function handleDevAvatarPicked(file) {
+  showAlert(els.devAvatarUploadStatus, '');
+  if (!file) return;
+
+  try {
+    const validation = validateAppIconFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
+
+    const lowerName = String(file.name || '').toLowerCase();
+    let targetMime = String(file.type || '').toLowerCase();
+    if (!ALLOWED_ICON_MIMES.includes(targetMime)) {
+      if (lowerName.endsWith('.png')) targetMime = 'image/png';
+      else if (lowerName.endsWith('.webp')) targetMime = 'image/webp';
+      else targetMime = 'image/jpeg';
+    }
+
+    const img = await loadImageFromFile(file);
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) {
+      throw new Error('أبعاد الصورة غير صالحة.');
+    }
+
+    state.cropTarget = 'avatar';
+    state.pendingAvatarSource = {
+      file,
+      img,
+      mimeType: targetMime,
+      srcW,
+      srcH,
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0
+    };
+
+    els.iconCropZoom.value = '1';
+    renderIconCropCanvas();
+    els.iconCropDialog.showModal();
+  } catch (err) {
+    showAlert(els.devAvatarUploadStatus, err.message || 'تعذر قراءة الصورة الشخصية.', 'error');
+  }
+}
+
+async function uploadStagedDevAvatar() {
+  if (!state.pendingAvatar || state.pendingAvatar.uploaded) {
+    return state.pendingAvatar ? state.pendingAvatar.publicUrl : safeURL(els.devAvatarUrl.value);
+  }
+  if (state.isAvatarUploading) {
+    throw new Error('عملية رفع الصورة جارية بالفعل.');
+  }
+
+  await ensurePreUploadConditions();
+  const accessToken = await getFreshAdminAccessToken();
+
+  state.isAvatarUploading = true;
+  els.devAvatarUploadBtn.disabled = true;
+  els.devAvatarCropBtn.disabled = true;
+  els.devProfileSaveBtn.disabled = true;
+  showAlert(els.devAvatarUploadStatus, 'جاري رفع الصورة الشخصية إلى Storage...', 'info');
+
+  try {
+    const pending = state.pendingAvatar;
+    await uploadFormDataWithXHR({
+      objectPath: pending.objectPath,
+      fileOrBlob: pending.blob,
+      fileName: pending.fileName,
+      mimeType: pending.mimeType,
+      accessToken,
+      timeoutMs: ICON_UPLOAD_TIMEOUT_MS
+    });
+
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم رفع الصورة لكن تعذر إنشاء الرابط العام.');
+    }
+
+    pending.publicUrl = pubData.publicUrl;
+    pending.uploaded = true;
+    els.devAvatarUrl.value = pubData.publicUrl;
+    updateDevAvatarPreview();
+    showAlert(els.devAvatarUploadStatus, 'تم رفع الصورة الشخصية بنجاح وتعبئة الرابط تلقائياً.', 'success');
+    return pubData.publicUrl;
+  } catch (err) {
+    const classified = classifyStorageError(err, 'الصورة الشخصية');
+    showAlert(els.devAvatarUploadStatus, classified.message, 'error');
+    throw new Error(classified.message);
+  } finally {
+    state.isAvatarUploading = false;
+    els.devAvatarUploadBtn.disabled = false;
+    els.devAvatarCropBtn.disabled = false;
+    els.devProfileSaveBtn.disabled = false;
   }
 }
 
@@ -1917,9 +2423,21 @@ document.querySelectorAll('.sidebar-nav, .mobile-section-tabs').forEach((navEl) 
 });
 
 document.addEventListener('click', (e) => {
+  const subviewBtn = e.target.closest('[data-subview-target][data-subview]');
+  if (subviewBtn) {
+    setMobileSubview(
+      subviewBtn.getAttribute('data-subview-target'),
+      subviewBtn.getAttribute('data-subview')
+    );
+    return;
+  }
   const jumpBtn = e.target.closest('[data-jump-tab]');
   if (jumpBtn) {
-    switchTab(jumpBtn.getAttribute('data-jump-tab'));
+    const targetTab = jumpBtn.getAttribute('data-jump-tab');
+    if (targetTab === 'apps' && jumpBtn.closest('.welcome-banner')) {
+      setMobileSubview('apps', 'form');
+    }
+    switchTab(targetTab);
     return;
   }
   const ovVerBtn = e.target.closest('[data-overview-app-versions]');
@@ -1932,6 +2450,7 @@ document.addEventListener('click', (e) => {
     }
     updateVersionUploadState();
     renderVersionsList();
+    setMobileSubview('versions', 'list');
     switchTab('versions');
   }
 });
@@ -1955,6 +2474,7 @@ els.refreshDataBtn.addEventListener('click', async () => {
 els.quickAddAppBtn.addEventListener('click', () => {
   delete els.appSlug.dataset.manual;
   resetAppForm();
+  setMobileSubview('apps', 'form');
   switchTab('apps');
   els.appName.focus();
 });
@@ -2032,6 +2552,7 @@ els.appIconCameraInput.addEventListener('change', () => {
 
 els.appIconCropBtn.addEventListener('click', () => {
   if (!state.pendingIconSource) return;
+  state.cropTarget = 'app';
   els.iconCropZoom.value = String(state.pendingIconSource.zoom || 1);
   renderIconCropCanvas();
   els.iconCropDialog.showModal();
@@ -2039,23 +2560,25 @@ els.appIconCropBtn.addEventListener('click', () => {
 
 let cropDragState = null;
 els.iconCropCanvas.addEventListener('pointerdown', (e) => {
-  if (!state.pendingIconSource) return;
+  const src = getActiveCropSource();
+  if (!src) return;
   els.iconCropCanvas.setPointerCapture(e.pointerId);
   cropDragState = {
     pointerId: e.pointerId,
     startX: e.clientX,
     startY: e.clientY,
-    origOffsetX: state.pendingIconSource.offsetX,
-    origOffsetY: state.pendingIconSource.offsetY
+    origOffsetX: src.offsetX,
+    origOffsetY: src.offsetY
   };
 });
 
 els.iconCropCanvas.addEventListener('pointermove', (e) => {
-  if (!cropDragState || !state.pendingIconSource || e.pointerId !== cropDragState.pointerId) return;
+  const src = getActiveCropSource();
+  if (!cropDragState || !src || e.pointerId !== cropDragState.pointerId) return;
   const rect = els.iconCropCanvas.getBoundingClientRect();
   const scaleRatio = rect.width ? (els.iconCropCanvas.width / rect.width) : 1;
-  state.pendingIconSource.offsetX = cropDragState.origOffsetX + (e.clientX - cropDragState.startX) * scaleRatio;
-  state.pendingIconSource.offsetY = cropDragState.origOffsetY + (e.clientY - cropDragState.startY) * scaleRatio;
+  src.offsetX = cropDragState.origOffsetX + (e.clientX - cropDragState.startX) * scaleRatio;
+  src.offsetY = cropDragState.origOffsetY + (e.clientY - cropDragState.startY) * scaleRatio;
   renderIconCropCanvas();
 });
 
@@ -2068,29 +2591,37 @@ els.iconCropCanvas.addEventListener('pointerup', endCropDrag);
 els.iconCropCanvas.addEventListener('pointercancel', endCropDrag);
 
 els.iconCropZoom.addEventListener('input', () => {
-  if (!state.pendingIconSource) return;
-  state.pendingIconSource.zoom = Math.max(1, Math.min(3, Number(els.iconCropZoom.value) || 1));
+  const src = getActiveCropSource();
+  if (!src) return;
+  src.zoom = Math.max(1, Math.min(3, Number(els.iconCropZoom.value) || 1));
   renderIconCropCanvas();
 });
 
 els.iconCropResetBtn.addEventListener('click', () => {
-  if (!state.pendingIconSource) return;
-  state.pendingIconSource.zoom = 1;
-  state.pendingIconSource.offsetX = 0;
-  state.pendingIconSource.offsetY = 0;
+  const src = getActiveCropSource();
+  if (!src) return;
+  src.zoom = 1;
+  src.offsetX = 0;
+  src.offsetY = 0;
   els.iconCropZoom.value = '1';
   renderIconCropCanvas();
 });
 
 els.iconCropApplyBtn.addEventListener('click', async () => {
-  if (!state.pendingIconSource) return;
+  const src = getActiveCropSource();
+  if (!src) return;
   els.iconCropApplyBtn.disabled = true;
   try {
-    const prepared = await exportCroppedAppIconBlob(state.pendingIconSource);
-    stagePreparedAppIcon(prepared);
+    const prepared = await exportCroppedAppIconBlob(src);
+    if (state.cropTarget === 'avatar') {
+      stagePreparedDevAvatar(prepared);
+    } else {
+      stagePreparedAppIcon(prepared);
+    }
     els.iconCropDialog.close();
   } catch (err) {
-    showAlert(els.appIconUploadStatus, err.message || 'تعذر قص وتجهيز الشعار.', 'error');
+    const statusTarget = state.cropTarget === 'avatar' ? els.devAvatarUploadStatus : els.appIconUploadStatus;
+    showAlert(statusTarget, err.message || 'تعذر قص وتجهيز الصورة.', 'error');
     els.iconCropDialog.close();
   } finally {
     els.iconCropApplyBtn.disabled = false;
@@ -2099,13 +2630,17 @@ els.iconCropApplyBtn.addEventListener('click', async () => {
 
 els.iconCropCancelBtn.addEventListener('click', () => {
   els.iconCropDialog.close();
-  if (!state.pendingAppIcon) {
+  if (state.cropTarget === 'avatar') {
+    if (!state.pendingAvatar) clearPendingAvatar();
+  } else if (!state.pendingAppIcon) {
     clearPendingAppIcon();
   }
 });
 
 els.iconCropDialog.addEventListener('cancel', () => {
-  if (!state.pendingAppIcon) {
+  if (state.cropTarget === 'avatar') {
+    if (!state.pendingAvatar) clearPendingAvatar();
+  } else if (!state.pendingAppIcon) {
     clearPendingAppIcon();
   }
 });
@@ -2124,6 +2659,264 @@ els.appIconRemoveBtn.addEventListener('click', () => {
   showAlert(els.appIconUploadStatus, '');
   updateAppIconPreview();
 });
+
+// Developer Avatar Uploader & Profile Settings Events
+if (els.devAvatarUrl) {
+  els.devAvatarUrl.addEventListener('input', () => {
+    if (!state.pendingAvatar || state.pendingAvatar.uploaded) {
+      clearPendingAvatar();
+    }
+    updateDevAvatarPreview();
+  });
+}
+if (els.devAvatarGalleryBtn) {
+  els.devAvatarGalleryBtn.addEventListener('click', () => els.devAvatarFileInput.click());
+}
+if (els.devAvatarCameraBtn) {
+  els.devAvatarCameraBtn.addEventListener('click', () => els.devAvatarCameraInput.click());
+}
+if (els.devAvatarFileInput) {
+  els.devAvatarFileInput.addEventListener('change', () => {
+    const file = els.devAvatarFileInput.files && els.devAvatarFileInput.files[0];
+    if (file) handleDevAvatarPicked(file);
+  });
+}
+if (els.devAvatarCameraInput) {
+  els.devAvatarCameraInput.addEventListener('change', () => {
+    const file = els.devAvatarCameraInput.files && els.devAvatarCameraInput.files[0];
+    if (file) handleDevAvatarPicked(file);
+  });
+}
+if (els.devAvatarCropBtn) {
+  els.devAvatarCropBtn.addEventListener('click', () => {
+    if (!state.pendingAvatarSource) return;
+    state.cropTarget = 'avatar';
+    els.iconCropZoom.value = String(state.pendingAvatarSource.zoom || 1);
+    renderIconCropCanvas();
+    els.iconCropDialog.showModal();
+  });
+}
+if (els.devAvatarUploadBtn) {
+  els.devAvatarUploadBtn.addEventListener('click', async () => {
+    try {
+      await uploadStagedDevAvatar();
+    } catch {
+      // status shown in devAvatarUploadStatus
+    }
+  });
+}
+if (els.devAvatarRemoveBtn) {
+  els.devAvatarRemoveBtn.addEventListener('click', () => {
+    clearPendingAvatar();
+    els.devAvatarUrl.value = '';
+    els.devAvatarFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — مع قص مربع متناسب.';
+    showAlert(els.devAvatarUploadStatus, '');
+    updateDevAvatarPreview();
+  });
+}
+if (els.copyProfileSqlBtn) {
+  els.copyProfileSqlBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(PROPOSED_PROFILE_SQL);
+      showGlobalAlert('تم نسخ كود SQL المقترح لإنشاء جدول developer_settings.', 'success');
+    } catch {
+      showGlobalAlert('تعذر النسخ التلقائي — يمكنك نسخ الكود من الملخص النهائي.', 'warning');
+    }
+  });
+}
+if (els.developerProfileForm) {
+  els.developerProfileForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    els.devProfileSaveBtn.disabled = true;
+    try {
+      if (state.pendingAvatar && !state.pendingAvatar.uploaded) {
+        await uploadStagedDevAvatar();
+      }
+
+      const displayName = els.devDisplayName.value.trim();
+      if (!displayName) {
+        throw new Error('الاسم المعروض للمطور مطلوب.');
+      }
+
+      const avatarUrl = els.devAvatarUrl.value.trim();
+      if (avatarUrl && !safeURL(avatarUrl)) {
+        throw new Error('رابط الصورة الشخصية يجب أن يبدأ بـ https:// أو http://');
+      }
+
+      const email = els.devEmail.value.trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error('صيغة البريد الإلكتروني غير صالحة.');
+      }
+
+      const socialInputs = {
+        github: els.devGithubUrl.value.trim(),
+        linkedin: els.devLinkedinUrl.value.trim(),
+        x: els.devXUrl.value.trim(),
+        telegram: els.devTelegramUrl.value.trim(),
+        website: els.devWebsiteUrl.value.trim()
+      };
+      const socialLinks = {};
+      for (const [k, raw] of Object.entries(socialInputs)) {
+        if (!raw) continue;
+        const checked = safeURL(raw);
+        if (!checked) {
+          throw new Error(`رابط ${k} غير صالح. يجب أن يبدأ بـ https:// أو http://`);
+        }
+        socialLinks[k] = checked;
+      }
+
+      const skills = els.devSkills.value
+        .split(/[\n,،]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const defaultView = ['grid', 'list', 'cards'].includes(els.devDefaultViewMode.value)
+        ? els.devDefaultViewMode.value
+        : 'grid';
+
+      const payload = {
+        id: 1,
+        display_name: displayName,
+        headline: els.devHeadline.value.trim() || null,
+        bio: els.devBio.value.trim() || null,
+        avatar_url: avatarUrl || null,
+        skills,
+        email: email || null,
+        phone: els.devPhone.value.trim() || null,
+        whatsapp: els.devWhatsapp.value.trim() || null,
+        social_links: socialLinks,
+        default_view_mode: defaultView,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('developer_settings')
+        .upsert(payload, { onConflict: 'id' });
+
+      if (error) {
+        if (isMissingRelationError(error)) {
+          state.profileTableMissing = true;
+          if (els.profileSchemaNotice) els.profileSchemaNotice.classList.remove('hidden');
+          throw new Error('جدول developer_settings غير موجود بعد في Supabase. يرجى تنفيذ كود SQL المقترح أولاً.');
+        }
+        throw error;
+      }
+
+      state.profileTableMissing = false;
+      state.developerSettings = payload;
+      if (els.platformDefaultViewSelect) {
+        els.platformDefaultViewSelect.value = defaultView;
+      }
+      showGlobalAlert('تم حفظ إعدادات الملف الشخصي والمنصة بنجاح.', 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر حفظ الملف الشخصي: ${err.message}`, 'error');
+    } finally {
+      els.devProfileSaveBtn.disabled = false;
+    }
+  });
+}
+if (els.platformViewForm) {
+  els.platformViewForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!els.platformViewSaveBtn) return;
+    els.platformViewSaveBtn.disabled = true;
+    try {
+      const selectedView = ['grid', 'list', 'cards'].includes(els.platformDefaultViewSelect.value)
+        ? els.platformDefaultViewSelect.value
+        : 'grid';
+      const current = state.developerSettings || {};
+      const payload = {
+        id: 1,
+        display_name: (current.display_name || els.devDisplayName?.value || 'Nasser Mokhter').trim() || 'Nasser Mokhter',
+        headline: current.headline ?? null,
+        bio: current.bio ?? null,
+        avatar_url: current.avatar_url ?? null,
+        skills: Array.isArray(current.skills) ? current.skills : [],
+        email: current.email ?? null,
+        phone: current.phone ?? null,
+        whatsapp: current.whatsapp ?? null,
+        social_links: current.social_links && typeof current.social_links === 'object' ? current.social_links : {},
+        default_view_mode: selectedView,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('developer_settings')
+        .upsert(payload, { onConflict: 'id' });
+
+      if (error) {
+        if (isMissingRelationError(error)) {
+          state.profileTableMissing = true;
+          if (els.profileSchemaNotice) els.profileSchemaNotice.classList.remove('hidden');
+          throw new Error('جدول developer_settings غير موجود بعد في Supabase. يرجى تنفيذ كود SQL المقترح أولاً.');
+        }
+        throw error;
+      }
+
+      state.profileTableMissing = false;
+      state.developerSettings = payload;
+      if (els.devDefaultViewMode) els.devDefaultViewMode.value = selectedView;
+      showGlobalAlert('تم تحديث طريقة العرض الافتراضية للمنصة بنجاح.', 'success');
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر حفظ إعداد العرض: ${err.message}`, 'error');
+    } finally {
+      els.platformViewSaveBtn.disabled = false;
+    }
+  });
+}
+if (els.featuredOrderList) {
+  els.featuredOrderList.addEventListener('click', async (e) => {
+    const featBtn = e.target.closest('[data-feat-toggle]');
+    if (featBtn) {
+      const id = featBtn.getAttribute('data-feat-toggle');
+      const app = state.apps.find((a) => String(a.id) === String(id));
+      if (!app) return;
+      featBtn.disabled = true;
+      try {
+        const nextFeatured = !app.featured;
+        const { error } = await supabase
+          .from('apps')
+          .update({ featured: nextFeatured, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+        showGlobalAlert(
+          nextFeatured ? `تم تمييز "${app.name}" في الواجهة الرئيسية.` : `تم إلغاء تمييز "${app.name}".`,
+          'success'
+        );
+        await loadAllAdminData();
+      } catch (err) {
+        showGlobalAlert(`تعذر تحديث التمييز: ${err.message}`, 'error');
+      } finally {
+        featBtn.disabled = false;
+      }
+      return;
+    }
+
+    const moveBtn = e.target.closest('[data-feat-move]');
+    if (moveBtn) {
+      const id = moveBtn.getAttribute('data-feat-id');
+      const delta = Number(moveBtn.getAttribute('data-feat-move'));
+      const app = state.apps.find((a) => String(a.id) === String(id));
+      if (!app) return;
+      moveBtn.disabled = true;
+      try {
+        const nextOrder = (Number(app.sort_order) || 0) + delta;
+        const { error } = await supabase
+          .from('apps')
+          .update({ sort_order: nextOrder, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+        await loadAllAdminData();
+      } catch (err) {
+        showGlobalAlert(`تعذر تحديث الترتيب: ${err.message}`, 'error');
+      } finally {
+        moveBtn.disabled = false;
+      }
+    }
+  });
+}
 
 els.catNameEn.addEventListener('input', () => {
   if (!els.categoryEditId.value && !els.catSlug.dataset.manual) {
@@ -2246,6 +3039,7 @@ els.appsListContainer.addEventListener('click', async (e) => {
     els.appSaveBtn.textContent = 'تحديث التطبيق';
     els.appCancelEditBtn.classList.remove('hidden');
     updateAppIconPreview();
+    setMobileSubview('apps', 'form');
     els.appForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
@@ -2260,6 +3054,7 @@ els.appsListContainer.addEventListener('click', async (e) => {
     }
     updateVersionUploadState();
     renderVersionsList();
+    setMobileSubview('versions', 'list');
     switchTab('versions');
     return;
   }
@@ -2279,6 +3074,7 @@ els.appsListContainer.addEventListener('click', async (e) => {
     );
     if (!confirmed) return;
 
+    statusBtn.disabled = true;
     try {
       const { error } = await supabase
         .from('apps')
@@ -2289,6 +3085,8 @@ els.appsListContainer.addEventListener('click', async (e) => {
       await loadAllAdminData();
     } catch (err) {
       showGlobalAlert(`فشل تغيير الحالة: ${err.message}`, 'error');
+    } finally {
+      statusBtn.disabled = false;
     }
     return;
   }
@@ -2312,6 +3110,7 @@ els.appsListContainer.addEventListener('click', async (e) => {
     );
     if (!confirmed) return;
 
+    deleteBtn.disabled = true;
     try {
       const { error } = await supabase.from('apps').delete().eq('id', id);
       if (error) throw error;
@@ -2320,6 +3119,8 @@ els.appsListContainer.addEventListener('click', async (e) => {
       await loadAllAdminData();
     } catch (err) {
       showGlobalAlert(`تعذر حذف التطبيق: ${err.message}`, 'error');
+    } finally {
+      deleteBtn.disabled = false;
     }
   }
 });
@@ -2379,6 +3180,7 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
     const cat = state.categories.find((c) => String(c.id) === String(id));
     if (!cat) return;
 
+    moveBtn.disabled = true;
     try {
       const nextOrder = (Number(cat.sort_order) || 0) + delta;
       const { error } = await supabase
@@ -2389,6 +3191,8 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
       await loadAllAdminData();
     } catch (err) {
       showGlobalAlert(`تعذر تحديث الترتيب: ${err.message}`, 'error');
+    } finally {
+      moveBtn.disabled = false;
     }
     return;
   }
@@ -2410,6 +3214,8 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
     els.categoryFormTitle.textContent = `تعديل: ${cat.name}`;
     els.catSaveBtn.textContent = 'تحديث التصنيف';
     els.catCancelEditBtn.classList.remove('hidden');
+    setMobileSubview('categories', 'form');
+    els.categoryForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
 
@@ -2433,6 +3239,7 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
     );
     if (!confirmed) return;
 
+    deleteBtn.disabled = true;
     try {
       const { error } = await supabase.from('categories').delete().eq('id', id);
       if (error) throw error;
@@ -2441,6 +3248,8 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
       await loadAllAdminData();
     } catch (err) {
       showGlobalAlert(`تعذر حذف التصنيف: ${err.message}`, 'error');
+    } finally {
+      deleteBtn.disabled = false;
     }
   }
 });
@@ -2622,6 +3431,7 @@ els.versionsListContainer.addEventListener('click', async (e) => {
     els.verCancelEditBtn.classList.remove('hidden');
     updateVersionFileHelpers();
     updateVersionUploadState();
+    setMobileSubview('versions', 'form');
     els.versionForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
@@ -2639,6 +3449,7 @@ els.versionsListContainer.addEventListener('click', async (e) => {
     );
     if (!confirmed) return;
 
+    publishBtn.disabled = true;
     try {
       const { error } = await supabase.rpc('publish_app_version', {
         p_version_id: ver.id,
@@ -2657,6 +3468,8 @@ els.versionsListContainer.addEventListener('click', async (e) => {
       } else {
         showGlobalAlert(`تعذر نشر الإصدار: ${msg}`, 'error');
       }
+    } finally {
+      publishBtn.disabled = false;
     }
     return;
   }
@@ -2674,6 +3487,7 @@ els.versionsListContainer.addEventListener('click', async (e) => {
     );
     if (!confirmed) return;
 
+    unpublishBtn.disabled = true;
     try {
       const { error } = await supabase
         .from('app_versions')
@@ -2684,6 +3498,8 @@ els.versionsListContainer.addEventListener('click', async (e) => {
       await loadAllAdminData();
     } catch (err) {
       showGlobalAlert(`تعذر إلغاء النشر: ${err.message}`, 'error');
+    } finally {
+      unpublishBtn.disabled = false;
     }
     return;
   }
@@ -2702,6 +3518,7 @@ els.versionsListContainer.addEventListener('click', async (e) => {
     );
     if (!confirmed) return;
 
+    deleteBtn.disabled = true;
     try {
       const { error } = await supabase.from('app_versions').delete().eq('id', id);
       if (error) throw error;
@@ -2710,9 +3527,101 @@ els.versionsListContainer.addEventListener('click', async (e) => {
       await loadAllAdminData();
     } catch (err) {
       showGlobalAlert(`تعذر حذف الإصدار: ${err.message}`, 'error');
+    } finally {
+      deleteBtn.disabled = false;
     }
   }
 });
+
+// Updates Center Actions
+if (els.updatesPendingList) {
+  els.updatesPendingList.addEventListener('click', async (e) => {
+    const publishBtn = e.target.closest('[data-updates-publish]');
+    if (publishBtn) {
+      const id = publishBtn.getAttribute('data-updates-publish');
+      const ver = state.versions.find((v) => String(v.id) === String(id));
+      if (!ver) return;
+
+      const confirmed = await confirmAction(
+        'تأكيد نشر الإصدار كأحدث إصدار',
+        `هل تريد نشر الإصدار "${ver.version}" وتعيينه كأحدث إصدار؟`,
+        'نشر الآن'
+      );
+      if (!confirmed) return;
+
+      publishBtn.disabled = true;
+      try {
+        const { error } = await supabase.rpc('publish_app_version', {
+          p_version_id: ver.id,
+          p_set_latest: true
+        });
+        if (error) throw error;
+        showGlobalAlert(`تم نشر الإصدار "${ver.version}" وتعيينه كأحدث إصدار.`, 'success');
+        await loadAllAdminData();
+      } catch (err) {
+        const msg = String(err.message || '');
+        if (err.code === 'PGRST202' || msg.includes('publish_app_version')) {
+          showGlobalAlert(
+            'تعذر النشر: دالة قاعدة البيانات الذرية publish_app_version غير منشورة بعد في Supabase.',
+            'warning'
+          );
+        } else {
+          showGlobalAlert(`تعذر نشر الإصدار: ${msg}`, 'error');
+        }
+      } finally {
+        publishBtn.disabled = false;
+      }
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-updates-edit]');
+    if (editBtn) {
+      const id = editBtn.getAttribute('data-updates-edit');
+      const ver = state.versions.find((v) => String(v.id) === String(id));
+      if (!ver) return;
+      state.selectedVersionAppId = String(ver.app_id);
+      els.versionAppSelect.value = String(ver.app_id);
+      els.versionEditId.value = ver.id;
+      els.verAppId.value = ver.app_id;
+      els.verNumber.value = ver.version || '';
+      els.verBuildNumber.value = ver.build_number ?? '';
+      els.verMinAndroid.value = ver.min_android_version || '';
+      els.verFileSize.value = ver.file_size_bytes ?? '';
+      els.verDownloadUrl.value = ver.download_url || '';
+      els.verReleaseNotes.value = ver.release_notes || '';
+      els.versionFormTitle.textContent = `تعديل الإصدار: ${ver.version}`;
+      els.verSaveBtn.textContent = 'تحديث بيانات الإصدار';
+      els.verCancelEditBtn.classList.remove('hidden');
+      updateVersionFileHelpers();
+      updateVersionUploadState();
+      renderVersionsList();
+      setMobileSubview('versions', 'form');
+      switchTab('versions');
+      els.versionForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+}
+
+if (els.updatesLatestList) {
+  els.updatesLatestList.addEventListener('click', (e) => {
+    const uploadBtn = e.target.closest('[data-updates-upload]');
+    if (!uploadBtn) return;
+    const id = uploadBtn.getAttribute('data-updates-upload');
+    state.selectedVersionAppId = String(id);
+    els.versionAppSelect.value = String(id);
+    resetVersionForm();
+    els.verAppId.value = String(id);
+    const appBuilds = state.versions
+      .filter((v) => String(v.app_id) === String(id))
+      .map((v) => parsePositiveInteger(v.build_number))
+      .filter((n) => n !== null);
+    const nextSuggested = appBuilds.length ? Math.max(...appBuilds) + 1 : 1;
+    els.verBuildNumber.placeholder = String(nextSuggested);
+    updateVersionUploadState();
+    renderVersionsList();
+    switchTab('apk');
+  });
+}
 
 // Initialize Auth State cleanly without duplicate boot calls or stale race conditions
 const { data: initialAuth } = await supabase.auth.getSession();
