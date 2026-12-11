@@ -32,8 +32,17 @@ app.all('/api/app-event', (req, res, next) => {
   Promise.resolve(appEventHandler(req, res)).catch(next);
 });
 
-app.use(['/lib', '/api'], (req, res) => {
+app.use(['/lib', '/api', '/dist'], (req, res) => {
   res.status(404).type('application/json; charset=utf-8').send(JSON.stringify({ ok: false, error: 'Not Found' }));
+});
+
+app.use((req, res, next) => {
+  const base = path.basename(req.path || '').toLowerCase();
+  if (base.startsWith('.') || ['server.js', 'package.json', 'package-lock.json', 'bun.lock', 'vercel.json', 'metadata.json', 'readme.md', 'debug.keystore'].includes(base)) {
+    res.status(404).type('text/plain; charset=utf-8').send('Not Found');
+    return;
+  }
+  next();
 });
 
 app.get(['/', '/index.html'], (req, res) => {
@@ -56,7 +65,7 @@ app.get('/supabase-client.js', (req, res) => {
   res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.supabaseClientJs);
 });
 
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, { dotfiles: 'ignore' }));
 
 app.use((req, res) => {
   if (/\.[a-z0-9]+$/i.test(req.path)) {
@@ -66,6 +75,20 @@ app.use((req, res) => {
   res.type('text/html; charset=utf-8').sendFile(STATIC_FILES.indexHtml);
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on http://0.0.0.0:${PORT}`);
+app.use((err, req, res, _next) => {
+  console.error('Unhandled server error:', err?.message || err);
+  if (res.headersSent) return;
+  if (String(req.path || '').startsWith('/api/')) {
+    res.status(500).type('application/json; charset=utf-8').send(JSON.stringify({ ok: false, error: 'Internal Server Error' }));
+    return;
+  }
+  res.status(500).type('text/plain; charset=utf-8').send('Internal Server Error');
 });
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+export default app;
