@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import visitHandler from './api/analytics/visit.js';
 import downloadHandler from './api/download.js';
 import appEventHandler from './api/app-event.js';
+import sitemapHandler from './api/sitemap.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,7 +23,8 @@ const STATIC_FILES = {
   storefrontCss: path.join(__dirname, 'storefront.css'),
   adminCss: path.join(__dirname, 'admin.css'),
   supabasePublicJs: path.join(__dirname, 'supabase-public.js'),
-  supabaseClientJs: path.join(__dirname, 'supabase-client.js')
+  supabaseClientJs: path.join(__dirname, 'supabase-client.js'),
+  robotsTxt: path.join(__dirname, 'robots.txt')
 };
 
 app.all('/api/analytics/visit', (req, res, next) => {
@@ -35,6 +37,14 @@ app.all('/api/download', (req, res, next) => {
 
 app.all('/api/app-event', (req, res, next) => {
   Promise.resolve(appEventHandler(req, res)).catch(next);
+});
+
+app.all(['/sitemap.xml', '/api/sitemap'], (req, res, next) => {
+  Promise.resolve(sitemapHandler(req, res)).catch(next);
+});
+
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain; charset=utf-8').sendFile(STATIC_FILES.robotsTxt);
 });
 
 app.use(['/lib', '/api', '/dist'], (req, res) => {

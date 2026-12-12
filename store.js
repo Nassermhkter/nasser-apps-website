@@ -804,8 +804,41 @@ function getCategoryById(catId) {
   return allCategories.find((c) => String(c.id) === String(catId));
 }
 
+function getCategoryByKey(key) {
+  const raw = String(key || '').trim();
+  if (!raw) return null;
+  return allCategories.find((c) => String(c.id) === raw || (c.slug && c.slug === raw)) || null;
+}
+
 function getAppByKey(key) {
   return allApps.find((a) => String(a.id) === String(key) || (a.slug && a.slug === String(key)));
+}
+
+function getRouteIntentFromLocation() {
+  try {
+    const pathname = window.location.pathname || '/';
+    const appPathMatch = /^\/apps\/([^/]+)\/?$/i.exec(pathname);
+    if (appPathMatch) {
+      return { type: 'app', key: decodeURIComponent(appPathMatch[1]) };
+    }
+    const catPathMatch = /^\/category\/([^/]+)\/?$/i.exec(pathname);
+    if (catPathMatch) {
+      return { type: 'category', key: decodeURIComponent(catPathMatch[1]) };
+    }
+    if (window.location.hash.startsWith('#app=')) {
+      return { type: 'app', key: decodeURIComponent(window.location.hash.slice(5)) };
+    }
+    const params = new URLSearchParams(window.location.search || '');
+    if (params.get('app')) {
+      return { type: 'app', key: params.get('app') };
+    }
+    if (params.get('category')) {
+      return { type: 'category', key: params.get('category') };
+    }
+  } catch {
+    // ignore malformed URI components
+  }
+  return null;
 }
 
 function getIconMarkup(app, fallbackEmoji = '📱') {
@@ -1621,7 +1654,7 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
   if (el.modalTopbarTitle) el.modalTopbarTitle.textContent = appTitle;
 
   const targetHash = `#app=${encodeURIComponent(app.slug || app.id)}`;
-  if (!skipHistory && window.location.hash !== targetHash) {
+  if (!skipHistory && window.location.hash !== targetHash && !/^\/apps\//i.test(window.location.pathname || '')) {
     try {
       history.pushState({ appId: app.id }, '', targetHash);
     } catch {
@@ -1758,11 +1791,19 @@ function closeDetailsModal({ skipHistory = false } = {}) {
   } else {
     el.details.removeAttribute('open');
   }
-  if (!skipHistory && window.location.hash.startsWith('#app=')) {
-    try {
-      history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-    } catch {
-      window.location.hash = '';
+  if (!skipHistory) {
+    if (window.location.hash.startsWith('#app=')) {
+      try {
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      } catch {
+        window.location.hash = '';
+      }
+    } else if (/^\/apps\//i.test(window.location.pathname || '')) {
+      try {
+        history.replaceState(null, '', '/');
+      } catch {
+        // ignore history error
+      }
     }
   }
 }
@@ -1828,9 +1869,19 @@ function hydrateStoreState(payload, { isCached = false } = {}) {
     setCacheStatusNote('');
   }
 
-  if (window.location.hash.startsWith('#app=') && !currentModalAppId) {
-    const rawKey = decodeURIComponent(window.location.hash.slice(5));
-    const matched = getAppByKey(rawKey);
+  const routeIntent = getRouteIntentFromLocation();
+  if (routeIntent?.type === 'category' && !hasAnyActiveFilters()) {
+    const matchedCat = getCategoryByKey(routeIntent.key);
+    if (matchedCat) {
+      currentCategory = String(matchedCat.id);
+      renderCategories();
+      renderDiscoveryShelves();
+      renderApps();
+    }
+  }
+
+  if (routeIntent?.type === 'app' && !currentModalAppId) {
+    const matched = getAppByKey(routeIntent.key);
     if (matched) {
       showDetails(matched.id, { skipHistory: true, skipAnalytics: false });
     }
@@ -2225,9 +2276,9 @@ function bindEvents() {
   });
 
   window.addEventListener('popstate', () => {
-    if (window.location.hash.startsWith('#app=')) {
-      const key = decodeURIComponent(window.location.hash.slice(5));
-      const matched = getAppByKey(key);
+    const intent = getRouteIntentFromLocation();
+    if (intent?.type === 'app') {
+      const matched = getAppByKey(intent.key);
       if (matched) {
         showDetails(matched.id, { skipHistory: true, skipAnalytics: true });
         return;
