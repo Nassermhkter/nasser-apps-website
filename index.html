@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#101B35">
+<meta name="theme-color" content="#080F1E">
 <meta name="description" content="Nasser Apps - متجر التطبيقات والمشاريع البرمجية للمطور Nasser Mokhter. اكتشف أحدث التطبيقات والإصدارات الرسمية المباشرة.">
 <meta name="robots" content="index, follow">
 <meta name="google-site-verification" content="u5m1lSs0ofqZTfxa1B1BKp3B9mLnx424XbJjKIBIdec" />
@@ -22,7 +22,7 @@
   try {
     var theme = localStorage.getItem('nasser_apps_theme_v1');
     if (theme !== 'dark' && theme !== 'light') {
-      theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      theme = 'dark';
     }
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.lang = 'ar';
@@ -37,7 +37,7 @@
 <link rel="modulepreload" href="/store.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/storefront.css">
 <script id="storeSchemaJsonLd" type="application/ld+json">
@@ -65,7 +65,10 @@
           <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
-      <span class="brand-wordmark">Nasser Apps</span>
+      <div class="brand-copy">
+        <span class="brand-wordmark">Nasser Apps</span>
+        <span class="brand-sub" data-i18n="heroBadge">المتجر الرسمي للمطور</span>
+      </div>
     </a>
 
     <nav class="header-nav" aria-label="التنقل الرئيسي">
@@ -80,8 +83,14 @@
       <button id="headerSearchBtn" type="button" class="header-icon-btn" aria-label="بحث سريع" title="بحث">
         <span data-lucide-icon="search" data-lucide-size="16"></span>
       </button>
+      <a href="#whatsNew" class="header-icon-btn header-shortcut-btn" aria-label="التحديثات الأخيرة" title="التحديثات">
+        <span data-lucide-icon="bell" data-lucide-size="16"></span>
+      </a>
+      <a href="#developer" class="header-icon-btn header-shortcut-btn" aria-label="ملف المطور" title="عن المطور">
+        <span data-lucide-icon="user" data-lucide-size="16"></span>
+      </a>
       <button id="themeToggleBtn" type="button" class="header-icon-btn" aria-label="تبديل المظهر" title="تبديل المظهر">
-        <span id="themeToggleIcon" data-lucide-icon="moon" data-lucide-size="16"></span>
+        <span id="themeToggleIcon" data-lucide-icon="sun" data-lucide-size="16"></span>
       </button>
       <a class="header-cta" href="#apps">
         <span data-i18n="navExploreCta">استكشف التطبيقات</span>
@@ -133,8 +142,8 @@
 
     <div class="drawer-utils">
       <button id="drawerThemeBtn" type="button" class="header-icon-btn">
-        <span id="drawerThemeIcon" data-lucide-icon="moon" data-lucide-size="16"></span>
-        <span id="drawerThemeLabel" data-i18n="themeDark">الوضع الداكن</span>
+        <span id="drawerThemeIcon" data-lucide-icon="sun" data-lucide-size="16"></span>
+        <span id="drawerThemeLabel" data-i18n="themeLight">الوضع الفاتح</span>
       </button>
     </div>
   </div>
@@ -144,7 +153,7 @@
 
 <section class="hero" id="top">
   <div class="container hero-grid">
-    <div>
+    <div class="hero-copy">
       <div class="hero-kicker">
         <span data-lucide-icon="sparkles" data-lucide-size="14"></span>
         <span id="heroOwnerName">Nasser Mokhter</span>
@@ -474,7 +483,13 @@
 
     <div class="footer-bottom">
       <span>© <span id="year" class="tabular"></span> Nasser Apps — Nasser Mokhter.</span>
-      <span data-i18n="footerRightNote">جميع التطبيقات بإصداراتها الرسمية المباشرة</span>
+      <div class="footer-bottom-meta">
+        <span data-i18n="footerRightNote">جميع التطبيقات بإصداراتها الرسمية المباشرة</span>
+        <button id="footerThemeBtn" type="button" class="footer-theme-btn" aria-label="تبديل المظهر">
+          <span id="footerThemeIcon" data-lucide-icon="sun" data-lucide-size="15"></span>
+          <span id="footerThemeLabel" data-i18n="themeLight">الوضع الفاتح</span>
+        </button>
+      </div>
     </div>
   </div>
 </footer>
@@ -482,20 +497,24 @@
 <!-- Mobile Bottom Navigation Bar (< 960px) -->
 <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="التنقل السريع بالهاتف">
   <a href="#top" class="mobile-bottom-nav-item active" data-bottom-nav="top">
-    <span data-lucide-icon="home" data-lucide-size="19"></span>
+    <span data-lucide-icon="home" data-lucide-size="18"></span>
     <span data-i18n="navHome">الرئيسية</span>
   </a>
   <a href="#apps" class="mobile-bottom-nav-item" data-bottom-nav="apps">
-    <span data-lucide-icon="layout-grid" data-lucide-size="19"></span>
+    <span data-lucide-icon="layout-grid" data-lucide-size="18"></span>
     <span data-i18n="navApps">التطبيقات</span>
   </a>
   <button type="button" id="bottomNavCategoriesBtn" class="mobile-bottom-nav-item" data-bottom-nav="categories">
-    <span data-lucide-icon="sliders-horizontal" data-lucide-size="19"></span>
+    <span data-lucide-icon="sliders-horizontal" data-lucide-size="18"></span>
     <span data-i18n="navCategories">التصنيفات</span>
   </button>
+  <a href="#whatsNew" class="mobile-bottom-nav-item" data-bottom-nav="updates">
+    <span data-lucide-icon="history" data-lucide-size="18"></span>
+    <span data-i18n="navUpdates">التحديثات</span>
+  </a>
   <a href="#developer" class="mobile-bottom-nav-item" data-bottom-nav="developer">
-    <span data-lucide-icon="user" data-lucide-size="19"></span>
-    <span data-i18n="navDeveloper">المطور</span>
+    <span data-lucide-icon="user" data-lucide-size="18"></span>
+    <span data-i18n="navDeveloper">عن المطور</span>
   </a>
 </nav>
 
@@ -505,26 +524,49 @@
 <dialog id="quickSearchDialog" aria-labelledby="quickSearchTitle">
   <div class="quick-search-shell">
     <div class="quick-search-head">
+      <div class="quick-search-title-wrap">
+        <span id="quickSearchTitle" class="quick-search-kicker" data-i18n="searchBtn">بحث</span>
+        <span class="quick-search-sub" data-i18n="quickSearchHint">ابحث بالاسم أو التصنيف</span>
+      </div>
       <button type="button" id="quickSearchCloseBtn" class="quick-search-close" aria-label="إغلاق البحث">
         <span data-lucide-icon="x" data-lucide-size="20"></span>
       </button>
-      <span id="quickSearchTitle" class="quick-search-kicker" data-i18n="searchBtn">بحث</span>
     </div>
 
-    <form id="quickDialogSearchForm" class="quick-search-input-wrap">
+    <form id="quickDialogSearchForm" class="quick-search-input-wrap" role="search">
       <span data-lucide-icon="search" data-lucide-size="18"></span>
-      <input id="quickDialogSearchInput" type="search" data-i18n-placeholder="heroSearchPlaceholder" placeholder="اكتب اسم التطبيق أو اللعبة..." aria-label="بحث سريع في المتجر">
+      <input
+        id="quickDialogSearchInput"
+        type="search"
+        inputmode="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        data-i18n-placeholder="heroSearchPlaceholder"
+        placeholder="ابحث عن تطبيق، تصنيف، أو منصة..."
+        aria-label="بحث سريع في المتجر"
+      >
+      <button type="button" id="quickDialogClearBtn" class="quick-search-clear hidden" aria-label="مسح البحث">
+        <span data-lucide-icon="x" data-lucide-size="16"></span>
+      </button>
     </form>
 
-    <div id="quickDialogCategories" class="quick-search-cats"></div>
+    <div class="quick-search-scroll" id="quickSearchScroll">
+      <div id="quickDialogResults" class="quick-search-results hidden" aria-live="polite"></div>
 
-    <nav class="quick-search-links" aria-label="روابط سريعة">
-      <a href="#featuredSection" data-quick-jump="#featuredSection" data-i18n="navFeatured">المميزة</a>
-      <a href="#apps" data-quick-jump="#apps" data-i18n="navApps">التطبيقات</a>
-      <a href="#whatsNew" data-quick-jump="#whatsNew" data-i18n="navUpdates">التحديثات</a>
-      <a href="#developer" data-quick-jump="#developer" data-i18n="navDeveloper">عن المطور</a>
-      <a href="#about" data-quick-jump="#about" data-i18n="navAbout">معلومات المنصة</a>
-    </nav>
+      <div id="quickDialogDiscovery">
+        <div id="quickDialogCategories" class="quick-search-cats"></div>
+
+        <nav class="quick-search-links" aria-label="روابط سريعة">
+          <a href="#featuredSection" data-quick-jump="#featuredSection" data-i18n="navFeatured">المميزة</a>
+          <a href="#apps" data-quick-jump="#apps" data-i18n="navApps">التطبيقات</a>
+          <a href="#whatsNew" data-quick-jump="#whatsNew" data-i18n="navUpdates">التحديثات</a>
+          <a href="#developer" data-quick-jump="#developer" data-i18n="navDeveloper">عن المطور</a>
+          <a href="#about" data-quick-jump="#about" data-i18n="navAbout">معلومات المنصة</a>
+        </nav>
+      </div>
+    </div>
   </div>
 </dialog>
 
