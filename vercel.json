@@ -1,10 +1,14 @@
-
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "functions": {
+    "api/app-page.js": {
+      "includeFiles": "index.html"
+    }
+  },
   "rewrites": [
     {
       "source": "/sitemap.xml",
@@ -12,7 +16,17 @@
     },
     {
       "source": "/apps/:slug",
-      "destination": "/index.html"
+      "destination": "/api/app-page?slug=:slug"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "app"
+        }
+      ],
+      "destination": "/api/app-page"
     },
     {
       "source": "/category/:slug",

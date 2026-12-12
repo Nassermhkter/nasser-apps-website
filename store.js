@@ -162,12 +162,7 @@ const TRANSLATIONS = {
     popularDownloadsLabel: 'تنزيل',
     popularViewsLabel: 'معاينة',
     breadcrumbsHome: 'الرئيسية',
-    specsInfoTitle: 'المواصفات والتفاصيل الفنية',
-    quickSearchHint: 'ابحث باسم التطبيق أو التصنيف',
-    quickSearchEmptyTitle: 'لا توجد نتائج مطابقة',
-    quickSearchEmptyDesc: 'جرّب كتابة كلمة أخرى أو اختر أحد التصنيفات السريعة.',
-    quickSearchShowAll: 'عرض كل النتائج في المتجر',
-    quickSearchMatchCount: 'نتائج مطابقة'
+    specsInfoTitle: 'المواصفات والتفاصيل الفنية'
   },
   en: {
     pageTitle: 'Nasser Apps | Official App Marketplace',
@@ -311,12 +306,7 @@ const TRANSLATIONS = {
     popularDownloadsLabel: 'downloads',
     popularViewsLabel: 'views',
     breadcrumbsHome: 'Home',
-    specsInfoTitle: 'Platform & Technical Specs',
-    quickSearchHint: 'Search by app name or category',
-    quickSearchEmptyTitle: 'No matching results',
-    quickSearchEmptyDesc: 'Try another keyword or choose one of the quick categories.',
-    quickSearchShowAll: 'View all matches in store',
-    quickSearchMatchCount: 'matching apps'
+    specsInfoTitle: 'Platform & Technical Specs'
   }
 };
 
@@ -345,7 +335,7 @@ let popularAnalyticsItems = [];
 let developerSettings = { ...DEFAULT_DEV_PROFILE };
 
 let currentLang = 'ar';
-let currentTheme = 'dark';
+let currentTheme = 'light';
 let currentCategory = 'all';
 let currentPlatform = 'all';
 let currentSort = 'featured';
@@ -402,10 +392,6 @@ const el = {
   quickSearchCloseBtn: document.getElementById('quickSearchCloseBtn'),
   quickDialogSearchForm: document.getElementById('quickDialogSearchForm'),
   quickDialogSearchInput: document.getElementById('quickDialogSearchInput'),
-  quickDialogClearBtn: document.getElementById('quickDialogClearBtn'),
-  quickSearchScroll: document.getElementById('quickSearchScroll'),
-  quickDialogResults: document.getElementById('quickDialogResults'),
-  quickDialogDiscovery: document.getElementById('quickDialogDiscovery'),
   quickDialogCategories: document.getElementById('quickDialogCategories'),
   heroSearchForm: document.getElementById('heroSearchForm'),
   sortSelect: document.getElementById('sortSelect'),
@@ -430,9 +416,6 @@ const el = {
   drawerThemeBtn: document.getElementById('drawerThemeBtn'),
   drawerThemeIcon: document.getElementById('drawerThemeIcon'),
   drawerThemeLabel: document.getElementById('drawerThemeLabel'),
-  footerThemeBtn: document.getElementById('footerThemeBtn'),
-  footerThemeIcon: document.getElementById('footerThemeIcon'),
-  footerThemeLabel: document.getElementById('footerThemeLabel'),
   toastContainer: document.getElementById('toastContainer'),
   details: document.getElementById('details'),
   modalCloseBtn: document.getElementById('modalCloseBtn'),
@@ -605,10 +588,11 @@ function getInitialTheme() {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === 'dark' || stored === 'light') return stored;
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
   } catch {
     // ignore
   }
-  return 'dark';
+  return 'light';
 }
 
 function applyTheme(theme, persist = true) {
@@ -625,7 +609,7 @@ function applyTheme(theme, persist = true) {
 
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute('content', next === 'dark' ? '#080F1E' : '#0D1729');
+    themeMeta.setAttribute('content', next === 'dark' ? '#0B1222' : '#101B35');
   }
 
   const iconName = next === 'dark' ? 'sun' : 'moon';
@@ -639,13 +623,6 @@ function applyTheme(theme, persist = true) {
   }
   if (el.drawerThemeLabel) {
     el.drawerThemeLabel.textContent = next === 'dark' ? t('themeLight') : t('themeDark');
-  }
-  if (el.footerThemeIcon) {
-    el.footerThemeIcon.setAttribute('data-lucide-icon', iconName);
-    el.footerThemeIcon.innerHTML = lucideIcon(iconName, { size: 15 });
-  }
-  if (el.footerThemeLabel) {
-    el.footerThemeLabel.textContent = next === 'dark' ? t('themeLight') : t('themeDark');
   }
 }
 
@@ -681,9 +658,6 @@ function applyLanguage(_lang = 'ar', { persist = false, rerender = true } = {}) 
 
   if (el.drawerThemeLabel) {
     el.drawerThemeLabel.textContent = currentTheme === 'dark' ? t('themeLight') : t('themeDark');
-  }
-  if (el.footerThemeLabel) {
-    el.footerThemeLabel.textContent = currentTheme === 'dark' ? t('themeLight') : t('themeDark');
   }
 
   if (el.modalCloseBtn) {
@@ -941,7 +915,7 @@ function getIconMarkup(app, fallbackEmoji = '📱') {
   const safeIcon = sanitizeImageURL(app?.icon_url);
   if (safeIcon) {
     const alt = escapeHTML(localizedName(app));
-    return `<img src="${escapeHTML(safeIcon)}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span class="app-icon-fallback" hidden>${escapeHTML(fallbackEmoji)}</span>`;
+    return `<img src="${escapeHTML(safeIcon)}" alt="${alt}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span class="app-icon-fallback" hidden>${escapeHTML(fallbackEmoji)}</span>`;
   }
   if (fallbackEmoji && fallbackEmoji !== '📱') {
     return `<span class="app-icon-fallback">${escapeHTML(fallbackEmoji)}</span>`;
@@ -990,9 +964,6 @@ function syncSearchInputs(value, originEl = null) {
       input.value = value;
     }
   });
-  if (el.quickDialogClearBtn) {
-    el.quickDialogClearBtn.classList.toggle('hidden', !String(value || '').trim());
-  }
 }
 
 /* ==========================================================================
@@ -1158,13 +1129,13 @@ function createCardHtml(app, isFeaturedSection = false) {
   const showcaseMarkup = !isFeaturedSection ? `
     <div class="app-card-showcase">
       ${screenshots.length
-        ? `<img src="${escapeHTML(screenshots[0])}" alt="${escapeHTML(appTitle)}" loading="lazy" referrerpolicy="no-referrer">`
+        ? `<img src="${escapeHTML(screenshots[0])}" alt="${escapeHTML(appTitle)}" loading="lazy">`
         : `<div class="app-card-showcase-pattern">
              <div>
                <div class="app-card-showcase-sub">${escapeHTML(categoryName)} · ${escapeHTML(platformLabel(app.platform))}</div>
                <div class="app-card-showcase-title">${escapeHTML(appTitle)}</div>
              </div>
-             <span class="tabular" style="font-size:12px;color:var(--accent);font-weight:700">${escapeHTML(versionText)}</span>
+             <span class="tabular" style="font-size:12px;color:#E2E8F0">${escapeHTML(versionText)}</span>
            </div>`
       }
     </div>
@@ -1592,7 +1563,7 @@ function renderDeveloperProfile() {
     const safeAvatar = sanitizeImageURL(profile.avatar_url);
     const initials = getInitials(displayName);
     if (safeAvatar) {
-      el.devProfileAvatar.innerHTML = `<img src="${escapeHTML(safeAvatar)}" alt="${escapeHTML(displayName)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span hidden>${escapeHTML(initials)}</span>`;
+      el.devProfileAvatar.innerHTML = `<img src="${escapeHTML(safeAvatar)}" alt="${escapeHTML(displayName)}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span hidden>${escapeHTML(initials)}</span>`;
     } else {
       el.devProfileAvatar.textContent = initials;
     }
@@ -2003,7 +1974,7 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
           <div class="screenshots-strip">
             ${screenshots.map((src, idx) => `
               <button type="button" class="screenshot-thumb-btn" data-shot-index="${idx}" aria-label="${escapeHTML(appTitle)} ${idx + 1}">
-                <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy" referrerpolicy="no-referrer">
+                <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy">
               </button>
             `).join('')}
           </div>
@@ -2180,138 +2151,18 @@ function closeCategoriesSheet() {
   }
 }
 
-let quickSearchViewportHandler = null;
-
-function syncQuickSearchViewport() {
-  if (!el.quickSearchDialog) return;
-  const vv = window.visualViewport;
-  if (vv && Number.isFinite(vv.height) && vv.height > 120) {
-    el.quickSearchDialog.style.setProperty('--vv-height', `${Math.round(vv.height)}px`);
-    el.quickSearchDialog.style.setProperty('--vv-offset-top', `${Math.max(0, Math.round(vv.offsetTop || 0))}px`);
-  } else {
-    el.quickSearchDialog.style.removeProperty('--vv-height');
-    el.quickSearchDialog.style.removeProperty('--vv-offset-top');
-  }
-}
-
-function bindQuickSearchViewport() {
-  syncQuickSearchViewport();
-  if (!window.visualViewport || quickSearchViewportHandler) return;
-  quickSearchViewportHandler = () => syncQuickSearchViewport();
-  window.visualViewport.addEventListener('resize', quickSearchViewportHandler);
-  window.visualViewport.addEventListener('scroll', quickSearchViewportHandler);
-}
-
-function unbindQuickSearchViewport() {
-  if (window.visualViewport && quickSearchViewportHandler) {
-    window.visualViewport.removeEventListener('resize', quickSearchViewportHandler);
-    window.visualViewport.removeEventListener('scroll', quickSearchViewportHandler);
-    quickSearchViewportHandler = null;
-  }
-  if (el.quickSearchDialog) {
-    el.quickSearchDialog.style.removeProperty('--vv-height');
-    el.quickSearchDialog.style.removeProperty('--vv-offset-top');
-  }
-}
-
-function getQuickSearchMatches(query) {
-  const q = String(query || '').trim().toLowerCase();
-  if (!q) return [];
-  return allApps.filter((app) => {
-    const cat = getCategoryById(app.category_id);
-    const haystack = [
-      app.name,
-      app.name_en,
-      app.short_description,
-      app.platform,
-      cat ? cat.name : '',
-      cat ? cat.name_en : ''
-    ].join(' ').toLowerCase();
-    return haystack.includes(q);
-  });
-}
-
-function renderQuickSearchResults() {
-  if (!el.quickDialogResults || !el.quickDialogDiscovery) return;
-  const rawQuery = el.quickDialogSearchInput ? el.quickDialogSearchInput.value : searchTerm;
-  const trimmed = String(rawQuery || '').trim();
-
-  if (el.quickDialogClearBtn) {
-    el.quickDialogClearBtn.classList.toggle('hidden', !trimmed);
-  }
-
-  if (!trimmed) {
-    el.quickDialogResults.classList.add('hidden');
-    el.quickDialogResults.innerHTML = '';
-    el.quickDialogDiscovery.classList.remove('hidden');
-    return;
-  }
-
-  const matches = getQuickSearchMatches(trimmed);
-  el.quickDialogDiscovery.classList.add('hidden');
-  el.quickDialogResults.classList.remove('hidden');
-
-  if (!matches.length) {
-    el.quickDialogResults.innerHTML = `
-      <div class="quick-search-empty">
-        <div class="quick-search-empty-icon">${lucideIcon('search', { size: 20 })}</div>
-        <h3>${escapeHTML(t('quickSearchEmptyTitle'))}</h3>
-        <p>${escapeHTML(t('quickSearchEmptyDesc'))}</p>
-        <button type="button" class="btn btn-secondary btn-sm" data-quick-reset="1">${escapeHTML(t('clearFilters'))}</button>
-      </div>
-    `;
-    return;
-  }
-
-  const shown = matches.slice(0, 8);
-  const rowsHtml = shown.map((app) => {
-    const cat = getCategoryById(app.category_id);
-    const catLabel = cat ? localizedName(cat) : t('generalCategory');
-    const latest = getLatestVersion(app);
-    const verText = latest ? `v${latest.version}` : platformLabel(app.platform);
-    return `
-      <button type="button" class="quick-result-row" data-quick-app-id="${escapeHTML(app.id)}">
-        <span class="quick-result-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</span>
-        <span class="quick-result-copy">
-          <span class="quick-result-title">${escapeHTML(localizedName(app))}</span>
-          <span class="quick-result-meta">${escapeHTML(catLabel)} · ${escapeHTML(platformLabel(app.platform))} · <span class="tabular">${escapeHTML(verText)}</span></span>
-        </span>
-        <span class="quick-result-arrow">${lucideIcon('chevron-left', { size: 17 })}</span>
-      </button>
-    `;
-  }).join('');
-
-  el.quickDialogResults.innerHTML = `
-    <div class="quick-search-results-head">
-      <span class="tabular">${matches.length} ${escapeHTML(t('quickSearchMatchCount'))}</span>
-      <button type="button" class="quick-search-jump-btn" data-quick-jump-apps="1">${escapeHTML(t('quickSearchShowAll'))}</button>
-    </div>
-    <div class="quick-search-results-list">${rowsHtml}</div>
-  `;
-}
-
 function openQuickSearchDialog() {
   if (!el.quickSearchDialog) return;
-  if (el.quickDialogSearchInput && el.quickDialogSearchInput.value !== searchTerm) {
-    el.quickDialogSearchInput.value = searchTerm;
-  }
-  renderQuickSearchResults();
   if (typeof el.quickSearchDialog.showModal === 'function') {
     if (!el.quickSearchDialog.open) el.quickSearchDialog.showModal();
   } else {
     el.quickSearchDialog.setAttribute('open', 'true');
   }
-  bindQuickSearchViewport();
-  if (el.quickSearchScroll) el.quickSearchScroll.scrollTop = 0;
-  setTimeout(() => {
-    syncQuickSearchViewport();
-    el.quickDialogSearchInput?.focus({ preventScroll: true });
-  }, 60);
+  setTimeout(() => el.quickDialogSearchInput?.focus(), 60);
 }
 
 function closeQuickSearchDialog() {
   if (!el.quickSearchDialog) return;
-  unbindQuickSearchViewport();
   if (typeof el.quickSearchDialog.close === 'function' && el.quickSearchDialog.open) {
     el.quickSearchDialog.close();
   } else {
@@ -2477,7 +2328,7 @@ function bindEvents() {
   if (el.year) el.year.textContent = String(new Date().getFullYear());
 
   // Theme toggles
-  [el.themeToggleBtn, el.drawerThemeBtn, el.footerThemeBtn].forEach((btn) => {
+  [el.themeToggleBtn, el.drawerThemeBtn].forEach((btn) => {
     if (!btn) return;
     btn.addEventListener('click', () => {
       applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true);
@@ -2570,22 +2421,8 @@ function bindEvents() {
       visibleLimit = PAGE_SIZE;
       syncSearchInputs(searchTerm, event.target);
       renderApps();
-      if (el.quickSearchDialog?.open) {
-        renderQuickSearchResults();
-      }
     });
   });
-
-  if (el.quickDialogClearBtn) {
-    el.quickDialogClearBtn.addEventListener('click', () => {
-      searchTerm = '';
-      visibleLimit = PAGE_SIZE;
-      syncSearchInputs('');
-      renderApps();
-      renderQuickSearchResults();
-      el.quickDialogSearchInput?.focus({ preventScroll: true });
-    });
-  }
 
   if (el.headerSearchBtn) {
     el.headerSearchBtn.addEventListener('click', openQuickSearchDialog);
@@ -2594,38 +2431,9 @@ function bindEvents() {
     el.quickSearchCloseBtn.addEventListener('click', closeQuickSearchDialog);
   }
   if (el.quickSearchDialog) {
-    el.quickSearchDialog.addEventListener('cancel', () => {
-      unbindQuickSearchViewport();
-    });
-    el.quickSearchDialog.addEventListener('close', () => {
-      unbindQuickSearchViewport();
-    });
     el.quickSearchDialog.addEventListener('click', (event) => {
       if (event.target === el.quickSearchDialog) {
         closeQuickSearchDialog();
-        return;
-      }
-      const appBtn = event.target.closest('[data-quick-app-id]');
-      if (appBtn) {
-        const appId = appBtn.dataset.quickAppId;
-        closeQuickSearchDialog();
-        if (appId) showDetails(appId);
-        return;
-      }
-      const resetBtn = event.target.closest('[data-quick-reset]');
-      if (resetBtn) {
-        searchTerm = '';
-        visibleLimit = PAGE_SIZE;
-        syncSearchInputs('');
-        renderApps();
-        renderQuickSearchResults();
-        el.quickDialogSearchInput?.focus({ preventScroll: true });
-        return;
-      }
-      const jumpAppsBtn = event.target.closest('[data-quick-jump-apps]');
-      if (jumpAppsBtn) {
-        closeQuickSearchDialog();
-        document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
       const catBtn = event.target.closest('[data-showcase-cat]');
@@ -2647,12 +2455,8 @@ function bindEvents() {
   if (el.quickDialogSearchForm) {
     el.quickDialogSearchForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      renderQuickSearchResults();
-      el.quickDialogSearchInput?.blur();
-      if (!el.quickDialogSearchInput?.value?.trim()) {
-        closeQuickSearchDialog();
-        document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
-      }
+      closeQuickSearchDialog();
+      document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
     });
   }
   if (el.categoryShowcaseGrid) {
