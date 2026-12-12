@@ -1,4 +1,5 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
+import { lucideIcon, hydrateLucideIcons } from './icons.js';
 
 const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_ICON_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -336,6 +337,52 @@ const els = {
 document.querySelectorAll('.year-copy').forEach((el) => {
   el.textContent = String(new Date().getFullYear());
 });
+
+const ADMIN_THEME_STORAGE_KEY = 'nasser_apps_theme_v1';
+
+function applyAdminTheme(theme, persist = true) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  if (persist) {
+    try {
+      localStorage.setItem(ADMIN_THEME_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', next === 'dark' ? '#0B1222' : '#101B35');
+  }
+  const iconName = next === 'dark' ? 'sun' : 'moon';
+  document.querySelectorAll('[data-admin-theme-icon]').forEach((node) => {
+    node.setAttribute('data-lucide-icon', iconName);
+    node.innerHTML = lucideIcon(iconName, { size: 16 });
+  });
+}
+
+function initAdminTheme() {
+  let theme = document.documentElement.getAttribute('data-theme');
+  if (theme !== 'dark' && theme !== 'light') {
+    try {
+      theme = localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
+    } catch {
+      theme = 'light';
+    }
+  }
+  hydrateLucideIcons(document);
+  applyAdminTheme(theme === 'dark' ? 'dark' : 'light', false);
+  ['gateThemeToggleBtn', 'adminThemeToggleBtn'].forEach((btnId) => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      applyAdminTheme(current === 'dark' ? 'light' : 'dark', true);
+    });
+  });
+}
+
+initAdminTheme();
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -981,8 +1028,8 @@ function renderDailyBarChart(series) {
 
   els.analyticsDailyChart.innerHTML = `
     <svg class="analytics-bar-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="رسم بياني للزيارات وطلبات التنزيل اليومية">
-      <line x1="20" y1="${plotBottom}" x2="${width - 10}" y2="${plotBottom}" stroke="#E2E8F0" stroke-width="1"></line>
-      <line x1="20" y1="${plotBottom - plotHeight / 2}" x2="${width - 10}" y2="${plotBottom - plotHeight / 2}" stroke="#F1F5F9" stroke-dasharray="3 3" stroke-width="1"></line>
+      <line x1="20" y1="${plotBottom}" x2="${width - 10}" y2="${plotBottom}" stroke="rgba(148,163,184,0.35)" stroke-width="1"></line>
+      <line x1="20" y1="${plotBottom - plotHeight / 2}" x2="${width - 10}" y2="${plotBottom - plotHeight / 2}" stroke="rgba(148,163,184,0.22)" stroke-dasharray="3 3" stroke-width="1"></line>
       ${barsSvg}
     </svg>
   `;

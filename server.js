@@ -16,6 +16,11 @@ const STATIC_FILES = {
   indexHtml: path.join(__dirname, 'index.html'),
   adminHtml: path.join(__dirname, 'admin.html'),
   adminJs: path.join(__dirname, 'admin.js'),
+  storeJs: path.join(__dirname, 'store.js'),
+  iconsJs: path.join(__dirname, 'icons.js'),
+  stylesCss: path.join(__dirname, 'styles.css'),
+  storefrontCss: path.join(__dirname, 'storefront.css'),
+  adminCss: path.join(__dirname, 'admin.css'),
   supabasePublicJs: path.join(__dirname, 'supabase-public.js'),
   supabaseClientJs: path.join(__dirname, 'supabase-client.js')
 };
@@ -55,6 +60,26 @@ app.get(['/admin', '/admin.html'], (req, res) => {
 
 app.get('/admin.js', (req, res) => {
   res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.adminJs);
+});
+
+app.get('/store.js', (req, res) => {
+  res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.storeJs);
+});
+
+app.get('/icons.js', (req, res) => {
+  res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.iconsJs);
+});
+
+app.get('/styles.css', (req, res) => {
+  res.type('text/css; charset=utf-8').sendFile(STATIC_FILES.stylesCss);
+});
+
+app.get('/storefront.css', (req, res) => {
+  res.type('text/css; charset=utf-8').sendFile(STATIC_FILES.storefrontCss);
+});
+
+app.get('/admin.css', (req, res) => {
+  res.type('text/css; charset=utf-8').sendFile(STATIC_FILES.adminCss);
 });
 
 app.get('/supabase-public.js', (req, res) => {
