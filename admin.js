@@ -477,6 +477,7 @@ const state = {
   developerSettings: null,
   profileTableMissing: false,
   activeTab: 'overview',
+  listViewMode: 'list',
   selectedVersionAppId: '',
   confirmResolver: null,
   isUploading: false,
@@ -763,6 +764,58 @@ function initAdminTheme() {
 }
 
 initAdminTheme();
+
+const ADMIN_VIEW_STORAGE_KEY = 'nasser_admin_list_view_v1';
+
+function getInitialAdminListViewMode() {
+  try {
+    const saved = localStorage.getItem(ADMIN_VIEW_STORAGE_KEY);
+    return saved === 'grid' ? 'grid' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+function applyAdminListViewMode(mode, persist = true) {
+  const next = mode === 'grid' ? 'grid' : 'list';
+  state.listViewMode = next;
+  if (persist) {
+    try {
+      localStorage.setItem(ADMIN_VIEW_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  [
+    els.appsListContainer,
+    els.categoriesListContainer,
+    els.versionsListContainer,
+    els.updatesPendingList,
+    els.updatesLatestList
+  ].forEach((container) => {
+    if (container) {
+      container.classList.toggle('is-grid', next === 'grid');
+    }
+  });
+
+  document.querySelectorAll('[data-admin-view]').forEach((btn) => {
+    const isActive = btn.getAttribute('data-admin-view') === next;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+}
+
+function initAdminListViewMode() {
+  applyAdminListViewMode(getInitialAdminListViewMode(), false);
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-admin-view]');
+    if (!btn) return;
+    applyAdminListViewMode(btn.getAttribute('data-admin-view'), true);
+  });
+}
+
+initAdminListViewMode();
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -1265,6 +1318,7 @@ function renderAll() {
   updateVersionFileHelpers();
   populateDeveloperProfileForm();
   renderFeaturedOrderList();
+  applyAdminListViewMode(state.listViewMode, false);
 }
 
 const DEVICE_LABELS = {

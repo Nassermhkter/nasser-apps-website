@@ -5,6 +5,7 @@ import visitHandler from './api/analytics/visit.js';
 import downloadHandler from './api/download.js';
 import appEventHandler from './api/app-event.js';
 import sitemapHandler from './api/sitemap.js';
+import appPageHandler from './api/app-page.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,7 +61,15 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get(['/', '/index.html'], (req, res) => {
+app.get('/apps/:slug', (req, res, next) => {
+  Promise.resolve(appPageHandler(req, res)).catch(next);
+});
+
+app.get(['/', '/index.html'], (req, res, next) => {
+  if (req.query && typeof req.query.app === 'string' && req.query.app.trim()) {
+    Promise.resolve(appPageHandler(req, res)).catch(next);
+    return;
+  }
   res.type('text/html; charset=utf-8').sendFile(STATIC_FILES.indexHtml);
 });
 

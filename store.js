@@ -411,10 +411,6 @@ const el = {
   mobileNavCloseBtn: document.getElementById('mobileNavCloseBtn'),
   mobileBottomNav: document.getElementById('mobileBottomNav'),
   bottomNavCategoriesBtn: document.getElementById('bottomNavCategoriesBtn'),
-  langToggleBtn: document.getElementById('langToggleBtn'),
-  langToggleLabel: document.getElementById('langToggleLabel'),
-  drawerLangBtn: document.getElementById('drawerLangBtn'),
-  drawerLangLabel: document.getElementById('drawerLangLabel'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
   themeToggleIcon: document.getElementById('themeToggleIcon'),
   drawerThemeBtn: document.getElementById('drawerThemeBtn'),
@@ -631,24 +627,16 @@ function applyTheme(theme, persist = true) {
 }
 
 function getInitialLang() {
-  if (document.documentElement.lang === 'en') return 'en';
-  try {
-    const stored = localStorage.getItem(LANG_STORAGE_KEY);
-    if (stored === 'en') return 'en';
-  } catch {
-    // ignore
-  }
   return 'ar';
 }
 
-function applyLanguage(lang, { persist = true, rerender = true } = {}) {
-  const next = lang === 'en' ? 'en' : 'ar';
-  currentLang = next;
-  document.documentElement.lang = next;
-  document.documentElement.dir = next === 'en' ? 'ltr' : 'rtl';
+function applyLanguage(_lang = 'ar', { persist = false, rerender = true } = {}) {
+  currentLang = 'ar';
+  document.documentElement.lang = 'ar';
+  document.documentElement.dir = 'rtl';
   if (persist) {
     try {
-      localStorage.setItem(LANG_STORAGE_KEY, next);
+      localStorage.removeItem(LANG_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -668,15 +656,12 @@ function applyLanguage(lang, { persist = true, rerender = true } = {}) {
     if (key) node.setAttribute('placeholder', t(key));
   });
 
-  if (el.langToggleLabel) el.langToggleLabel.textContent = next === 'en' ? 'عربي' : 'EN';
-  if (el.drawerLangLabel) el.drawerLangLabel.textContent = next === 'en' ? 'العربية' : 'English';
   if (el.drawerThemeLabel) {
     el.drawerThemeLabel.textContent = currentTheme === 'dark' ? t('themeLight') : t('themeDark');
   }
 
   if (el.modalCloseBtn) {
-    const arrowIcon = next === 'en' ? 'arrow-left' : 'arrow-right';
-    el.modalCloseBtn.innerHTML = `${lucideIcon(arrowIcon, { size: 16 })}<span>${escapeHTML(t('backBtn'))}</span>`;
+    el.modalCloseBtn.innerHTML = `${lucideIcon('arrow-right', { size: 16 })}<span>${escapeHTML(t('backBtn'))}</span>`;
   }
 
   updateStoreJsonLd();
@@ -1805,6 +1790,112 @@ function setActiveModalTab(tabKey) {
   });
 }
 
+function buildCanonicalAppUrl(app) {
+  if (!app) return window.location.href;
+  const slugOrId = String(app.slug || app.id || '').trim();
+  return `${window.location.origin}/apps/${encodeURIComponent(slugOrId)}`;
+}
+
+function buildAppOverviewSummary(app, latest, cat) {
+  const appTitle = localizedName(app) || 'Nasser Apps';
+  const catLabel = cat ? localizedName(cat) : t('generalCategory');
+  const platLabel = platformLabel(app.platform);
+  const rawDesc = String(app.short_description || app.description || '').replace(/\s+/g, ' ').trim();
+  const excerpt = rawDesc.length > 180 ? `${rawDesc.slice(0, 177)}...` : rawDesc;
+  const verText = latest ? `الإصدار v${latest.version}` : '';
+  const sizeText = latest?.file_size_bytes ? formatFileSize(latest.file_size_bytes) : '';
+  const metaLine = [catLabel, platLabel, verText, sizeText].filter(Boolean).join(' · ');
+  return {
+    title: `${appTitle} | نظرة عامة وتنزيل — Nasser Apps`,
+    shareTitle: `${appTitle} — Nasser Apps`,
+    metaLine,
+    description: excerpt
+      ? `نظرة عامة عن ${appTitle}: ${excerpt}${metaLine ? ` (${metaLine})` : ''}`
+      : `نظرة عامة عن ${appTitle} (${metaLine}) — تنزيل مباشر عبر متجر Nasser Apps.`,
+    url: buildCanonicalAppUrl(app),
+    image: sanitizeImageURL(app.icon_url) || (getValidScreenshots(app.screenshots)[0] || '')
+  };
+}
+
+function setMetaTagContent(selector, attrName, attrVal, content) {
+  let node = document.querySelector(selector);
+  if (!content) {
+    if (node && selector.includes('image')) node.remove();
+    return;
+  }
+  if (!node) {
+    node = document.createElement('meta');
+    node.setAttribute(attrName, attrVal);
+    document.head.appendChild(node);
+  }
+  node.setAttribute('content', content);
+}
+
+function updateAppMetaTags(app, latest, cat) {
+  const info = buildAppOverviewSummary(app, latest, cat);
+  document.title = info.title;
+  setMetaTagContent('meta[name="description"]', 'name', 'description', info.description);
+  setMetaTagContent('meta[property="og:title"]', 'property', 'og:title', info.title);
+  setMetaTagContent('meta[property="og:description"]', 'property', 'og:description', info.description);
+  setMetaTagContent('meta[property="og:url"]', 'property', 'og:url', info.url);
+  setMetaTagContent('meta[name="twitter:title"]', 'name', 'twitter:title', info.title);
+  setMetaTagContent('meta[name="twitter:description"]', 'name', 'twitter:description', info.description);
+  if (info.image) {
+    setMetaTagContent('meta[property="og:image"]', 'property', 'og:image', info.image);
+    setMetaTagContent('meta[name="twitter:image"]', 'name', 'twitter:image', info.image);
+  }
+  const canonicalLink = document.querySelector('link[rel="canonical"]');
+  if (canonicalLink) canonicalLink.setAttribute('href', info.url);
+}
+
+function resetHomeMetaTags() {
+  document.title = t('pageTitle');
+  const homeUrl = `${window.location.origin}/`;
+  setMetaTagContent('meta[name="description"]', 'name', 'description', t('pageDesc'));
+  setMetaTagContent('meta[property="og:title"]', 'property', 'og:title', t('pageTitle'));
+  setMetaTagContent('meta[property="og:description"]', 'property', 'og:description', t('pageDesc'));
+  setMetaTagContent('meta[property="og:url"]', 'property', 'og:url', homeUrl);
+  setMetaTagContent('meta[name="twitter:title"]', 'name', 'twitter:title', t('pageTitle'));
+  setMetaTagContent('meta[name="twitter:description"]', 'name', 'twitter:description', t('pageDesc'));
+  const canonicalLink = document.querySelector('link[rel="canonical"]');
+  if (canonicalLink) canonicalLink.setAttribute('href', homeUrl);
+}
+
+async function shareCurrentApp(app) {
+  const targetApp = app || (currentModalAppId ? getAppByKey(currentModalAppId) : null);
+  const cat = targetApp ? getCategoryById(targetApp.category_id) : null;
+  const latest = targetApp ? getLatestVersion(targetApp) : null;
+  const info = targetApp
+    ? buildAppOverviewSummary(targetApp, latest, cat)
+    : { shareTitle: 'Nasser Apps', description: t('pageDesc'), url: window.location.href };
+
+  const shareText = `${info.shareTitle}\n${info.description}\n${info.url}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: info.shareTitle,
+        text: info.description,
+        url: info.url
+      });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      showToast('تم نسخ رابط التطبيق مع نظرة عامة مختصرة إلى الحافظة.', 'success');
+      return;
+    } catch {
+      // fallback below
+    }
+  }
+  showToast(`${t('shareCopyManual')} ${info.url}`, 'info');
+}
+
 function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {}) {
   const app = getAppByKey(appId);
   if (!app || !el.details || !el.modalContent || !el.modalBottomBar) return;
@@ -1831,13 +1922,14 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
   lightboxTitle = appTitle;
 
   if (el.modalTopbarTitle) el.modalTopbarTitle.textContent = appTitle;
+  updateAppMetaTags(app, latest, cat);
 
-  const targetHash = `#app=${encodeURIComponent(app.slug || app.id)}`;
-  if (!skipHistory && window.location.hash !== targetHash && !/^\/apps\//i.test(window.location.pathname || '')) {
+  const canonicalPath = `/apps/${encodeURIComponent(app.slug || app.id)}`;
+  if (!skipHistory && window.location.pathname !== canonicalPath) {
     try {
-      history.pushState({ appId: app.id }, '', targetHash);
+      history.pushState({ appId: app.id }, '', canonicalPath);
     } catch {
-      window.location.hash = targetHash;
+      window.location.hash = `#app=${encodeURIComponent(app.slug || app.id)}`;
     }
   }
 
@@ -1890,8 +1982,23 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
       ` : ''}
 
       <section class="modal-section">
-        <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>${escapeHTML(t('overviewTitle'))}</span></h3>
-        <p class="modal-description">${escapeHTML(app.description || app.short_description || t('noDescFallback'))}</p>
+        <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>نظرة عامة عن التطبيق</span></h3>
+        <div class="modal-overview-card">
+          <div class="modal-overview-facts">
+            <div class="modal-overview-fact"><span>التصنيف</span><strong>${escapeHTML(catLabel)}</strong></div>
+            <div class="modal-overview-fact"><span>المنصة</span><strong>${escapeHTML(platLabel)}</strong></div>
+            <div class="modal-overview-fact"><span>الإصدار الحالي</span><strong class="tabular">${latest ? `v${escapeHTML(latest.version)}` : escapeHTML(t('noPublishYet'))}</strong></div>
+            <div class="modal-overview-fact"><span>الحجم</span><strong class="tabular">${latest ? escapeHTML(formatFileSize(latest.file_size_bytes)) : '—'}</strong></div>
+          </div>
+          <p class="modal-description">${escapeHTML(app.description || app.short_description || t('noDescFallback'))}</p>
+          <div class="modal-overview-actions">
+            <span style="font-size:12px;color:var(--muted)">رابط مشاركة مباشر يعرض نظرة عامة تلقائياً عند الإرسال.</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-share-app="1">
+              ${lucideIcon('share-2', { size: 15 })}
+              <span>مشاركة نظرة عامة عن التطبيق</span>
+            </button>
+          </div>
+        </div>
       </section>
 
       ${highlights.length ? `
@@ -1989,6 +2096,7 @@ function closeDetailsModal({ skipHistory = false } = {}) {
   } else {
     el.details.removeAttribute('open');
   }
+  resetHomeMetaTags();
   if (!skipHistory) {
     if (window.location.hash.startsWith('#app=')) {
       try {
@@ -2227,14 +2335,6 @@ function bindEvents() {
     });
   });
 
-  // Language toggles
-  [el.langToggleBtn, el.drawerLangBtn].forEach((btn) => {
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      applyLanguage(currentLang === 'en' ? 'ar' : 'en', { persist: true, rerender: true });
-    });
-  });
-
   // Mobile drawer
   if (el.mobileMenuToggle) el.mobileMenuToggle.addEventListener('click', openMobileDrawer);
   if (el.mobileNavCloseBtn) el.mobileNavCloseBtn.addEventListener('click', closeMobileDrawer);
@@ -2470,6 +2570,11 @@ function bindEvents() {
         openLightbox(Number(shotBtn.dataset.shotIndex) || 0);
         return;
       }
+      const shareInlineBtn = event.target.closest('[data-share-app]');
+      if (shareInlineBtn) {
+        shareCurrentApp();
+        return;
+      }
       const openBtn = event.target.closest('[data-open-id]');
       if (openBtn && !event.target.closest('a[href]')) {
         showDetails(openBtn.dataset.openId);
@@ -2482,30 +2587,8 @@ function bindEvents() {
   }
 
   if (el.modalShareBtn) {
-    el.modalShareBtn.addEventListener('click', async () => {
-      const app = currentModalAppId ? getAppByKey(currentModalAppId) : null;
-      const shareUrl = window.location.href;
-      const shareTitle = app ? localizedName(app) : 'Nasser Apps';
-
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: shareTitle, url: shareUrl });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(shareUrl);
-          showToast(t('shareCopiedToast'), 'success');
-          return;
-        } catch {
-          // fallback below
-        }
-      }
-      showToast(`${t('shareCopyManual')} ${shareUrl}`, 'info');
+    el.modalShareBtn.addEventListener('click', () => {
+      shareCurrentApp();
     });
   }
 

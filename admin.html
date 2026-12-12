@@ -758,8 +758,20 @@
 
           <div class="card subview-list-card">
             <div class="panel-head">
-              <h2>قائمة التطبيقات</h2>
-              <span id="appsCountBadge" class="panel-count tabular">0</span>
+              <div class="panel-head-title-group">
+                <h2>قائمة التطبيقات</h2>
+                <span id="appsCountBadge" class="panel-count tabular">0</span>
+              </div>
+              <div class="admin-view-toggle" role="group" aria-label="طريقة عرض قائمة التطبيقات">
+                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                  <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
+                  <span>شبكي</span>
+                </button>
+              </div>
             </div>
             <div class="toolbar">
               <input id="appsSearchInput" type="search" placeholder="ابحث بالاسم أو الـ Slug...">
@@ -829,8 +841,20 @@
 
           <div class="card subview-list-card">
             <div class="panel-head">
-              <h2>التصنيفات</h2>
-              <span id="categoriesCountBadge" class="panel-count tabular">0</span>
+              <div class="panel-head-title-group">
+                <h2>التصنيفات</h2>
+                <span id="categoriesCountBadge" class="panel-count tabular">0</span>
+              </div>
+              <div class="admin-view-toggle" role="group" aria-label="طريقة عرض التصنيفات">
+                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                  <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
+                  <span>شبكي</span>
+                </button>
+              </div>
             </div>
             <div id="categoriesListContainer" class="item-list"></div>
           </div>
@@ -957,8 +981,20 @@
 
           <div id="versionsListCard" class="card subview-list-card">
             <div class="panel-head">
-              <h2>سجل الإصدارات</h2>
-              <span id="versionsCountBadge" class="panel-count tabular">0</span>
+              <div class="panel-head-title-group">
+                <h2>سجل الإصدارات</h2>
+                <span id="versionsCountBadge" class="panel-count tabular">0</span>
+              </div>
+              <div class="admin-view-toggle" role="group" aria-label="طريقة عرض الإصدارات">
+                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                  <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
+                  <span>شبكي</span>
+                </button>
+              </div>
             </div>
             <div id="versionsListContainer" class="item-list"></div>
           </div>
@@ -982,16 +1018,40 @@
         <div class="overview-grid">
           <div id="updatesPendingCard" class="card">
             <div class="panel-head">
-              <h2>إصدارات بانتظار النشر (مسودات)</h2>
-              <span id="updatesPendingCount" class="panel-count tabular">0</span>
+              <div class="panel-head-title-group">
+                <h2>إصدارات بانتظار النشر (مسودات)</h2>
+                <span id="updatesPendingCount" class="panel-count tabular">0</span>
+              </div>
+              <div class="admin-view-toggle" role="group" aria-label="طريقة عرض التحديثات">
+                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                  <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
+                  <span>شبكي</span>
+                </button>
+              </div>
             </div>
             <div id="updatesPendingList" class="item-list"></div>
           </div>
 
           <div id="updatesLatestCard" class="card">
             <div class="panel-head">
-              <h2>أحدث إصدار منشور لكل تطبيق</h2>
-              <span id="updatesLatestCount" class="panel-count tabular">0</span>
+              <div class="panel-head-title-group">
+                <h2>أحدث إصدار منشور لكل تطبيق</h2>
+                <span id="updatesLatestCount" class="panel-count tabular">0</span>
+              </div>
+              <div class="admin-view-toggle" role="group" aria-label="طريقة عرض أحدث الإصدارات">
+                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                  <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
+                  <span>شبكي</span>
+                </button>
+              </div>
             </div>
             <div id="updatesLatestList" class="item-list"></div>
           </div>

@@ -9,11 +9,13 @@
 <meta name="google-site-verification" content="u5m1lSs0ofqZTfxa1B1BKp3B9mLnx424XbJjKIBIdec" />
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nasser Apps">
+<meta property="og:url" content="https://nasser-apps.vercel.app/">
 <meta property="og:title" content="Nasser Apps | متجر تطبيقات ناصر">
 <meta property="og:description" content="Nasser Apps - المنصة الشخصية للمطور Nasser Mokhter لعرض مشاريعه وتطبيقاته البرمجية وإصداراتها الرسمية.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Nasser Apps | متجر تطبيقات ناصر">
 <meta name="twitter:description" content="اكتشف تطبيقك القادم في متجر Nasser Apps الرسمي لتطبيقات Nasser Mokhter.">
+<link rel="canonical" href="https://nasser-apps.vercel.app/">
 <title>Nasser Apps | متجر تطبيقات ناصر</title>
 <script>
 (function () {
@@ -23,14 +25,8 @@
       theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
     document.documentElement.setAttribute('data-theme', theme);
-    var lang = localStorage.getItem('nasser_apps_lang_v1');
-    if (lang === 'en') {
-      document.documentElement.lang = 'en';
-      document.documentElement.dir = 'ltr';
-    } else {
-      document.documentElement.lang = 'ar';
-      document.documentElement.dir = 'rtl';
-    }
+    document.documentElement.lang = 'ar';
+    document.documentElement.dir = 'rtl';
   } catch (e) {}
 })();
 </script>
@@ -81,14 +77,10 @@
     </nav>
 
     <div class="header-actions">
-      <button id="headerSearchBtn" type="button" class="header-icon-btn" aria-label="بحث سريع" title="Search">
+      <button id="headerSearchBtn" type="button" class="header-icon-btn" aria-label="بحث سريع" title="بحث">
         <span data-lucide-icon="search" data-lucide-size="16"></span>
       </button>
-      <button id="langToggleBtn" type="button" class="header-icon-btn" aria-label="تبديل اللغة" title="AR / EN">
-        <span data-lucide-icon="globe" data-lucide-size="16"></span>
-        <span id="langToggleLabel">EN</span>
-      </button>
-      <button id="themeToggleBtn" type="button" class="header-icon-btn" aria-label="تبديل المظهر" title="Light / Dark">
+      <button id="themeToggleBtn" type="button" class="header-icon-btn" aria-label="تبديل المظهر" title="تبديل المظهر">
         <span id="themeToggleIcon" data-lucide-icon="moon" data-lucide-size="16"></span>
       </button>
       <a class="header-cta" href="#apps">
@@ -140,10 +132,6 @@
     </nav>
 
     <div class="drawer-utils">
-      <button id="drawerLangBtn" type="button" class="header-icon-btn">
-        <span data-lucide-icon="globe" data-lucide-size="16"></span>
-        <span id="drawerLangLabel">English</span>
-      </button>
       <button id="drawerThemeBtn" type="button" class="header-icon-btn">
         <span id="drawerThemeIcon" data-lucide-icon="moon" data-lucide-size="16"></span>
         <span id="drawerThemeLabel" data-i18n="themeDark">الوضع الداكن</span>
