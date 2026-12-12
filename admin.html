@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#101B35">
+<meta name="theme-color" content="#080F1E">
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة الإدارة | Nasser Apps Admin</title>
 <script>
@@ -11,7 +11,7 @@
   try {
     var theme = localStorage.getItem('nasser_apps_theme_v1');
     if (theme !== 'dark' && theme !== 'light') {
-      theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      theme = 'dark';
     }
     document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {}
@@ -19,7 +19,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
 <link rel="stylesheet" href="./admin.css">
 </head>
@@ -42,7 +42,7 @@
       </div>
       <div class="gate-header-actions">
         <button id="gateThemeToggleBtn" type="button" class="theme-icon-btn on-dark" aria-label="تبديل المظهر" title="Light / Dark">
-          <span data-admin-theme-icon data-lucide-icon="moon" data-lucide-size="16"></span>
+          <span data-admin-theme-icon data-lucide-icon="sun" data-lucide-size="16"></span>
         </button>
         <a class="btn btn-outline-light btn-sm" href="./index.html">العودة للمتجر ↗</a>
       </div>
@@ -237,10 +237,8 @@
   <div class="workspace-main">
     <header class="topbar">
       <div class="topbar-right">
-        <button id="mobileMenuBtn" type="button" class="mobile-menu-btn" aria-label="فتح القائمة الجانبية">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
+        <button id="mobileMenuBtn" type="button" class="mobile-menu-btn" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar">
+          <span data-lucide-icon="menu" data-lucide-size="20"></span>
         </button>
         <div class="topbar-title">
           <h1 id="activeSectionTitle">نظرة عامة على المنصة</h1>
@@ -249,10 +247,17 @@
       </div>
       <div class="topbar-actions">
         <button id="adminThemeToggleBtn" type="button" class="theme-icon-btn" aria-label="تبديل المظهر" title="Light / Dark">
-          <span data-admin-theme-icon data-lucide-icon="moon" data-lucide-size="16"></span>
+          <span data-admin-theme-icon data-lucide-icon="sun" data-lucide-size="16"></span>
         </button>
-        <button id="refreshDataBtn" type="button" class="btn btn-secondary btn-sm">تحديث البيانات</button>
-        <button id="quickAddAppBtn" type="button" class="btn btn-primary btn-sm">+ تطبيق جديد</button>
+        <button id="refreshDataBtn" type="button" class="btn btn-secondary btn-sm topbar-refresh-btn" aria-label="تحديث البيانات" title="تحديث البيانات">
+          <span data-lucide-icon="refresh-cw" data-lucide-size="16"></span>
+          <span class="btn-label-desktop">تحديث البيانات</span>
+        </button>
+        <button id="quickAddAppBtn" type="button" class="btn btn-primary btn-sm topbar-add-btn">
+          <span data-lucide-icon="plus" data-lucide-size="16"></span>
+          <span class="quick-add-label-short">تطبيق</span>
+          <span class="quick-add-label-full">تطبيق جديد</span>
+        </button>
       </div>
     </header>
 
@@ -327,6 +332,27 @@
               <strong id="statDraftVersions" class="tabular">0</strong>
             </div>
             <div class="stat-icon" aria-hidden="true" data-lucide-icon="sliders-horizontal" data-lucide-size="18"></div>
+          </div>
+          <div class="stat-card">
+            <div>
+              <span>طلبات التنزيل (30 يوماً)</span>
+              <strong id="statOverviewDownloads" class="tabular">—</strong>
+            </div>
+            <div class="stat-icon gold" aria-hidden="true" data-lucide-icon="download" data-lucide-size="18"></div>
+          </div>
+          <div class="stat-card">
+            <div>
+              <span>مشاهدات الصفحات (30 يوماً)</span>
+              <strong id="statOverviewPageViews" class="tabular">—</strong>
+            </div>
+            <div class="stat-icon blue" aria-hidden="true" data-lucide-icon="eye" data-lucide-size="18"></div>
+          </div>
+          <div class="stat-card">
+            <div>
+              <span>الزوار المجهولون (30 يوماً)</span>
+              <strong id="statOverviewVisitors" class="tabular">—</strong>
+            </div>
+            <div class="stat-icon green" aria-hidden="true" data-lucide-icon="globe" data-lucide-size="18"></div>
           </div>
         </section>
 
@@ -439,7 +465,10 @@
             <button id="analyticsApplyCustomBtn" type="button" class="btn btn-primary btn-sm">تطبيق</button>
           </div>
 
-          <button id="analyticsRefreshBtn" type="button" class="btn btn-secondary btn-sm">تحديث التحليلات</button>
+          <button id="analyticsRefreshBtn" type="button" class="btn btn-secondary btn-sm analytics-refresh-btn">
+            <span data-lucide-icon="refresh-cw" data-lucide-size="15"></span>
+            <span>تحديث التحليلات</span>
+          </button>
         </div>
 
         <section class="analytics-kpi-grid" aria-label="مؤشرات الأداء التحليلية">
@@ -483,7 +512,7 @@
             </div>
             <div class="analytics-chart-legend">
               <span class="analytics-legend-item">
-                <span class="analytics-legend-swatch" style="background:var(--blue)"></span>
+                <span class="analytics-legend-swatch" style="background:var(--accent)"></span>
                 <span>مشاهدات الصفحات</span>
               </span>
               <span class="analytics-legend-item">
@@ -558,7 +587,7 @@
             </div>
             <div class="analytics-chart-legend">
               <span class="analytics-legend-item">
-                <span class="analytics-legend-swatch" style="background:var(--blue)"></span>
+                <span class="analytics-legend-swatch" style="background:var(--accent)"></span>
                 <span>معاينات التفاصيل</span>
               </span>
               <span class="analytics-legend-item">
@@ -701,57 +730,68 @@
                 </div>
               </fieldset>
 
-              <fieldset class="form-section">
-                <legend>الشعار والوسائط</legend>
-                <!-- Mobile-Friendly App Logo Picker, Interactive Square Cropper & Uploader -->
-                <div class="logo-uploader-card">
-                  <div class="logo-uploader-top">
-                    <div id="appIconPreview" class="logo-preview-stage" aria-label="معاينة شعار التطبيق">📱</div>
-                    <div class="logo-uploader-meta">
-                      <strong>شعار التطبيق (من المعرض أو الكاميرا)</strong>
-                      <small id="appIconFileInfo">PNG أو JPG أو WEBP بحد أقصى 2 MB — مع أداة قص تفاعلية مربعة دون تشويه.</small>
+              <details id="appMediaSection" class="form-collapsible" open>
+                <summary>
+                  <span>الشعار والوسائط</span>
+                  <small>الأيقونة والصور</small>
+                </summary>
+                <div class="form-collapsible-body">
+                  <!-- Mobile-Friendly App Logo Picker, Interactive Square Cropper & Uploader -->
+                  <div class="logo-uploader-card">
+                    <div class="logo-uploader-top">
+                      <div id="appIconPreview" class="logo-preview-stage" aria-label="معاينة شعار التطبيق">📱</div>
+                      <div class="logo-uploader-meta">
+                        <strong>شعار التطبيق (من المعرض أو الكاميرا)</strong>
+                        <small id="appIconFileInfo">PNG أو JPG أو WEBP بحد أقصى 2 MB — مع أداة قص تفاعلية مربعة دون تشويه.</small>
+                      </div>
                     </div>
+                    <input id="appIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
+                    <input id="appIconCameraInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" capture="environment" class="hidden">
+                    <div class="logo-uploader-actions">
+                      <button id="appIconGalleryBtn" type="button" class="btn btn-secondary btn-sm">اختيار من المعرض</button>
+                      <button id="appIconCameraBtn" type="button" class="btn btn-secondary btn-sm">التقاط بالكاميرا</button>
+                      <button id="appIconCropBtn" type="button" class="btn btn-secondary btn-sm hidden">ضبط القص</button>
+                      <button id="appIconUploadBtn" type="button" class="btn btn-primary btn-sm hidden">رفع الشعار الآن</button>
+                      <button id="appIconRemoveBtn" type="button" class="btn btn-danger btn-sm hidden">إزالة الشعار</button>
+                    </div>
+                    <div id="appIconUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
                   </div>
-                  <input id="appIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
-                  <input id="appIconCameraInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" capture="environment" class="hidden">
-                  <div class="logo-uploader-actions">
-                    <button id="appIconGalleryBtn" type="button" class="btn btn-secondary btn-sm">اختيار من المعرض</button>
-                    <button id="appIconCameraBtn" type="button" class="btn btn-secondary btn-sm">التقاط بالكاميرا</button>
-                    <button id="appIconCropBtn" type="button" class="btn btn-secondary btn-sm hidden">ضبط القص</button>
-                    <button id="appIconUploadBtn" type="button" class="btn btn-primary btn-sm hidden">رفع الشعار الآن</button>
-                    <button id="appIconRemoveBtn" type="button" class="btn btn-danger btn-sm hidden">إزالة الشعار</button>
+
+                  <div class="field">
+                    <label for="appIconUrl">رابط الأيقونة (icon_url)</label>
+                    <input id="appIconUrl" type="url" class="ltr-text" placeholder="https://... (يُملأ تلقائياً بعد رفع الشعار)">
                   </div>
-                  <div id="appIconUploadStatus" class="alert hidden" style="margin-top:10px;margin-bottom:0"></div>
+                  <div class="field">
+                    <label for="appScreenshots">روابط الصور (screenshots)</label>
+                    <textarea id="appScreenshots" rows="2" class="ltr-text" placeholder="رابط في كل سطر أو مفصولة بفاصلة"></textarea>
+                  </div>
                 </div>
+              </details>
 
-                <div class="field">
-                  <label for="appIconUrl">رابط الأيقونة (icon_url)</label>
-                  <input id="appIconUrl" type="url" class="ltr-text" placeholder="https://... (يُملأ تلقائياً بعد رفع الشعار)">
+              <details id="appDescSection" class="form-collapsible">
+                <summary>
+                  <span>الوصف والنشر</span>
+                  <small>الوصف المختصر والكامل والتمييز</small>
+                </summary>
+                <div class="form-collapsible-body">
+                  <div class="field">
+                    <label for="appShortDesc">وصف مختصر (short_description)</label>
+                    <input id="appShortDesc" type="text" placeholder="وصف مختصر يظهر في بطاقة المتجر">
+                  </div>
+                  <div class="field">
+                    <label for="appDesc">الوصف الكامل (description)</label>
+                    <textarea id="appDesc" rows="3" placeholder="تفاصيل التطبيق ومميزاته..."></textarea>
+                  </div>
+                  <label class="checkbox-row">
+                    <input id="appFeatured" type="checkbox">
+                    <span>تطبيق مميز (featured)</span>
+                  </label>
                 </div>
-                <div class="field">
-                  <label for="appScreenshots">روابط الصور (screenshots)</label>
-                  <textarea id="appScreenshots" rows="2" class="ltr-text" placeholder="رابط في كل سطر أو مفصولة بفاصلة"></textarea>
-                </div>
-              </fieldset>
+              </details>
 
-              <fieldset class="form-section">
-                <legend>الوصف والنشر</legend>
-                <div class="field">
-                  <label for="appShortDesc">وصف مختصر (short_description)</label>
-                  <input id="appShortDesc" type="text" placeholder="وصف مختصر يظهر في بطاقة المتجر">
-                </div>
-                <div class="field">
-                  <label for="appDesc">الوصف الكامل (description)</label>
-                  <textarea id="appDesc" rows="3" placeholder="تفاصيل التطبيق ومميزاته..."></textarea>
-                </div>
-                <label class="checkbox-row">
-                  <input id="appFeatured" type="checkbox">
-                  <span>تطبيق مميز (featured)</span>
-                </label>
-              </fieldset>
-
-              <div class="form-actions">
+              <div class="form-actions is-sticky-mobile">
                 <button id="appSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ التطبيق</button>
+                <button type="button" class="btn btn-secondary" data-form-cancel-target="apps">إلغاء</button>
               </div>
             </form>
           </div>
@@ -763,13 +803,13 @@
                 <span id="appsCountBadge" class="panel-count tabular">0</span>
               </div>
               <div class="admin-view-toggle" role="group" aria-label="طريقة عرض قائمة التطبيقات">
-                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
-                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
-                  <span>قائمة</span>
-                </button>
-                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                <button type="button" class="admin-view-btn active" data-admin-view="grid" aria-pressed="true" title="عرض شبكي">
                   <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
                   <span>شبكي</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="list" aria-pressed="false" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
                 </button>
               </div>
             </div>
@@ -785,7 +825,7 @@
                 <option value="all">كل التصنيفات</option>
               </select>
             </div>
-            <div id="appsListContainer" class="item-list"></div>
+            <div id="appsListContainer" class="item-list apps-grid is-grid"></div>
           </div>
         </div>
       </section>
@@ -833,8 +873,9 @@
                 <label for="catDesc">الوصف</label>
                 <textarea id="catDesc" rows="2" placeholder="وصف مختصر للتصنيف..."></textarea>
               </div>
-              <div class="form-actions">
+              <div class="form-actions is-sticky-mobile">
                 <button id="catSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ التصنيف</button>
+                <button type="button" class="btn btn-secondary" data-form-cancel-target="categories">إلغاء</button>
               </div>
             </form>
           </div>
@@ -846,17 +887,17 @@
                 <span id="categoriesCountBadge" class="panel-count tabular">0</span>
               </div>
               <div class="admin-view-toggle" role="group" aria-label="طريقة عرض التصنيفات">
-                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
-                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
-                  <span>قائمة</span>
-                </button>
-                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                <button type="button" class="admin-view-btn active" data-admin-view="grid" aria-pressed="true" title="عرض شبكي">
                   <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
                   <span>شبكي</span>
                 </button>
+                <button type="button" class="admin-view-btn" data-admin-view="list" aria-pressed="false" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
               </div>
             </div>
-            <div id="categoriesListContainer" class="item-list"></div>
+            <div id="categoriesListContainer" class="item-list is-grid"></div>
           </div>
         </div>
       </section>
@@ -962,19 +1003,25 @@
                 </div>
               </fieldset>
 
-              <fieldset class="form-section">
-                <legend>ملاحظات الإصدار</legend>
-                <div class="field">
-                  <label for="verReleaseNotes">ملاحظات الإصدار (release_notes)</label>
-                  <textarea id="verReleaseNotes" rows="3" placeholder="ما الجديد في هذا الإصدار؟"></textarea>
+              <details id="verNotesSection" class="form-collapsible" open>
+                <summary>
+                  <span>ملاحظات الإصدار</span>
+                  <small>ما الجديد وأمان النشر</small>
+                </summary>
+                <div class="form-collapsible-body">
+                  <div class="field">
+                    <label for="verReleaseNotes">ملاحظات الإصدار (release_notes)</label>
+                    <textarea id="verReleaseNotes" rows="3" placeholder="ما الجديد في هذا الإصدار؟"></textarea>
+                  </div>
+                  <p style="margin:0;font-size:12px;color:var(--muted)">
+                    ملاحظة أمان: يتم حفظ الإصدارات الجديدة كمسودة (غير منشورة) أولاً، ولا تُنشر إلا بعد تأكيد المدير من قائمة الإصدارات أو مركز التحديثات.
+                  </p>
                 </div>
-                <p style="margin:0;font-size:12px;color:var(--muted)">
-                  ملاحظة أمان: يتم حفظ الإصدارات الجديدة كمسودة (غير منشورة) أولاً، ولا تُنشر إلا بعد تأكيد المدير من قائمة الإصدارات أو مركز التحديثات.
-                </p>
-              </fieldset>
+              </details>
 
-              <div class="form-actions">
+              <div class="form-actions is-sticky-mobile">
                 <button id="verSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ كمسودة</button>
+                <button type="button" class="btn btn-secondary" data-form-cancel-target="versions">إلغاء</button>
               </div>
             </form>
           </div>
@@ -986,17 +1033,17 @@
                 <span id="versionsCountBadge" class="panel-count tabular">0</span>
               </div>
               <div class="admin-view-toggle" role="group" aria-label="طريقة عرض الإصدارات">
-                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
-                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
-                  <span>قائمة</span>
-                </button>
-                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                <button type="button" class="admin-view-btn active" data-admin-view="grid" aria-pressed="true" title="عرض شبكي">
                   <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
                   <span>شبكي</span>
                 </button>
+                <button type="button" class="admin-view-btn" data-admin-view="list" aria-pressed="false" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
               </div>
             </div>
-            <div id="versionsListContainer" class="item-list"></div>
+            <div id="versionsListContainer" class="item-list is-grid"></div>
           </div>
         </div>
       </section>
@@ -1023,17 +1070,17 @@
                 <span id="updatesPendingCount" class="panel-count tabular">0</span>
               </div>
               <div class="admin-view-toggle" role="group" aria-label="طريقة عرض التحديثات">
-                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
-                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
-                  <span>قائمة</span>
-                </button>
-                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                <button type="button" class="admin-view-btn active" data-admin-view="grid" aria-pressed="true" title="عرض شبكي">
                   <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
                   <span>شبكي</span>
                 </button>
+                <button type="button" class="admin-view-btn" data-admin-view="list" aria-pressed="false" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
               </div>
             </div>
-            <div id="updatesPendingList" class="item-list"></div>
+            <div id="updatesPendingList" class="item-list is-grid"></div>
           </div>
 
           <div id="updatesLatestCard" class="card">
@@ -1043,17 +1090,17 @@
                 <span id="updatesLatestCount" class="panel-count tabular">0</span>
               </div>
               <div class="admin-view-toggle" role="group" aria-label="طريقة عرض أحدث الإصدارات">
-                <button type="button" class="admin-view-btn active" data-admin-view="list" aria-pressed="true" title="عرض قائمة">
-                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
-                  <span>قائمة</span>
-                </button>
-                <button type="button" class="admin-view-btn" data-admin-view="grid" aria-pressed="false" title="عرض شبكي">
+                <button type="button" class="admin-view-btn active" data-admin-view="grid" aria-pressed="true" title="عرض شبكي">
                   <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
                   <span>شبكي</span>
                 </button>
+                <button type="button" class="admin-view-btn" data-admin-view="list" aria-pressed="false" title="عرض قائمة">
+                  <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
+                  <span>قائمة</span>
+                </button>
               </div>
             </div>
-            <div id="updatesLatestList" class="item-list"></div>
+            <div id="updatesLatestList" class="item-list is-grid"></div>
           </div>
         </div>
       </section>
@@ -1113,76 +1160,86 @@
                 </div>
               </fieldset>
 
-              <fieldset class="form-section">
-                <legend>النبذة والمهارات</legend>
-                <div class="field">
-                  <label for="devBio">النبذة التعريفية</label>
-                  <textarea id="devBio" rows="4" placeholder="اكتب نبذة احترافية عن خبرتك وتطويرك للتطبيقات والأنظمة..."></textarea>
-                </div>
-
-                <div class="field">
-                  <label for="devSkills">المهارات والتقنيات</label>
-                  <textarea id="devSkills" rows="2" placeholder="افصل بين المهارات بفاصلة أو سطر جديد"></textarea>
-                </div>
-              </fieldset>
-
-              <fieldset class="form-section">
-                <legend>قنوات التواصل والروابط</legend>
-                <div class="form-grid">
+              <details id="devBioSection" class="form-collapsible" open>
+                <summary>
+                  <span>النبذة والمهارات</span>
+                  <small>التعريف والخبرات التقنية</small>
+                </summary>
+                <div class="form-collapsible-body">
                   <div class="field">
-                    <label for="devEmail">البريد الإلكتروني للتواصل</label>
-                    <input id="devEmail" type="email" class="ltr-text" placeholder="أدخل بريدك الإلكتروني الحقيقي">
+                    <label for="devBio">النبذة التعريفية</label>
+                    <textarea id="devBio" rows="4" placeholder="اكتب نبذة احترافية عن خبرتك وتطويرك للتطبيقات والأنظمة..."></textarea>
                   </div>
+
                   <div class="field">
-                    <label for="devPhone">رقم الهاتف</label>
-                    <input id="devPhone" type="tel" class="ltr-text" placeholder="أدخل رقم الهاتف مع رمز الدولة">
+                    <label for="devSkills">المهارات والتقنيات</label>
+                    <textarea id="devSkills" rows="2" placeholder="افصل بين المهارات بفاصلة أو سطر جديد"></textarea>
                   </div>
                 </div>
+              </details>
 
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="devWhatsapp">رقم WhatsApp</label>
-                    <input id="devWhatsapp" type="tel" class="ltr-text" placeholder="رقم WhatsApp مع رمز الدولة">
+              <details id="devContactsSection" class="form-collapsible">
+                <summary>
+                  <span>قنوات التواصل والروابط</span>
+                  <small>البريد، الهاتف، والحسابات</small>
+                </summary>
+                <div class="form-collapsible-body">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="devEmail">البريد الإلكتروني للتواصل</label>
+                      <input id="devEmail" type="email" class="ltr-text" placeholder="أدخل بريدك الإلكتروني الحقيقي">
+                    </div>
+                    <div class="field">
+                      <label for="devPhone">رقم الهاتف</label>
+                      <input id="devPhone" type="tel" class="ltr-text" placeholder="أدخل رقم الهاتف مع رمز الدولة">
+                    </div>
                   </div>
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="devWhatsapp">رقم WhatsApp</label>
+                      <input id="devWhatsapp" type="tel" class="ltr-text" placeholder="رقم WhatsApp مع رمز الدولة">
+                    </div>
+                    <div class="field">
+                      <label for="devDefaultViewMode">طريقة عرض التطبيقات الافتراضية</label>
+                      <select id="devDefaultViewMode">
+                        <option value="grid">عرض شبكي (Grid View)</option>
+                        <option value="list">عرض قائمة (List View)</option>
+                        <option value="cards">عرض بطاقات كبيرة (Card View)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="devGithubUrl">رابط GitHub</label>
+                      <input id="devGithubUrl" type="url" class="ltr-text" placeholder="https://...">
+                    </div>
+                    <div class="field">
+                      <label for="devLinkedinUrl">رابط LinkedIn</label>
+                      <input id="devLinkedinUrl" type="url" class="ltr-text" placeholder="https://...">
+                    </div>
+                  </div>
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="devXUrl">رابط X / Twitter</label>
+                      <input id="devXUrl" type="url" class="ltr-text" placeholder="https://...">
+                    </div>
+                    <div class="field">
+                      <label for="devTelegramUrl">رابط Telegram</label>
+                      <input id="devTelegramUrl" type="url" class="ltr-text" placeholder="https://...">
+                    </div>
+                  </div>
+
                   <div class="field">
-                    <label for="devDefaultViewMode">طريقة عرض التطبيقات الافتراضية</label>
-                    <select id="devDefaultViewMode">
-                      <option value="grid">عرض شبكي (Grid View)</option>
-                      <option value="list">عرض قائمة (List View)</option>
-                      <option value="cards">عرض بطاقات كبيرة (Card View)</option>
-                    </select>
+                    <label for="devWebsiteUrl">الموقع الشخصي</label>
+                    <input id="devWebsiteUrl" type="url" class="ltr-text" placeholder="https://...">
                   </div>
                 </div>
+              </details>
 
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="devGithubUrl">رابط GitHub</label>
-                    <input id="devGithubUrl" type="url" class="ltr-text" placeholder="https://...">
-                  </div>
-                  <div class="field">
-                    <label for="devLinkedinUrl">رابط LinkedIn</label>
-                    <input id="devLinkedinUrl" type="url" class="ltr-text" placeholder="https://...">
-                  </div>
-                </div>
-
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="devXUrl">رابط X / Twitter</label>
-                    <input id="devXUrl" type="url" class="ltr-text" placeholder="https://...">
-                  </div>
-                  <div class="field">
-                    <label for="devTelegramUrl">رابط Telegram</label>
-                    <input id="devTelegramUrl" type="url" class="ltr-text" placeholder="https://...">
-                  </div>
-                </div>
-
-                <div class="field">
-                  <label for="devWebsiteUrl">الموقع الشخصي</label>
-                  <input id="devWebsiteUrl" type="url" class="ltr-text" placeholder="https://...">
-                </div>
-              </fieldset>
-
-              <div class="form-actions">
+              <div class="form-actions is-sticky-mobile">
                 <button id="devProfileSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ الملف الشخصي وإعدادات المنصة</button>
               </div>
             </form>
@@ -1260,6 +1317,17 @@
     <button id="iconCropApplyBtn" type="button" class="btn btn-primary" style="flex:1">اعتماد القص والمعاينة</button>
     <button id="iconCropCancelBtn" type="button" class="btn btn-secondary" style="flex:1">إلغاء</button>
   </div>
+</dialog>
+
+<!-- App Details Quick Inspection Dialog -->
+<dialog id="adminAppDetailsDialog" class="app-details-dialog" aria-labelledby="appDetailsTitle">
+  <div class="app-details-dialog-head">
+    <h3 id="appDetailsTitle">تفاصيل التطبيق</h3>
+    <button id="appDetailsCloseBtn" type="button" class="dialog-close-btn" aria-label="إغلاق">
+      <span data-lucide-icon="x" data-lucide-size="18"></span>
+    </button>
+  </div>
+  <div id="appDetailsBody" class="app-details-dialog-body"></div>
 </dialog>
 
 <script type="module" src="./admin.js"></script>
