@@ -89,6 +89,380 @@ CREATE POLICY "Admins manage developer settings"
 GRANT SELECT ON TABLE public.developer_settings TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON TABLE public.developer_settings TO authenticated;`;
 
+const PROPOSED_ANALYTICS_SQL = `-- Nasser Apps — Complete Idempotent Analytics & Telemetry Migration
+-- Run once in Supabase SQL Editor
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS public.analytics_visitors (
+  visitor_id uuid PRIMARY KEY,
+  first_seen_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  first_referrer_domain text,
+  device_type text NOT NULL DEFAULT 'unknown',
+  browser_family text NOT NULL DEFAULT 'Unknown'
+);
+
+CREATE TABLE IF NOT EXISTS public.analytics_sessions (
+  session_id uuid PRIMARY KEY,
+  visitor_id uuid NOT NULL REFERENCES public.analytics_visitors(visitor_id) ON DELETE CASCADE,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  last_activity_at timestamptz NOT NULL DEFAULT now(),
+  entry_path text NOT NULL DEFAULT '/',
+  referrer_domain text,
+  device_type text NOT NULL DEFAULT 'unknown',
+  browser_family text NOT NULL DEFAULT 'Unknown',
+  ip_hmac text
+);
+
+CREATE TABLE IF NOT EXISTS public.analytics_page_events (
+  event_id uuid PRIMARY KEY,
+  visitor_id uuid NOT NULL REFERENCES public.analytics_visitors(visitor_id) ON DELETE CASCADE,
+  session_id uuid NOT NULL REFERENCES public.analytics_sessions(session_id) ON DELETE CASCADE,
+  event_type text NOT NULL CHECK (event_type IN ('page_view', 'app_details_view')),
+  page_path text NOT NULL,
+  app_id uuid REFERENCES public.apps(id) ON DELETE RESTRICT,
+  referrer_domain text,
+  device_type text NOT NULL DEFAULT 'unknown',
+  browser_family text NOT NULL DEFAULT 'Unknown',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.download_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid UNIQUE,
+  app_id uuid NOT NULL REFERENCES public.apps(id) ON DELETE RESTRICT,
+  version_id uuid REFERENCES public.app_versions(id) ON DELETE SET NULL,
+  visitor_id uuid,
+  session_id uuid,
+  source text NOT NULL CHECK (source IN ('card', 'modal_bottom', 'modal_box', 'version_history', 'direct', 'api')),
+  status text NOT NULL CHECK (status IN ('redirected', 'deduplicated', 'rate_limited', 'rejected_unpublished', 'rejected_invalid')),
+  ip_hmac text,
+  ua_hash text,
+  device_type text NOT NULL DEFAULT 'unknown',
+  browser_family text NOT NULL DEFAULT 'Unknown',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.app_install_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid NOT NULL UNIQUE,
+  app_id uuid NOT NULL REFERENCES public.apps(id) ON DELETE RESTRICT,
+  version_id uuid REFERENCES public.app_versions(id) ON DELETE SET NULL,
+  install_id uuid NOT NULL,
+  event_type text NOT NULL CHECK (event_type IN ('first_launch', 'app_open', 'update_detected', 'update_download_started', 'update_installed')),
+  app_version_code integer,
+  app_version_name text,
+  os_version text,
+  device_model text,
+  verification_tier text NOT NULL DEFAULT 'client_signed',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.analytics_rate_limits (
+  bucket_key text PRIMARY KEY,
+  hit_count integer NOT NULL DEFAULT 1,
+  window_started_at timestamptz NOT NULL DEFAULT now(),
+  reset_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_sessions_visitor ON public.analytics_sessions (visitor_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_page_events_created ON public.analytics_page_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_page_events_app_created ON public.analytics_page_events (app_id, created_at DESC) WHERE app_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_download_requests_created ON public.download_requests (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_download_requests_app_status ON public.download_requests (app_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_app_install_events_app_created ON public.app_install_events (app_id, event_type, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_app_install_first_launch_unique ON public.app_install_events (app_id, install_id) WHERE event_type = 'first_launch';
+CREATE INDEX IF NOT EXISTS idx_analytics_rate_limits_reset ON public.analytics_rate_limits (reset_at);
+
+ALTER TABLE public.analytics_visitors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.analytics_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.analytics_page_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.download_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_install_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.analytics_rate_limits ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.analytics_visitors FROM anon, authenticated;
+REVOKE ALL ON TABLE public.analytics_sessions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.analytics_page_events FROM anon, authenticated;
+REVOKE ALL ON TABLE public.download_requests FROM anon, authenticated;
+REVOKE ALL ON TABLE public.app_install_events FROM anon, authenticated;
+REVOKE ALL ON TABLE public.analytics_rate_limits FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.consume_analytics_rate_limit(
+  p_bucket_key text,
+  p_window_seconds integer,
+  p_max_hits integer
+)
+RETURNS TABLE(allowed boolean, remaining integer, reset_at timestamptz)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now timestamptz := now();
+  v_window interval := make_interval(secs => GREATEST(COALESCE(p_window_seconds, 60), 1));
+  v_max integer := GREATEST(COALESCE(p_max_hits, 1), 1);
+  v_row public.analytics_rate_limits%ROWTYPE;
+BEGIN
+  DELETE FROM public.analytics_rate_limits WHERE reset_at < v_now - interval '1 day';
+
+  INSERT INTO public.analytics_rate_limits (bucket_key, hit_count, window_started_at, reset_at)
+  VALUES (p_bucket_key, 1, v_now, v_now + v_window)
+  ON CONFLICT (bucket_key) DO UPDATE
+  SET
+    hit_count = CASE
+      WHEN public.analytics_rate_limits.reset_at <= v_now THEN 1
+      ELSE public.analytics_rate_limits.hit_count + 1
+    END,
+    window_started_at = CASE
+      WHEN public.analytics_rate_limits.reset_at <= v_now THEN v_now
+      ELSE public.analytics_rate_limits.window_started_at
+    END,
+    reset_at = CASE
+      WHEN public.analytics_rate_limits.reset_at <= v_now THEN v_now + v_window
+      ELSE public.analytics_rate_limits.reset_at
+    END
+  RETURNING * INTO v_row;
+
+  RETURN QUERY SELECT
+    (v_row.hit_count <= v_max) AS allowed,
+    GREATEST(0, v_max - v_row.hit_count) AS remaining,
+    v_row.reset_at AS reset_at;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.consume_analytics_rate_limit(text, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_analytics_rate_limit(text, integer, integer) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.get_admin_analytics_summary(
+  p_start timestamptz,
+  p_end timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_start timestamptz := COALESCE(p_start, now() - interval '30 days');
+  v_end timestamptz := COALESCE(p_end, now());
+  v_start_day date := (timezone('Asia/Aden', v_start))::date;
+  v_end_day date := (timezone('Asia/Aden', v_end))::date;
+  v_result jsonb;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE user_id = auth.uid() AND role = 'admin'
+  ) THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE = '42501';
+  END IF;
+
+  IF (v_end_day - v_start_day) > 366 THEN
+    v_start_day := v_end_day - 366;
+  END IF;
+
+  SELECT jsonb_build_object(
+    'totals', jsonb_build_object(
+      'total_page_views', COALESCE((SELECT count(*) FROM public.analytics_page_events WHERE event_type = 'page_view' AND created_at >= v_start AND created_at <= v_end), 0),
+      'unique_visitors', COALESCE((SELECT count(DISTINCT visitor_id) FROM public.analytics_page_events WHERE created_at >= v_start AND created_at <= v_end), 0),
+      'total_app_details_views', COALESCE((SELECT count(*) FROM public.analytics_page_events WHERE event_type = 'app_details_view' AND created_at >= v_start AND created_at <= v_end), 0),
+      'redirected_downloads', COALESCE((SELECT count(*) FROM public.download_requests WHERE status = 'redirected' AND created_at >= v_start AND created_at <= v_end), 0),
+      'deduplicated_downloads', COALESCE((SELECT count(*) FROM public.download_requests WHERE status = 'deduplicated' AND created_at >= v_start AND created_at <= v_end), 0),
+      'rate_limited_downloads', COALESCE((SELECT count(*) FROM public.download_requests WHERE status = 'rate_limited' AND created_at >= v_start AND created_at <= v_end), 0),
+      'first_launch_count', COALESCE((SELECT count(*) FROM public.app_install_events WHERE event_type = 'first_launch' AND created_at >= v_start AND created_at <= v_end), 0),
+      'app_open_count', COALESCE((SELECT count(*) FROM public.app_install_events WHERE event_type = 'app_open' AND created_at >= v_start AND created_at <= v_end), 0)
+    ),
+    'daily', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'day', to_char(d.day, 'YYYY-MM-DD'),
+        'page_views', COALESCE(pe.page_views, 0),
+        'unique_visitors', COALESCE(pe.unique_visitors, 0),
+        'details_views', COALESCE(pe.details_views, 0),
+        'redirected_downloads', COALESCE(dl.redirected_downloads, 0),
+        'deduplicated_downloads', COALESCE(dl.deduplicated_downloads, 0)
+      ) ORDER BY d.day)
+      FROM generate_series(v_start_day, v_end_day, interval '1 day') AS d(day)
+      LEFT JOIN (
+        SELECT
+          (timezone('Asia/Aden', created_at))::date AS day,
+          count(*) FILTER (WHERE event_type = 'page_view') AS page_views,
+          count(DISTINCT visitor_id) AS unique_visitors,
+          count(*) FILTER (WHERE event_type = 'app_details_view') AS details_views
+        FROM public.analytics_page_events
+        WHERE created_at >= v_start AND created_at <= v_end
+        GROUP BY 1
+      ) pe ON pe.day = d.day
+      LEFT JOIN (
+        SELECT
+          (timezone('Asia/Aden', created_at))::date AS day,
+          count(*) FILTER (WHERE status = 'redirected') AS redirected_downloads,
+          count(*) FILTER (WHERE status = 'deduplicated') AS deduplicated_downloads
+        FROM public.download_requests
+        WHERE created_at >= v_start AND created_at <= v_end
+        GROUP BY 1
+      ) dl ON dl.day = d.day
+    ), '[]'::jsonb),
+    'devices', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('device_type', device_type, 'count', cnt) ORDER BY cnt DESC)
+      FROM (
+        SELECT COALESCE(NULLIF(device_type, ''), 'unknown') AS device_type, count(*) AS cnt
+        FROM public.analytics_page_events
+        WHERE created_at >= v_start AND created_at <= v_end
+        GROUP BY 1
+      ) s
+    ), '[]'::jsonb),
+    'browsers', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('browser_family', browser_family, 'count', cnt) ORDER BY cnt DESC)
+      FROM (
+        SELECT COALESCE(NULLIF(browser_family, ''), 'Unknown') AS browser_family, count(*) AS cnt
+        FROM public.analytics_page_events
+        WHERE created_at >= v_start AND created_at <= v_end
+        GROUP BY 1
+        ORDER BY cnt DESC
+        LIMIT 10
+      ) s
+    ), '[]'::jsonb),
+    'top_pages', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('page_path', page_path, 'count', cnt) ORDER BY cnt DESC)
+      FROM (
+        SELECT page_path, count(*) AS cnt
+        FROM public.analytics_page_events
+        WHERE created_at >= v_start AND created_at <= v_end
+        GROUP BY 1
+        ORDER BY cnt DESC
+        LIMIT 10
+      ) s
+    ), '[]'::jsonb),
+    'download_sources', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('source', source, 'count', cnt) ORDER BY cnt DESC)
+      FROM (
+        SELECT source, count(*) AS cnt
+        FROM public.download_requests
+        WHERE status = 'redirected' AND created_at >= v_start AND created_at <= v_end
+        GROUP BY 1
+      ) s
+    ), '[]'::jsonb),
+    'top_referrers', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('referrer_domain', referrer_domain, 'count', cnt) ORDER BY cnt DESC)
+      FROM (
+        SELECT referrer_domain, count(*) AS cnt
+        FROM public.analytics_page_events
+        WHERE referrer_domain IS NOT NULL AND referrer_domain <> '' AND created_at >= v_start AND created_at <= v_end
+        GROUP BY 1
+        ORDER BY cnt DESC
+        LIMIT 10
+      ) s
+    ), '[]'::jsonb),
+    'apps', COALESCE((
+      SELECT jsonb_agg(row_to_json(t) ORDER BY t.redirected_downloads DESC, t.details_views DESC, t.app_name ASC)
+      FROM (
+        SELECT
+          a.id AS app_id,
+          a.name AS app_name,
+          a.slug,
+          a.status,
+          COALESCE(pe.details_views, 0) AS details_views,
+          COALESCE(dl.redirected_downloads, 0) AS redirected_downloads,
+          COALESCE(dl.deduplicated_downloads, 0) AS deduplicated_downloads,
+          COALESCE(ie.first_launches, 0) AS first_launches,
+          COALESCE(ie.active_opens, 0) AS active_opens
+        FROM public.apps a
+        LEFT JOIN (
+          SELECT app_id, count(*) AS details_views
+          FROM public.analytics_page_events
+          WHERE event_type = 'app_details_view' AND app_id IS NOT NULL AND created_at >= v_start AND created_at <= v_end
+          GROUP BY app_id
+        ) pe ON pe.app_id = a.id
+        LEFT JOIN (
+          SELECT
+            app_id,
+            count(*) FILTER (WHERE status = 'redirected') AS redirected_downloads,
+            count(*) FILTER (WHERE status = 'deduplicated') AS deduplicated_downloads
+          FROM public.download_requests
+          WHERE created_at >= v_start AND created_at <= v_end
+          GROUP BY app_id
+        ) dl ON dl.app_id = a.id
+        LEFT JOIN (
+          SELECT
+            app_id,
+            count(*) FILTER (WHERE event_type = 'first_launch') AS first_launches,
+            count(*) FILTER (WHERE event_type = 'app_open') AS active_opens
+          FROM public.app_install_events
+          WHERE created_at >= v_start AND created_at <= v_end
+          GROUP BY app_id
+        ) ie ON ie.app_id = a.id
+      ) t
+    ), '[]'::jsonb),
+    'most_visited', COALESCE((
+      SELECT jsonb_agg(row_to_json(mv))
+      FROM (
+        SELECT
+          a.id AS app_id,
+          a.name AS app_name,
+          a.slug,
+          count(*) AS details_views
+        FROM public.analytics_page_events pe
+        JOIN public.apps a ON a.id = pe.app_id
+        WHERE pe.event_type = 'app_details_view' AND pe.created_at >= v_start AND pe.created_at <= v_end
+        GROUP BY a.id, a.name, a.slug
+        ORDER BY details_views DESC
+        LIMIT 8
+      ) mv
+    ), '[]'::jsonb),
+    'recent_events', COALESCE((
+      SELECT jsonb_agg(row_to_json(ev))
+      FROM (
+        SELECT * FROM (
+          SELECT
+            pe.event_type AS event_kind,
+            pe.page_path AS label,
+            a.name AS app_name,
+            pe.device_type,
+            pe.browser_family,
+            pe.referrer_domain AS extra,
+            pe.created_at
+          FROM public.analytics_page_events pe
+          LEFT JOIN public.apps a ON a.id = pe.app_id
+          WHERE pe.created_at >= v_start AND pe.created_at <= v_end
+          UNION ALL
+          SELECT
+            'download' AS event_kind,
+            dr.source AS label,
+            a.name AS app_name,
+            dr.device_type,
+            dr.browser_family,
+            dr.status AS extra,
+            dr.created_at
+          FROM public.download_requests dr
+          LEFT JOIN public.apps a ON a.id = dr.app_id
+          WHERE dr.created_at >= v_start AND dr.created_at <= v_end
+          UNION ALL
+          SELECT
+            ie.event_type AS event_kind,
+            ie.verification_tier AS label,
+            a.name AS app_name,
+            COALESCE(ie.device_model, 'APK') AS device_type,
+            COALESCE(ie.app_version_name, '') AS browser_family,
+            ie.os_version AS extra,
+            ie.created_at
+          FROM public.app_install_events ie
+          LEFT JOIN public.apps a ON a.id = ie.app_id
+          WHERE ie.created_at >= v_start AND ie.created_at <= v_end
+        ) combined
+        ORDER BY created_at DESC
+        LIMIT 20
+      ) ev
+    ), '[]'::jsonb)
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_admin_analytics_summary(timestamptz, timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_admin_analytics_summary(timestamptz, timestamptz) TO authenticated;`;
+
 let authCheckSeq = 0;
 let dataLoadSeq = 0;
 let isForcingSignOut = false;
@@ -309,6 +683,7 @@ const els = {
   updatesLatestCount: document.getElementById('updatesLatestCount'),
 
   analyticsSchemaNotice: document.getElementById('analyticsSchemaNotice'),
+  copyAnalyticsSqlBtn: document.getElementById('copyAnalyticsSqlBtn'),
   analyticsStatusAlert: document.getElementById('analyticsStatusAlert'),
   analyticsRangeControls: document.getElementById('analyticsRangeControls'),
   analyticsCustomDatesWrap: document.getElementById('analyticsCustomDatesWrap'),
@@ -322,6 +697,7 @@ const els = {
   kpiDetailsViews: document.getElementById('kpiDetailsViews'),
   kpiRedirectedDownloads: document.getElementById('kpiRedirectedDownloads'),
   kpiDeduplicatedDownloads: document.getElementById('kpiDeduplicatedDownloads'),
+  kpiRateLimitedHint: document.getElementById('kpiRateLimitedHint'),
   kpiFirstLaunches: document.getElementById('kpiFirstLaunches'),
   analyticsDailyChart: document.getElementById('analyticsDailyChart'),
   analyticsDevicesList: document.getElementById('analyticsDevicesList'),
@@ -329,6 +705,10 @@ const els = {
   analyticsTopPagesList: document.getElementById('analyticsTopPagesList'),
   analyticsDownloadSourcesList: document.getElementById('analyticsDownloadSourcesList'),
   analyticsReferrersList: document.getElementById('analyticsReferrersList'),
+  analyticsAppCompareChart: document.getElementById('analyticsAppCompareChart'),
+  analyticsMostVisitedList: document.getElementById('analyticsMostVisitedList'),
+  analyticsDailySummaryList: document.getElementById('analyticsDailySummaryList'),
+  analyticsRecentEventsList: document.getElementById('analyticsRecentEventsList'),
   analyticsAppsCountBadge: document.getElementById('analyticsAppsCountBadge'),
   analyticsAppsTableBody: document.getElementById('analyticsAppsTableBody'),
   analyticsAppsMobileList: document.getElementById('analyticsAppsMobileList')
@@ -903,6 +1283,36 @@ const SOURCE_LABELS = {
   api: 'واجهة برمجية (api)'
 };
 
+function getAdenDateString(date = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Aden',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(date);
+  } catch {
+    return new Date(date.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+}
+
+function formatAdenDateTime(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  try {
+    return new Intl.DateTimeFormat('ar-EG', {
+      timeZone: 'Asia/Aden',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 16).replace('T', ' ');
+  }
+}
+
 function computeAnalyticsDateBounds() {
   const now = new Date();
   const range = state.analytics.range || '30d';
@@ -913,8 +1323,8 @@ function computeAnalyticsDateBounds() {
     if (!startStr || !endStr) {
       throw new Error('يرجى تحديد تاريخ البداية وتاريخ النهاية للنطاق المخصص.');
     }
-    const startDate = new Date(`${startStr}T00:00:00.000Z`);
-    const endDate = new Date(`${endStr}T23:59:59.999Z`);
+    const startDate = new Date(`${startStr}T00:00:00+03:00`);
+    const endDate = new Date(`${endStr}T23:59:59.999+03:00`);
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
       throw new Error('صيغة التاريخ المدخلة غير صالحة.');
     }
@@ -938,8 +1348,9 @@ function computeAnalyticsDateBounds() {
   let days = 30;
   let label = 'آخر 30 يوماً';
   if (range === 'today') {
-    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
-    return { p_start: todayStart.toISOString(), p_end: now.toISOString(), label: 'اليوم' };
+    const adenToday = getAdenDateString(now);
+    const todayStart = new Date(`${adenToday}T00:00:00+03:00`);
+    return { p_start: todayStart.toISOString(), p_end: now.toISOString(), label: 'اليوم (توقيت عدن)' };
   }
   if (range === '7d') {
     days = 7;
@@ -952,7 +1363,8 @@ function computeAnalyticsDateBounds() {
     label = 'حتى 366 يوماً';
   }
 
-  const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  const startDay = getAdenDateString(new Date(now.getTime() - (days - 1) * 24 * 60 * 60 * 1000));
+  const start = new Date(`${startDay}T00:00:00+03:00`);
   return { p_start: start.toISOString(), p_end: now.toISOString(), label };
 }
 
@@ -1035,6 +1447,135 @@ function renderDailyBarChart(series) {
   `;
 }
 
+function renderAppCompareSvgChart(appRows) {
+  if (!els.analyticsAppCompareChart) return;
+  const rows = (Array.isArray(appRows) ? appRows : [])
+    .filter((r) => Number(r.details_views ?? 0) > 0 || Number(r.redirected_downloads ?? 0) > 0)
+    .sort(
+      (a, b) =>
+        Number(b.redirected_downloads ?? 0) + Number(b.details_views ?? 0) -
+        (Number(a.redirected_downloads ?? 0) + Number(a.details_views ?? 0))
+    )
+    .slice(0, 6);
+
+  if (!rows.length) {
+    els.analyticsAppCompareChart.innerHTML = '<div class="empty-box">لا توجد معاينات أو تنزيلات تطبيقات للمقارنة بعد.</div>';
+    return;
+  }
+
+  const maxVal = Math.max(
+    ...rows.map((r) => Math.max(Number(r.details_views ?? 0), Number(r.redirected_downloads ?? 0))),
+    1
+  );
+  const width = Math.max(360, rows.length * 64 + 32);
+  const height = 210;
+  const plotBottom = 172;
+  const plotHeight = 142;
+  const stepX = (width - 32) / rows.length;
+  const barW = Math.min(18, Math.max(10, Math.floor((stepX - 16) / 2)));
+
+  const barsSvg = rows.map((row, idx) => {
+    const views = Number(row.details_views ?? 0);
+    const dls = Number(row.redirected_downloads ?? 0);
+    const xBase = 20 + idx * stepX + (stepX - (barW * 2 + 4)) / 2;
+    const hV = views > 0 ? Math.max(4, Math.round((views / maxVal) * plotHeight)) : 0;
+    const hD = dls > 0 ? Math.max(4, Math.round((dls / maxVal) * plotHeight)) : 0;
+    const rawName = String(row.app_name || row.name || 'تطبيق');
+    const shortName = rawName.length > 10 ? `${rawName.slice(0, 9)}…` : rawName;
+    return `
+      <g>
+        <title>${escapeHTML(`${rawName}: ${formatInt(views)} معاينة · ${formatInt(dls)} تنزيل`)}</title>
+        <rect x="${xBase}" y="${plotBottom - hV}" width="${barW}" height="${hV}" rx="3" fill="#1D4ED8"></rect>
+        <rect x="${xBase + barW + 4}" y="${plotBottom - hD}" width="${barW}" height="${hD}" rx="3" fill="#D99A32"></rect>
+        <text x="${xBase + barW + 2}" y="192" text-anchor="middle" font-size="10.5" fill="#64748B">${escapeHTML(shortName)}</text>
+      </g>
+    `;
+  }).join('');
+
+  els.analyticsAppCompareChart.innerHTML = `
+    <svg class="analytics-bar-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="مقارنة المعاينات والتنزيلات للتطبيقات">
+      <line x1="14" y1="${plotBottom}" x2="${width - 10}" y2="${plotBottom}" stroke="rgba(148,163,184,0.35)" stroke-width="1"></line>
+      <line x1="14" y1="${plotBottom - plotHeight / 2}" x2="${width - 10}" y2="${plotBottom - plotHeight / 2}" stroke="rgba(148,163,184,0.22)" stroke-dasharray="3 3" stroke-width="1"></line>
+      ${barsSvg}
+    </svg>
+  `;
+}
+
+function renderDailySummaryList(series) {
+  if (!els.analyticsDailySummaryList) return;
+  const rows = (Array.isArray(series) ? series : [])
+    .filter(
+      (d) =>
+        Number(d.page_views ?? 0) > 0 ||
+        Number(d.unique_visitors ?? 0) > 0 ||
+        Number(d.details_views ?? 0) > 0 ||
+        Number(d.redirected_downloads ?? 0) > 0
+    )
+    .slice(-14)
+    .reverse();
+
+  if (!rows.length) {
+    els.analyticsDailySummaryList.innerHTML = '<div class="empty-box">لا توجد أحداث يومية نشطة مسجلة خلال هذه الفترة.</div>';
+    return;
+  }
+
+  els.analyticsDailySummaryList.innerHTML = rows
+    .map((d) => `
+      <div class="analytics-daily-row">
+        <span class="analytics-daily-day tabular ltr-text">${escapeHTML(String(d.day || d.date || '—'))}</span>
+        <div class="analytics-daily-metrics tabular">
+          <span>زيارات: <strong>${escapeHTML(formatInt(d.page_views ?? 0))}</strong></span>
+          <span>زوار: <strong>${escapeHTML(formatInt(d.unique_visitors ?? 0))}</strong></span>
+          <span>معاينات: <strong>${escapeHTML(formatInt(d.details_views ?? 0))}</strong></span>
+          <span>تنزيلات: <strong>${escapeHTML(formatInt(d.redirected_downloads ?? 0))}</strong></span>
+        </div>
+      </div>
+    `)
+    .join('');
+}
+
+const ANALYTICS_EVENT_LABELS = {
+  page_view: 'زيارة صفحة',
+  app_details_view: 'معاينة تفاصيل تطبيق',
+  download: 'طلب تنزيل APK',
+  first_launch: 'أول تشغيل للتطبيق (APK)',
+  app_open: 'فتح التطبيق',
+  update_detected: 'رصد تحديث',
+  update_download_started: 'بدء تنزيل تحديث',
+  update_installed: 'تثبيت تحديث'
+};
+
+function renderRecentEventsList(events) {
+  if (!els.analyticsRecentEventsList) return;
+  const rows = Array.isArray(events) ? events : [];
+  if (!rows.length) {
+    els.analyticsRecentEventsList.innerHTML = '<div class="empty-box">لا توجد أحداث تحليلية مسجلة في هذه الفترة.</div>';
+    return;
+  }
+
+  els.analyticsRecentEventsList.innerHTML = rows.slice(0, 15).map((ev) => {
+    const kind = String(ev.event_kind || 'event');
+    const title = ANALYTICS_EVENT_LABELS[kind] || kind;
+    const appPart = ev.app_name ? ` — ${ev.app_name}` : '';
+    const subParts = [
+      ev.label,
+      ev.device_type ? (DEVICE_LABELS[ev.device_type] || ev.device_type) : '',
+      ev.browser_family || '',
+      ev.extra || ''
+    ].filter(Boolean);
+
+    return `
+      <div class="analytics-event-item">
+        <div class="analytics-event-main">
+          <div class="analytics-event-title">${escapeHTML(title + appPart)}</div>
+          <div class="analytics-event-sub">${escapeHTML(subParts.join(' · ') || '—')}</div>
+        </div>
+        <span class="analytics-event-time tabular">${escapeHTML(formatAdenDateTime(ev.created_at))}</span>
+      </div>
+    `;
+  }).join('');
+}
+
 function renderAnalyticsDashboard(payload, rangeLabel = '') {
   const data = payload && typeof payload === 'object' ? payload : {};
   const totals = data.totals || data.kpis || data.summary || data;
@@ -1048,6 +1589,9 @@ function renderAnalyticsDashboard(payload, rangeLabel = '') {
   if (els.kpiDetailsViews) els.kpiDetailsViews.textContent = formatInt(totals.total_app_details_views ?? totals.app_details_views ?? 0);
   if (els.kpiRedirectedDownloads) els.kpiRedirectedDownloads.textContent = formatInt(totals.redirected_downloads ?? totals.total_download_requests ?? 0);
   if (els.kpiDeduplicatedDownloads) els.kpiDeduplicatedDownloads.textContent = formatInt(totals.deduplicated_downloads ?? 0);
+  if (els.kpiRateLimitedHint) {
+    els.kpiRateLimitedHint.textContent = `مكررة دون تضخيم · محظور بالمعدل: ${formatInt(totals.rate_limited_downloads ?? 0)}`;
+  }
   if (els.kpiFirstLaunches) els.kpiFirstLaunches.textContent = formatInt(totals.first_launch_count ?? totals.first_launches ?? 0);
 
   renderDailyBarChart(data.daily || data.daily_series || data.timeseries || []);
@@ -1069,6 +1613,26 @@ function renderAnalyticsDashboard(payload, rangeLabel = '') {
   });
 
   const appRows = Array.isArray(data.apps || data.per_app) ? (data.apps || data.per_app) : [];
+  renderAppCompareSvgChart(appRows);
+
+  const mostVisitedSource = Array.isArray(data.most_visited) && data.most_visited.length
+    ? data.most_visited
+    : [...appRows]
+        .filter((r) => Number(r.details_views ?? r.app_details_views ?? 0) > 0)
+        .sort((a, b) => Number(b.details_views ?? 0) - Number(a.details_views ?? 0));
+  renderBreakdownList(
+    els.analyticsMostVisitedList,
+    mostVisitedSource.map((r) => ({
+      label: r.app_name || r.name || 'تطبيق',
+      count: Number(r.details_views ?? r.app_details_views ?? 0)
+    })),
+    null,
+    { emptyText: 'لا توجد زيارات معاينة للتطبيقات مسجلة بعد.' }
+  );
+
+  renderDailySummaryList(data.daily || data.daily_series || data.timeseries || []);
+  renderRecentEventsList(data.recent_events || []);
+
   if (els.analyticsAppsCountBadge) els.analyticsAppsCountBadge.textContent = String(appRows.length);
 
   const statusLabels = {
@@ -1158,6 +1722,20 @@ async function loadAnalyticsSummary() {
     state.analytics.data = data || {};
     if (els.analyticsSchemaNotice) els.analyticsSchemaNotice.classList.add('hidden');
     renderAnalyticsDashboard(state.analytics.data, bounds.label);
+
+    const totals = (data && data.totals) || {};
+    const totalActivity =
+      Number(totals.total_page_views || 0) +
+      Number(totals.total_app_details_views || 0) +
+      Number(totals.redirected_downloads || 0) +
+      Number(totals.first_launch_count || 0);
+    if (totalActivity === 0 && els.analyticsStatusAlert) {
+      showAlert(
+        els.analyticsStatusAlert,
+        'دوال التحليلات مفعّلة بنجاح، ولا توجد أحداث زيارات أو تنزيلات مسجلة ضمن هذا النطاق الزمني بعد.',
+        'success'
+      );
+    }
   } catch (err) {
     const msg = String(err?.message || '');
     const isMissingFn =
@@ -1371,12 +1949,23 @@ function renderAppsList() {
             </div>
           </div>
           <div class="item-actions">
+            <button type="button" class="btn btn-secondary btn-sm btn-featured-star ${a.featured ? 'is-active' : ''}" data-app-featured-toggle="${escapeHTML(a.id)}">${a.featured ? '★ مميز' : '☆ تمييز'}</button>
             <button type="button" class="btn btn-secondary btn-sm" data-app-edit="${escapeHTML(a.id)}">تعديل</button>
             <button type="button" class="btn btn-secondary btn-sm" data-app-versions="${escapeHTML(a.id)}">الإصدارات</button>
             ${
+              a.status === 'published' && a.slug
+                ? `<a class="btn btn-secondary btn-sm" href="/apps/${encodeURIComponent(a.slug)}" target="_blank" rel="noopener noreferrer">معاينة</a>`
+                : ''
+            }
+            ${
               a.status !== 'published'
                 ? `<button type="button" class="btn btn-success btn-sm" data-app-status="published" data-app-id="${escapeHTML(a.id)}">نشر</button>`
-                : `<button type="button" class="btn btn-secondary btn-sm" data-app-status="archived" data-app-id="${escapeHTML(a.id)}">أرشفة</button>`
+                : `<button type="button" class="btn btn-secondary btn-sm" data-app-status="draft" data-app-id="${escapeHTML(a.id)}">مسودة</button>`
+            }
+            ${
+              a.status !== 'archived'
+                ? `<button type="button" class="btn btn-secondary btn-sm" data-app-status="archived" data-app-id="${escapeHTML(a.id)}">أرشفة</button>`
+                : ''
             }
             <button type="button" class="btn btn-danger btn-sm" data-app-delete="${escapeHTML(a.id)}">حذف</button>
           </div>
@@ -1396,23 +1985,35 @@ function renderCategoriesList() {
 
   els.categoriesListContainer.innerHTML = state.categories
     .map((c) => {
-      const linkedApps = state.apps.filter((a) => String(a.category_id) === String(c.id)).length;
+      const catApps = state.apps.filter((a) => String(a.category_id) === String(c.id));
+      const linkedApps = catApps.length;
+      const publishedApps = catApps.filter((a) => a.status === 'published').length;
+      const isPublicInSitemap = publishedApps > 0;
+      const catHref = c.slug ? `/category/${encodeURIComponent(c.slug)}` : '';
       return `
         <article class="item-row">
           <div class="item-main">
             <div class="item-icon">${escapeHTML(c.icon || '📁')}</div>
             <div>
-              <div class="item-title">${escapeHTML(c.name)}</div>
+              <div class="item-title">
+                <span>${escapeHTML(c.name)}</span>
+                <span class="status-tag ${isPublicInSitemap ? 'sitemap-tag-public' : 'sitemap-tag-hidden'}">
+                  ${isPublicInSitemap ? 'ظاهر في المتجر و Sitemap' : 'مخفي حتى نشر تطبيق'}
+                </span>
+              </div>
               <div class="item-sub">${escapeHTML([c.name_en, c.slug].filter(Boolean).join(' · '))}</div>
               ${c.description ? `<div class="item-sub" style="margin-top:4px">${escapeHTML(c.description)}</div>` : ''}
               <div class="item-meta">
                 <span class="tabular">الترتيب ${escapeHTML(c.sort_order ?? 0)}</span>
                 <span class="meta-sep">·</span>
-                <span class="tabular">${linkedApps} تطبيق مرتبط</span>
+                <span class="tabular">${linkedApps} إجمالي</span>
+                <span class="meta-sep">·</span>
+                <span class="tabular">${publishedApps} منشور</span>
               </div>
             </div>
           </div>
           <div class="item-actions">
+            ${isPublicInSitemap && catHref ? `<a class="btn btn-secondary btn-sm" href="${escapeHTML(catHref)}" target="_blank" rel="noopener noreferrer">معاينة</a>` : ''}
             <button type="button" class="btn btn-secondary btn-sm" data-cat-move="-1" data-cat-id="${escapeHTML(c.id)}" title="تقديم">↑</button>
             <button type="button" class="btn btn-secondary btn-sm" data-cat-move="1" data-cat-id="${escapeHTML(c.id)}" title="تأخير">↓</button>
             <button type="button" class="btn btn-secondary btn-sm" data-cat-edit="${escapeHTML(c.id)}">تعديل</button>
@@ -2886,8 +3487,8 @@ if (els.analyticsRangeControls) {
     if (nextRange !== 'custom') {
       loadAnalyticsSummary();
     } else if (els.analyticsStartDate && els.analyticsEndDate && !els.analyticsStartDate.value) {
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const weekAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const todayIso = getAdenDateString(new Date());
+      const weekAgoIso = getAdenDateString(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
       els.analyticsStartDate.value = weekAgoIso;
       els.analyticsEndDate.value = todayIso;
     }
@@ -2906,6 +3507,17 @@ if (els.analyticsApplyCustomBtn) {
 if (els.analyticsRefreshBtn) {
   els.analyticsRefreshBtn.addEventListener('click', () => {
     loadAnalyticsSummary();
+  });
+}
+
+if (els.copyAnalyticsSqlBtn) {
+  els.copyAnalyticsSqlBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(PROPOSED_ANALYTICS_SQL);
+      showGlobalAlert('تم نسخ سكربت SQL التأسيسي للتحليلات. الصقه في Supabase SQL Editor ثم اضغط Run.', 'success');
+    } catch {
+      showGlobalAlert('تعذر النسخ التلقائي — يمكنك نسخ سكربت SQL من الدليل المرفق.', 'warning');
+    }
   });
 }
 
@@ -3497,6 +4109,33 @@ els.appsListContainer.addEventListener('click', async (e) => {
     return;
   }
 
+  const featToggleBtn = e.target.closest('[data-app-featured-toggle]');
+  if (featToggleBtn) {
+    const id = featToggleBtn.getAttribute('data-app-featured-toggle');
+    const app = state.apps.find((a) => String(a.id) === String(id));
+    if (!app) return;
+
+    featToggleBtn.disabled = true;
+    try {
+      const nextFeatured = !app.featured;
+      const { error } = await supabase
+        .from('apps')
+        .update({ featured: nextFeatured, updated_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) throw error;
+      showGlobalAlert(
+        nextFeatured ? `تم تمييز "${app.name}" في الواجهة الرئيسية.` : `تم إلغاء تمييز "${app.name}".`,
+        'success'
+      );
+      await loadAllAdminData();
+    } catch (err) {
+      showGlobalAlert(`تعذر تحديث التمييز: ${err.message}`, 'error');
+    } finally {
+      featToggleBtn.disabled = false;
+    }
+    return;
+  }
+
   const statusBtn = e.target.closest('[data-app-status]');
   if (statusBtn) {
     const id = statusBtn.getAttribute('data-app-id');
@@ -3504,7 +4143,8 @@ els.appsListContainer.addEventListener('click', async (e) => {
     const app = state.apps.find((a) => String(a.id) === String(id));
     if (!app) return;
 
-    const actionWord = nextStatus === 'published' ? 'نشر' : 'أرشفة';
+    const actionWord =
+      nextStatus === 'published' ? 'نشر' : nextStatus === 'draft' ? 'تحويل لمسودة' : 'أرشفة';
     const confirmed = await confirmAction(
       `${actionWord} التطبيق`,
       `هل تريد ${actionWord} تطبيق "${app.name}"؟`,

@@ -81,6 +81,9 @@
     </nav>
 
     <div class="header-actions">
+      <button id="headerSearchBtn" type="button" class="header-icon-btn" aria-label="بحث سريع" title="Search">
+        <span data-lucide-icon="search" data-lucide-size="16"></span>
+      </button>
       <button id="langToggleBtn" type="button" class="header-icon-btn" aria-label="تبديل اللغة" title="AR / EN">
         <span data-lucide-icon="globe" data-lucide-size="16"></span>
         <span id="langToggleLabel">EN</span>
@@ -228,9 +231,9 @@
     <div class="featured-grid" id="featuredGrid"></div>
   </section>
 
-  <!-- Editorial Discovery Shelves: Popular & Latest Releases -->
+  <!-- Editorial Discovery Shelves: Popular (real analytics gated) & Latest Releases -->
   <section id="discoveryShelves" class="editorial-shelves-grid hidden" aria-label="مختارات المتجر">
-    <article class="shelf-card">
+    <article id="popularShelfCard" class="shelf-card hidden">
       <div class="shelf-head">
         <h3>
           <span data-lucide-icon="sparkles" data-lucide-size="18"></span>
@@ -243,7 +246,7 @@
       <div class="shelf-list" id="popularShelfList"></div>
     </article>
 
-    <article class="shelf-card">
+    <article id="latestShelfCard" class="shelf-card">
       <div class="shelf-head">
         <h3>
           <span data-lucide-icon="clock" data-lucide-size="18"></span>
@@ -255,6 +258,20 @@
       </div>
       <div class="shelf-list" id="latestShelfList"></div>
     </article>
+  </section>
+
+  <!-- Category Showcase Cards -->
+  <section id="categoryShowcaseSection" class="section-block hidden" aria-label="أقسام التطبيقات">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">
+          <span data-lucide-icon="layers" data-lucide-size="14"></span>
+          <span data-i18n="categoriesKicker">تصفح الأقسام</span>
+        </div>
+        <h2 data-i18n="categoriesShowcaseTitle">استكشف حسب التصنيف</h2>
+      </div>
+    </div>
+    <div id="categoryShowcaseGrid" class="category-showcase-grid"></div>
   </section>
 
   <!-- Full App Discovery Catalog -->
@@ -495,6 +512,33 @@
 </nav>
 
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- Quick Search & Category Discovery Overlay -->
+<dialog id="quickSearchDialog" aria-labelledby="quickSearchTitle">
+  <div class="quick-search-shell">
+    <div class="quick-search-head">
+      <button type="button" id="quickSearchCloseBtn" class="quick-search-close" aria-label="إغلاق البحث">
+        <span data-lucide-icon="x" data-lucide-size="20"></span>
+      </button>
+      <span id="quickSearchTitle" class="quick-search-kicker" data-i18n="searchBtn">بحث</span>
+    </div>
+
+    <form id="quickDialogSearchForm" class="quick-search-input-wrap">
+      <span data-lucide-icon="search" data-lucide-size="18"></span>
+      <input id="quickDialogSearchInput" type="search" data-i18n-placeholder="heroSearchPlaceholder" placeholder="اكتب اسم التطبيق أو اللعبة..." aria-label="بحث سريع في المتجر">
+    </form>
+
+    <div id="quickDialogCategories" class="quick-search-cats"></div>
+
+    <nav class="quick-search-links" aria-label="روابط سريعة">
+      <a href="#featuredSection" data-quick-jump="#featuredSection" data-i18n="navFeatured">المميزة</a>
+      <a href="#apps" data-quick-jump="#apps" data-i18n="navApps">التطبيقات</a>
+      <a href="#whatsNew" data-quick-jump="#whatsNew" data-i18n="navUpdates">التحديثات</a>
+      <a href="#developer" data-quick-jump="#developer" data-i18n="navDeveloper">عن المطور</a>
+      <a href="#about" data-quick-jump="#about" data-i18n="navAbout">معلومات المنصة</a>
+    </nav>
+  </div>
+</dialog>
 
 <!-- Categories & Platform Filter Dialog -->
 <dialog id="categoriesSheet" aria-labelledby="categoriesSheetTitle">

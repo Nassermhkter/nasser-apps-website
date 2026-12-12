@@ -404,7 +404,15 @@
       <!-- Analytics Tab -->
       <section id="tab-analytics" class="tab-panel hidden">
         <div id="analyticsSchemaNotice" class="alert alert-warning hidden">
-          جداول أو دوال التحليلات غير مفعّلة بعد في Supabase. نفّذ سكربت SQL المعتمد في Supabase SQL Editor ثم اضغط «تحديث التحليلات» لعرض البيانات الحية.
+          <div class="analytics-notice-inner">
+            <div>
+              <strong>تفعيل جداول ودوال التحليلات في Supabase</strong>
+              <p style="margin:4px 0 0;font-size:12.5px;line-height:1.55">
+                جداول أو دوال التحليلات (<span class="ltr-text">analytics_visitors, analytics_sessions, analytics_page_events, download_requests, app_install_events, analytics_rate_limits</span> و <span class="ltr-text">consume_analytics_rate_limit / get_admin_analytics_summary</span>) غير مفعّلة بعد. انسخ سكربت SQL التأسيسي ونفّذه في Supabase SQL Editor ثم اضغط «تحديث التحليلات».
+              </p>
+            </div>
+            <button id="copyAnalyticsSqlBtn" type="button" class="btn btn-secondary btn-sm">نسخ سكربت SQL للتحليلات</button>
+          </div>
         </div>
 
         <div id="analyticsStatusAlert" class="alert hidden"></div>
@@ -458,7 +466,7 @@
           <article class="analytics-kpi-card">
             <span class="analytics-kpi-label">تنزيلات مكررة خلال 15ث</span>
             <strong id="kpiDeduplicatedDownloads" class="analytics-kpi-value tabular">0</strong>
-            <span class="analytics-kpi-hint">محاولات متكررة تم تحويلها دون تضخيم العدّ</span>
+            <span id="kpiRateLimitedHint" class="analytics-kpi-hint tabular">مكررة دون تضخيم · محظور بالمعدل: 0</span>
           </article>
           <article class="analytics-kpi-card">
             <span class="analytics-kpi-label">أول تشغيل مُبلّغ عنه ذاتياً</span>
@@ -538,6 +546,60 @@
             </div>
             <div id="analyticsReferrersList" class="analytics-breakdown-list">
               <div class="empty-box">لا توجد إحالات خارجية مسجلة في هذه الفترة.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="analytics-charts-grid">
+          <div class="card">
+            <div class="panel-head">
+              <h3>مقارنة التطبيقات: المعاينات مقابل التنزيلات</h3>
+              <span class="panel-count">أعلى التطبيقات تفاعلاً</span>
+            </div>
+            <div class="analytics-chart-legend">
+              <span class="analytics-legend-item">
+                <span class="analytics-legend-swatch" style="background:var(--blue)"></span>
+                <span>معاينات التفاصيل</span>
+              </span>
+              <span class="analytics-legend-item">
+                <span class="analytics-legend-swatch" style="background:var(--gold)"></span>
+                <span>طلبات التنزيل (Redirected)</span>
+              </span>
+            </div>
+            <div id="analyticsAppCompareChart" class="analytics-svg-wrap">
+              <div class="empty-box">لا توجد بيانات مقارنة للتطبيقات بعد.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <h3>التطبيقات الأكثر زيارة</h3>
+              <span class="panel-count">حسب معاينات التفاصيل</span>
+            </div>
+            <div id="analyticsMostVisitedList" class="analytics-breakdown-list">
+              <div class="empty-box">لا توجد زيارات تطبيقات مسجلة بعد.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="analytics-charts-grid">
+          <div class="card">
+            <div class="panel-head">
+              <h3>الملخص اليومي المفصّل (توقيت عدن)</h3>
+              <span class="panel-count ltr-text">Asia/Aden</span>
+            </div>
+            <div id="analyticsDailySummaryList" class="analytics-daily-list">
+              <div class="empty-box">لا توجد بيانات يومية مسجلة في هذا النطاق.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <h3>آخر الأحداث المسجّلة</h3>
+              <span class="panel-count">مباشر من السجلات</span>
+            </div>
+            <div id="analyticsRecentEventsList" class="analytics-events-feed">
+              <div class="empty-box">لا توجد أحداث مسجلة بعد.</div>
             </div>
           </div>
         </div>

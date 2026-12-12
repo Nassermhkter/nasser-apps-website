@@ -7,7 +7,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node -e \"import fs from 'fs'; fs.mkdirSync('dist',{recursive:true}); for (const f of ['index.html','admin.html','admin.js','store.js','icons.js','styles.css','storefront.css','admin.css','supabase-public.js','supabase-client.js','robots.txt']) fs.copyFileSync(f,'dist/'+f); console.log('Built static dist/');\"",
-    "lint": "node --check server.js && node --check api/sitemap.js && node --check admin.js && node --check store.js && node --check icons.js && node --check supabase-public.js && node --check supabase-client.js"
+    "lint": "node --check server.js && node --check lib/analytics-server.js && node --check api/sitemap.js && node --check api/analytics/visit.js && node --check api/download.js && node --check api/app-event.js && node --check admin.js && node --check store.js && node --check icons.js && node --check supabase-public.js && node --check supabase-client.js"
   },
   "dependencies": {
     "express": "^5.3.0"

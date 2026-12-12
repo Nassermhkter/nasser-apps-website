@@ -152,7 +152,17 @@ const TRANSLATIONS = {
     noReleaseNotesFallback: 'إصدار رسمي مستقر متاح للتنزيل المباشر عبر Nasser Apps.',
     spotlightOpen: 'عرض التفاصيل',
     spotlightDefaultTitle: 'تطبيقات وأدوات برمجية موثوقة',
-    spotlightDefaultSub: 'جاهز للاستكشاف والتنزيل المباشر'
+    spotlightDefaultSub: 'جاهز للاستكشاف والتنزيل المباشر',
+    categoriesKicker: 'تصفح الأقسام',
+    categoriesShowcaseTitle: 'استكشف حسب التصنيف',
+    tabOverview: 'نظرة عامة',
+    tabSpecs: 'المواصفات والتحديث',
+    tabVersions: 'التحميل والإصدارات',
+    downloadPreparingToast: 'جاري فتح رابط التنزيل الرسمي...',
+    popularDownloadsLabel: 'تنزيل',
+    popularViewsLabel: 'معاينة',
+    breadcrumbsHome: 'الرئيسية',
+    specsInfoTitle: 'المواصفات والتفاصيل الفنية'
   },
   en: {
     pageTitle: 'Nasser Apps | Official App Marketplace',
@@ -286,7 +296,17 @@ const TRANSLATIONS = {
     noReleaseNotesFallback: 'Verified stable release available for direct download via Nasser Apps.',
     spotlightOpen: 'View App',
     spotlightDefaultTitle: 'Verified Software & Mobile Tools',
-    spotlightDefaultSub: 'Ready to explore and download'
+    spotlightDefaultSub: 'Ready to explore and download',
+    categoriesKicker: 'Browse Categories',
+    categoriesShowcaseTitle: 'Explore by Category',
+    tabOverview: 'Overview',
+    tabSpecs: 'Specs & Updates',
+    tabVersions: 'Download & Releases',
+    downloadPreparingToast: 'Opening official download...',
+    popularDownloadsLabel: 'downloads',
+    popularViewsLabel: 'views',
+    breadcrumbsHome: 'Home',
+    specsInfoTitle: 'Platform & Technical Specs'
   }
 };
 
@@ -311,6 +331,7 @@ const DEFAULT_DEV_PROFILE = {
 let allCategories = [];
 let allApps = [];
 let allRecentVersions = [];
+let popularAnalyticsItems = [];
 let developerSettings = { ...DEFAULT_DEV_PROFILE };
 
 let currentLang = 'ar';
@@ -326,6 +347,7 @@ let isFetchingCatalog = false;
 let activeLoadController = null;
 let loadSeq = 0;
 let currentModalAppId = null;
+let currentDetailTab = 'overview';
 let lightboxShots = [];
 let lightboxIndex = 0;
 let lightboxTitle = '';
@@ -344,8 +366,12 @@ const el = {
   featuredSection: document.getElementById('featuredSection'),
   featuredGrid: document.getElementById('featuredGrid'),
   discoveryShelves: document.getElementById('discoveryShelves'),
+  popularShelfCard: document.getElementById('popularShelfCard'),
   popularShelfList: document.getElementById('popularShelfList'),
+  latestShelfCard: document.getElementById('latestShelfCard'),
   latestShelfList: document.getElementById('latestShelfList'),
+  categoryShowcaseSection: document.getElementById('categoryShowcaseSection'),
+  categoryShowcaseGrid: document.getElementById('categoryShowcaseGrid'),
   whatsNew: document.getElementById('whatsNew'),
   whatsNewTimeline: document.getElementById('whatsNewTimeline'),
   categories: document.getElementById('categories'),
@@ -361,6 +387,12 @@ const el = {
   heroQuickSearchInput: document.getElementById('heroQuickSearchInput'),
   search: document.getElementById('search'),
   headerSearch: document.getElementById('headerSearch'),
+  headerSearchBtn: document.getElementById('headerSearchBtn'),
+  quickSearchDialog: document.getElementById('quickSearchDialog'),
+  quickSearchCloseBtn: document.getElementById('quickSearchCloseBtn'),
+  quickDialogSearchForm: document.getElementById('quickDialogSearchForm'),
+  quickDialogSearchInput: document.getElementById('quickDialogSearchInput'),
+  quickDialogCategories: document.getElementById('quickDialogCategories'),
   heroSearchForm: document.getElementById('heroSearchForm'),
   sortSelect: document.getElementById('sortSelect'),
   viewModeToggle: document.getElementById('viewModeToggle'),
@@ -652,6 +684,7 @@ function applyLanguage(lang, { persist = true, rerender = true } = {}) {
   if (rerender && allApps.length >= 0) {
     renderHeroPanel();
     renderFeatured();
+    renderCategoryShowcase();
     renderDiscoveryShelves();
     renderCategories();
     renderApps();
@@ -725,23 +758,51 @@ function getAnalyticsSessionId() {
   }
 }
 
-function trackAnalyticsVisit(eventType, appId = null) {
+function trackAnalyticsVisit(eventType, appOrId = null) {
   try {
     if (typeof fetch !== 'function') return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-    const cleanEventType = eventType === 'app_details_view' && appId ? 'app_details_view' : 'page_view';
+    const appObj = appOrId && typeof appOrId === 'object'
+      ? appOrId
+      : (appOrId ? getAppByKey(appOrId) : null);
+    const resolvedAppId = appObj ? appObj.id : (typeof appOrId === 'string' ? appOrId : null);
+    const cleanEventType = eventType === 'app_details_view' && resolvedAppId ? 'app_details_view' : 'page_view';
+
+    let canonicalPath = `${window.location.pathname || '/'}`;
+    if (cleanEventType === 'app_details_view' && resolvedAppId) {
+      const slugOrId = (appObj && appObj.slug) ? appObj.slug : resolvedAppId;
+      canonicalPath = `/apps/${encodeURIComponent(slugOrId)}`;
+    } else if (window.location.pathname === '/' && currentCategory !== 'all') {
+      const cat = getCategoryById(currentCategory);
+      if (cat && cat.slug) canonicalPath = `/category/${encodeURIComponent(cat.slug)}`;
+    }
+
+    let referrerDomain = '';
+    const rawReferrer = document.referrer ? String(document.referrer).slice(0, 500) : '';
+    if (rawReferrer) {
+      try {
+        const refHost = new URL(rawReferrer).hostname.toLowerCase();
+        if (refHost && refHost !== window.location.hostname.toLowerCase()) {
+          referrerDomain = refHost;
+        }
+      } catch {
+        // ignore invalid referrer
+      }
+    }
+
     const payload = {
       visitor_id: getAnalyticsVisitorId(),
       session_id: getAnalyticsSessionId(),
       event_id: generateFallbackUuid(),
       event_type: cleanEventType,
-      page_path: `${window.location.pathname || '/'}${window.location.hash || ''}`.slice(0, 255),
-      referrer: document.referrer ? String(document.referrer).slice(0, 500) : '',
+      page_path: canonicalPath.slice(0, 255),
+      referrer: rawReferrer,
+      ...(referrerDomain ? { referrer_domain: referrerDomain } : {}),
       user_agent: navigator.userAgent ? String(navigator.userAgent).slice(0, 500) : ''
     };
-    if (cleanEventType === 'app_details_view' && appId) {
-      payload.app_id = String(appId);
+    if (cleanEventType === 'app_details_view' && resolvedAppId) {
+      payload.app_id = String(resolvedAppId);
     }
 
     fetch('/api/analytics/visit', {
@@ -755,12 +816,35 @@ function trackAnalyticsVisit(eventType, appId = null) {
   }
 }
 
-function buildTrackedDownloadUrl(appId, versionId, source = 'unknown') {
+async function loadPopularAnalytics() {
+  try {
+    if (typeof fetch !== 'function') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch('/api/analytics/visit?popular=1', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const data = await res.json().catch(() => null);
+    if (data && data.ok && data.available && Array.isArray(data.items)) {
+      popularAnalyticsItems = data.items;
+      renderDiscoveryShelves();
+    }
+  } catch {
+    // Popular shelf remains safely hidden when analytics unavailable
+  }
+}
+
+function buildTrackedDownloadUrl(appId, versionId, source = 'direct') {
   if (!appId || !versionId) return '';
   const params = new URLSearchParams({
     app_id: String(appId),
     version_id: String(versionId),
-    source: String(source || 'unknown'),
+    source: String(source || 'direct'),
     visitor_id: getAnalyticsVisitorId(),
     session_id: getAnalyticsSessionId(),
     event_id: generateFallbackUuid()
@@ -774,9 +858,10 @@ document.addEventListener('click', (event) => {
   try {
     const appId = link.dataset.appId;
     const verId = link.dataset.versionId;
-    const source = link.dataset.downloadSource || 'unknown';
+    const source = link.dataset.downloadSource || 'direct';
     if (appId && verId) {
       link.setAttribute('href', buildTrackedDownloadUrl(appId, verId, source));
+      showToast(t('downloadPreparingToast'), 'info');
     }
   } catch {
     // preserve existing href
@@ -889,7 +974,7 @@ function hasAnyActiveFilters() {
 }
 
 function syncSearchInputs(value, originEl = null) {
-  [el.search, el.headerSearch, el.heroQuickSearchInput].forEach((input) => {
+  [el.search, el.headerSearch, el.heroQuickSearchInput, el.quickDialogSearchInput].forEach((input) => {
     if (input && input !== originEl && input.value !== value) {
       input.value = value;
     }
@@ -1123,7 +1208,7 @@ function renderFeatured() {
   el.featuredGrid.innerHTML = featuredApps.map((app) => createCardHtml(app, true)).join('');
 }
 
-function renderShelfRow(app) {
+function renderShelfRow(app, analyticsStat = null) {
   const cat = getCategoryById(app.category_id);
   const catLabel = cat ? localizedName(cat) : t('generalCategory');
   const latest = getLatestVersion(app);
@@ -1133,13 +1218,22 @@ function renderShelfRow(app) {
     ? `<a class="shelf-row-cta" data-tracked-download="1" data-app-id="${escapeHTML(app.id)}" data-version-id="${escapeHTML(latest.id)}" data-download-source="card" href="${escapeHTML(buildTrackedDownloadUrl(app.id, latest.id, 'card'))}" target="_blank" rel="noopener noreferrer">${escapeHTML(t('downloadBtn'))}</a>`
     : `<button type="button" class="shelf-row-cta" data-open-id="${escapeHTML(app.id)}">${escapeHTML(t('detailsBtn'))}</button>`;
 
+  let statSnippet = '';
+  if (analyticsStat) {
+    if (analyticsStat.downloads > 0) {
+      statSnippet = ` · <span class="tabular">${escapeHTML(analyticsStat.downloads)} ${escapeHTML(t('popularDownloadsLabel'))}</span>`;
+    } else if (analyticsStat.views > 0) {
+      statSnippet = ` · <span class="tabular">${escapeHTML(analyticsStat.views)} ${escapeHTML(t('popularViewsLabel'))}</span>`;
+    }
+  }
+
   return `
     <div class="shelf-row" data-open-id="${escapeHTML(app.id)}" tabindex="0">
       <div class="shelf-row-main">
         <div class="shelf-row-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</div>
         <div style="min-width:0;flex:1">
           <div class="shelf-row-title">${escapeHTML(localizedName(app))}</div>
-          <div class="shelf-row-meta">${escapeHTML(catLabel)} · <span class="tabular">${escapeHTML(versionText)}</span>${latest?.file_size_bytes ? ` · <span class="tabular">${escapeHTML(formatFileSize(latest.file_size_bytes))}</span>` : ''}</div>
+          <div class="shelf-row-meta">${escapeHTML(catLabel)} · <span class="tabular">${escapeHTML(versionText)}</span>${statSnippet}${!statSnippet && latest?.file_size_bytes ? ` · <span class="tabular">${escapeHTML(formatFileSize(latest.file_size_bytes))}</span>` : ''}</div>
         </div>
       </div>
       ${actionControl}
@@ -1156,22 +1250,74 @@ function renderDiscoveryShelves() {
     return;
   }
 
-  const popularApps = [...allApps]
-    .sort((a, b) => {
-      if (Boolean(b.featured) !== Boolean(a.featured)) return b.featured ? 1 : -1;
-      const orderDiff = Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0);
-      if (orderDiff !== 0) return orderDiff;
-      return getAppDateTimestamp(b) - getAppDateTimestamp(a);
-    })
-    .slice(0, 4);
+  const appById = new Map(allApps.map((a) => [String(a.id).toLowerCase(), a]));
+  const genuinePopular = [];
+  for (const item of popularAnalyticsItems) {
+    const app = appById.get(String(item?.app_id || '').toLowerCase());
+    if (app && (Number(item.downloads || 0) > 0 || Number(item.views || 0) > 0)) {
+      genuinePopular.push({ app, stat: item });
+    }
+    if (genuinePopular.length >= 4) break;
+  }
+
+  if (el.popularShelfCard) {
+    if (genuinePopular.length > 0) {
+      el.popularShelfList.innerHTML = genuinePopular.map(({ app, stat }) => renderShelfRow(app, stat)).join('');
+      el.popularShelfCard.classList.remove('hidden');
+      el.discoveryShelves.classList.remove('is-single-shelf');
+    } else {
+      el.popularShelfList.innerHTML = '';
+      el.popularShelfCard.classList.add('hidden');
+      el.discoveryShelves.classList.add('is-single-shelf');
+    }
+  }
 
   const latestApps = [...allApps]
     .sort((a, b) => getAppDateTimestamp(b) - getAppDateTimestamp(a))
     .slice(0, 4);
 
-  el.popularShelfList.innerHTML = popularApps.map(renderShelfRow).join('');
-  el.latestShelfList.innerHTML = latestApps.map(renderShelfRow).join('');
+  el.latestShelfList.innerHTML = latestApps.map((app) => renderShelfRow(app)).join('');
   el.discoveryShelves.classList.remove('hidden');
+}
+
+function renderCategoryShowcase() {
+  const tones = ['blue', 'purple', 'gold', 'emerald'];
+  const countByCat = new Map();
+  allApps.forEach((app) => {
+    const key = String(app.category_id || '');
+    countByCat.set(key, (countByCat.get(key) || 0) + 1);
+  });
+
+  const makeCardsHtml = (limit = 8) => allCategories.slice(0, limit).map((cat, idx) => {
+    const count = countByCat.get(String(cat.id)) || 0;
+    const isActive = String(currentCategory) === String(cat.id);
+    const tone = tones[idx % tones.length];
+    const iconHtml = cat.icon
+      ? `<span>${escapeHTML(cat.icon)}</span>`
+      : lucideIcon('layers', { size: 20 });
+
+    return `
+      <button type="button" class="category-showcase-card ${isActive ? 'active' : ''}" data-showcase-cat="${escapeHTML(cat.id)}" data-tone="${tone}">
+        <span class="category-showcase-icon">${iconHtml}</span>
+        <span class="category-showcase-title">${escapeHTML(localizedName(cat))}</span>
+        <span class="category-showcase-count tabular">${count} ${escapeHTML(t('appsUnit'))}</span>
+      </button>
+    `;
+  }).join('');
+
+  if (el.categoryShowcaseSection && el.categoryShowcaseGrid) {
+    if (!allCategories.length || hasAnyActiveFilters()) {
+      el.categoryShowcaseSection.classList.add('hidden');
+      el.categoryShowcaseGrid.innerHTML = '';
+    } else {
+      el.categoryShowcaseGrid.innerHTML = makeCardsHtml(8);
+      el.categoryShowcaseSection.classList.remove('hidden');
+    }
+  }
+
+  if (el.quickDialogCategories) {
+    el.quickDialogCategories.innerHTML = allCategories.length ? makeCardsHtml(4) : '';
+  }
 }
 
 function updatePlatformControlsUI() {
@@ -1310,6 +1456,7 @@ function renderApps() {
 
   renderFeatured();
   renderDiscoveryShelves();
+  renderCategoryShowcase();
 
   if (!list.length) {
     el.resultCount.textContent = currentLang === 'en' ? '0 apps' : '0 تطبيق';
@@ -1554,23 +1701,40 @@ function renderVersionHistoryRows(appId, versions) {
     return;
   }
 
+  const appObj = getAppByKey(appId);
+  const appName = appObj ? localizedName(appObj) : '';
+
   container.innerHTML = versions.map((v) => {
     const validDownload = safeURL(v.download_url);
     const trackedHref = validDownload ? buildTrackedDownloadUrl(appId, v.id, 'version_history') : '';
     const dateLabel = formatDate(v.published_at || v.created_at) || '—';
+    const metaStr = `${dateLabel} · ${formatFileSize(v.file_size_bytes)}${v.min_android_version ? ` · ${v.min_android_version}` : ''}`;
+
+    if (trackedHref) {
+      return `
+        <a class="version-download-card" data-tracked-download="1" data-app-id="${escapeHTML(appId)}" data-version-id="${escapeHTML(v.id)}" data-download-source="version_history" href="${escapeHTML(trackedHref)}" target="_blank" rel="noopener noreferrer">
+          <div class="version-download-main">
+            <span class="version-download-icon">${lucideIcon('download', { size: 18 })}</span>
+            <div style="min-width:0">
+              <div class="version-download-title">
+                ${appName ? `${escapeHTML(appName)} · ` : ''}<span class="tabular">v${escapeHTML(v.version)}</span>
+                ${v.is_latest ? `<span style="color:var(--blue);font-size:11.5px;font-weight:700;margin-inline-start:6px">${escapeHTML(t('latestTag'))}</span>` : ''}
+              </div>
+              <div class="version-history-meta tabular">${escapeHTML(metaStr)}</div>
+            </div>
+          </div>
+          <span class="btn btn-primary btn-sm">${escapeHTML(t('downloadBtn'))}</span>
+        </a>
+      `;
+    }
 
     return `
       <div class="version-history-row">
         <div>
           <strong class="tabular">v${escapeHTML(v.version)}</strong>
-          ${v.is_latest ? `<span style="color:var(--blue);font-size:12px;font-weight:700;margin-inline-start:6px">${escapeHTML(t('latestTag'))}</span>` : ''}
-          <div class="version-history-meta tabular">
-            ${escapeHTML(dateLabel)} · ${escapeHTML(formatFileSize(v.file_size_bytes))}${v.min_android_version ? ` · ${escapeHTML(v.min_android_version)}` : ''}
-          </div>
+          <div class="version-history-meta tabular">${escapeHTML(metaStr)}</div>
         </div>
-        ${trackedHref
-          ? `<a class="btn btn-secondary btn-sm" data-tracked-download="1" data-app-id="${escapeHTML(appId)}" data-version-id="${escapeHTML(v.id)}" data-download-source="version_history" href="${escapeHTML(trackedHref)}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 14 })}<span>${escapeHTML(t('downloadBtn'))}</span></a>`
-          : `<span class="version-history-meta">${escapeHTML(t('noReleaseYet'))}</span>`}
+        <span class="version-history-meta">${escapeHTML(t('noReleaseYet'))}</span>
       </div>
     `;
   }).join('');
@@ -1627,13 +1791,28 @@ function getRelatedApps(app) {
   return [...sameCategory, ...samePlatform, ...rest].slice(0, 4);
 }
 
+function setActiveModalTab(tabKey) {
+  const validTab = ['overview', 'specs', 'versions'].includes(tabKey) ? tabKey : 'overview';
+  currentDetailTab = validTab;
+  if (!el.modalContent) return;
+  el.modalContent.querySelectorAll('[data-detail-tab]').forEach((btn) => {
+    const active = btn.dataset.detailTab === validTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  el.modalContent.querySelectorAll('[data-tab-panel]').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.dataset.tabPanel !== validTab);
+  });
+}
+
 function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {}) {
   const app = getAppByKey(appId);
   if (!app || !el.details || !el.modalContent || !el.modalBottomBar) return;
 
   currentModalAppId = app.id;
+  currentDetailTab = 'overview';
   if (!skipAnalytics) {
-    trackAnalyticsVisit('app_details_view', app.id);
+    trackAnalyticsVisit('app_details_view', app);
   }
 
   const cat = getCategoryById(app.category_id);
@@ -1663,6 +1842,13 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
   }
 
   el.modalContent.innerHTML = `
+    <nav class="modal-breadcrumbs" aria-label="Breadcrumb">
+      <button type="button" class="modal-crumb-btn" data-crumb-home="1">${escapeHTML(t('breadcrumbsHome'))}</button>
+      <span>/</span>
+      ${cat ? `<button type="button" class="modal-crumb-btn" data-crumb-cat="${escapeHTML(cat.id)}">${escapeHTML(catLabel)}</button><span>/</span>` : ''}
+      <span class="modal-crumb-current">${escapeHTML(appTitle)}</span>
+    </nav>
+
     <div class="modal-hero">
       <div class="modal-app-id">
         <div class="app-icon-box modal-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</div>
@@ -1683,84 +1869,96 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
       </div>
     </div>
 
-    ${screenshots.length ? `
-      <section class="modal-section">
-        <h3 class="modal-section-title">${lucideIcon('layers', { size: 16 })}<span>${escapeHTML(t('screenshotsTitle'))}</span></h3>
-        <div class="screenshots-strip">
-          ${screenshots.map((src, idx) => `
-            <button type="button" class="screenshot-thumb-btn" data-shot-index="${idx}" aria-label="${escapeHTML(appTitle)} ${idx + 1}">
-              <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy">
-            </button>
-          `).join('')}
-        </div>
-      </section>
-    ` : ''}
+    <div class="modal-tabs" role="tablist">
+      <button type="button" class="modal-tab-btn active" data-detail-tab="overview" role="tab" aria-selected="true">${escapeHTML(t('tabOverview'))}</button>
+      <button type="button" class="modal-tab-btn" data-detail-tab="specs" role="tab" aria-selected="false">${escapeHTML(t('tabSpecs'))}</button>
+      <button type="button" class="modal-tab-btn" data-detail-tab="versions" role="tab" aria-selected="false">${escapeHTML(t('tabVersions'))}</button>
+    </div>
 
-    <section class="modal-section">
-      <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>${escapeHTML(t('overviewTitle'))}</span></h3>
-      <p class="modal-description">${escapeHTML(app.description || app.short_description || t('noDescFallback'))}</p>
-    </section>
-
-    ${highlights.length ? `
-      <section class="modal-section">
-        <h3 class="modal-section-title">${lucideIcon('check-circle-2', { size: 16 })}<span>${escapeHTML(t('highlightsTitle'))}</span></h3>
-        <ul class="feature-highlights-list">
-          ${highlights.map((line) => `
-            <li class="feature-highlight-item">
-              ${lucideIcon('check-circle-2', { size: 16 })}
-              <span>${escapeHTML(line)}</span>
-            </li>
-          `).join('')}
-        </ul>
-      </section>
-    ` : ''}
-
-    <section class="modal-section">
-      <h3 class="modal-section-title">${lucideIcon('hard-drive', { size: 16 })}<span>${escapeHTML(t('specPlatform'))} &amp; Info</span></h3>
-      <div class="specs-grid">
-        <div class="spec-item"><span>${escapeHTML(t('specPlatform'))}</span><strong>${escapeHTML(platLabel)}</strong></div>
-        <div class="spec-item"><span>${escapeHTML(t('specCategory'))}</span><strong>${escapeHTML(catLabel)}</strong></div>
-        <div class="spec-item"><span>${escapeHTML(t('specVersion'))}</span><strong class="tabular">${latest ? `v${escapeHTML(latest.version)}` : t('noPublishYet')}</strong></div>
-        <div class="spec-item"><span>${escapeHTML(t('specBuild'))}</span><strong class="tabular">${latest?.build_number ? `#${escapeHTML(latest.build_number)}` : '—'}</strong></div>
-        <div class="spec-item"><span>${escapeHTML(t('specSize'))}</span><strong class="tabular">${latest ? escapeHTML(formatFileSize(latest.file_size_bytes)) : '—'}</strong></div>
-        <div class="spec-item"><span>${escapeHTML(t('specMinOs'))}</span><strong class="ltr-text">${escapeHTML(latest?.min_android_version || '—')}</strong></div>
-        <div class="spec-item"><span>${escapeHTML(t('specDate'))}</span><strong class="tabular">${latest?.published_at ? escapeHTML(formatDate(latest.published_at)) : '—'}</strong></div>
-        <div class="spec-item"><span>${escapeHTML(t('specSource'))}</span><strong>${escapeHTML(t('specSourceOfficial'))}</strong></div>
-      </div>
-    </section>
-
-    <section class="modal-section">
-      <h3 class="modal-section-title">${lucideIcon('history', { size: 16 })}<span>${escapeHTML(t('releaseNotesTitle'))}</span></h3>
-      <div id="modalReleaseNotesText" class="release-notes-box">${escapeHTML((latest && latest.release_notes) || t('noReleaseNotesFallback'))}</div>
-    </section>
-
-    <section class="modal-section">
-      <h3 class="modal-section-title">${lucideIcon('package', { size: 16 })}<span>${escapeHTML(t('versionHistoryTitle'))}</span></h3>
-      <div id="modalVersionHistory" class="versions-history">
-        <div class="version-history-row"><span class="version-history-meta">${escapeHTML(t('loadingHistory'))}</span></div>
-      </div>
-    </section>
-
-    ${related.length ? `
-      <section class="modal-section">
-        <h3 class="modal-section-title">${lucideIcon('layout-grid', { size: 16 })}<span>${escapeHTML(t('relatedAppsTitle'))}</span></h3>
-        <div class="related-apps-grid">
-          ${related.map((rel) => {
-            const relCat = getCategoryById(rel.category_id);
-            const relVer = getLatestVersion(rel);
-            return `
-              <button type="button" class="related-app-card" data-open-id="${escapeHTML(rel.id)}">
-                <span class="related-app-icon">${getIconMarkup(rel, (relCat && relCat.icon) || '📱')}</span>
-                <span style="min-width:0;flex:1">
-                  <span class="related-app-name" style="display:block">${escapeHTML(localizedName(rel))}</span>
-                  <span class="related-app-meta" style="display:block">${escapeHTML(platformLabel(rel.platform))}${relVer ? ` · v${escapeHTML(relVer.version)}` : ''}</span>
-                </span>
+    <div class="modal-tab-panel" data-tab-panel="overview">
+      ${screenshots.length ? `
+        <section class="modal-section">
+          <h3 class="modal-section-title">${lucideIcon('layers', { size: 16 })}<span>${escapeHTML(t('screenshotsTitle'))}</span></h3>
+          <div class="screenshots-strip">
+            ${screenshots.map((src, idx) => `
+              <button type="button" class="screenshot-thumb-btn" data-shot-index="${idx}" aria-label="${escapeHTML(appTitle)} ${idx + 1}">
+                <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy">
               </button>
-            `;
-          }).join('')}
+            `).join('')}
+          </div>
+        </section>
+      ` : ''}
+
+      <section class="modal-section">
+        <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>${escapeHTML(t('overviewTitle'))}</span></h3>
+        <p class="modal-description">${escapeHTML(app.description || app.short_description || t('noDescFallback'))}</p>
+      </section>
+
+      ${highlights.length ? `
+        <section class="modal-section">
+          <h3 class="modal-section-title">${lucideIcon('check-circle-2', { size: 16 })}<span>${escapeHTML(t('highlightsTitle'))}</span></h3>
+          <ul class="feature-highlights-list">
+            ${highlights.map((line) => `
+              <li class="feature-highlight-item">
+                ${lucideIcon('check-circle-2', { size: 16 })}
+                <span>${escapeHTML(line)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </section>
+      ` : ''}
+
+      ${related.length ? `
+        <section class="modal-section">
+          <h3 class="modal-section-title">${lucideIcon('layout-grid', { size: 16 })}<span>${escapeHTML(t('relatedAppsTitle'))}</span></h3>
+          <div class="related-apps-grid">
+            ${related.map((rel) => {
+              const relCat = getCategoryById(rel.category_id);
+              const relVer = getLatestVersion(rel);
+              return `
+                <button type="button" class="related-app-card" data-open-id="${escapeHTML(rel.id)}">
+                  <span class="related-app-icon">${getIconMarkup(rel, (relCat && relCat.icon) || '📱')}</span>
+                  <span style="min-width:0;flex:1">
+                    <span class="related-app-name" style="display:block">${escapeHTML(localizedName(rel))}</span>
+                    <span class="related-app-meta" style="display:block">${escapeHTML(platformLabel(rel.platform))}${relVer ? ` · v${escapeHTML(relVer.version)}` : ''}</span>
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      ` : ''}
+    </div>
+
+    <div class="modal-tab-panel hidden" data-tab-panel="specs">
+      <section class="modal-section">
+        <h3 class="modal-section-title">${lucideIcon('hard-drive', { size: 16 })}<span>${escapeHTML(t('specsInfoTitle'))}</span></h3>
+        <div class="specs-grid">
+          <div class="spec-item"><span>${escapeHTML(t('specPlatform'))}</span><strong>${escapeHTML(platLabel)}</strong></div>
+          <div class="spec-item"><span>${escapeHTML(t('specCategory'))}</span><strong>${escapeHTML(catLabel)}</strong></div>
+          <div class="spec-item"><span>${escapeHTML(t('specVersion'))}</span><strong class="tabular">${latest ? `v${escapeHTML(latest.version)}` : t('noPublishYet')}</strong></div>
+          <div class="spec-item"><span>${escapeHTML(t('specBuild'))}</span><strong class="tabular">${latest?.build_number ? `#${escapeHTML(latest.build_number)}` : '—'}</strong></div>
+          <div class="spec-item"><span>${escapeHTML(t('specSize'))}</span><strong class="tabular">${latest ? escapeHTML(formatFileSize(latest.file_size_bytes)) : '—'}</strong></div>
+          <div class="spec-item"><span>${escapeHTML(t('specMinOs'))}</span><strong class="ltr-text">${escapeHTML(latest?.min_android_version || '—')}</strong></div>
+          <div class="spec-item"><span>${escapeHTML(t('specDate'))}</span><strong class="tabular">${latest?.published_at ? escapeHTML(formatDate(latest.published_at)) : '—'}</strong></div>
+          <div class="spec-item"><span>${escapeHTML(t('specSource'))}</span><strong>${escapeHTML(t('specSourceOfficial'))}</strong></div>
         </div>
       </section>
-    ` : ''}
+
+      <section class="modal-section">
+        <h3 class="modal-section-title">${lucideIcon('history', { size: 16 })}<span>${escapeHTML(t('releaseNotesTitle'))}</span></h3>
+        <div id="modalReleaseNotesText" class="release-notes-box">${escapeHTML((latest && latest.release_notes) || t('noReleaseNotesFallback'))}</div>
+      </section>
+    </div>
+
+    <div class="modal-tab-panel hidden" data-tab-panel="versions">
+      <section class="modal-section">
+        <h3 class="modal-section-title">${lucideIcon('package', { size: 16 })}<span>${escapeHTML(t('versionHistoryTitle'))}</span></h3>
+        <div id="modalVersionHistory" class="versions-history">
+          <div class="version-history-row"><span class="version-history-meta">${escapeHTML(t('loadingHistory'))}</span></div>
+        </div>
+      </section>
+    </div>
   `;
 
   el.modalBottomBar.innerHTML = `
@@ -1842,6 +2040,25 @@ function closeCategoriesSheet() {
     el.categoriesSheet.close();
   } else {
     el.categoriesSheet.removeAttribute('open');
+  }
+}
+
+function openQuickSearchDialog() {
+  if (!el.quickSearchDialog) return;
+  if (typeof el.quickSearchDialog.showModal === 'function') {
+    if (!el.quickSearchDialog.open) el.quickSearchDialog.showModal();
+  } else {
+    el.quickSearchDialog.setAttribute('open', 'true');
+  }
+  setTimeout(() => el.quickDialogSearchInput?.focus(), 60);
+}
+
+function closeQuickSearchDialog() {
+  if (!el.quickSearchDialog) return;
+  if (typeof el.quickSearchDialog.close === 'function' && el.quickSearchDialog.open) {
+    el.quickSearchDialog.close();
+  } else {
+    el.quickSearchDialog.removeAttribute('open');
   }
 }
 
@@ -2097,7 +2314,7 @@ function bindEvents() {
   }
 
   // Search forms & inputs
-  [el.search, el.headerSearch, el.heroQuickSearchInput].forEach((input) => {
+  [el.search, el.headerSearch, el.heroQuickSearchInput, el.quickDialogSearchInput].forEach((input) => {
     if (!input) return;
     input.addEventListener('input', (event) => {
       searchTerm = event.target.value || '';
@@ -2106,6 +2323,53 @@ function bindEvents() {
       renderApps();
     });
   });
+
+  if (el.headerSearchBtn) {
+    el.headerSearchBtn.addEventListener('click', openQuickSearchDialog);
+  }
+  if (el.quickSearchCloseBtn) {
+    el.quickSearchCloseBtn.addEventListener('click', closeQuickSearchDialog);
+  }
+  if (el.quickSearchDialog) {
+    el.quickSearchDialog.addEventListener('click', (event) => {
+      if (event.target === el.quickSearchDialog) {
+        closeQuickSearchDialog();
+        return;
+      }
+      const catBtn = event.target.closest('[data-showcase-cat]');
+      if (catBtn) {
+        currentCategory = catBtn.dataset.showcaseCat || 'all';
+        visibleLimit = PAGE_SIZE;
+        renderCategories();
+        renderApps();
+        closeQuickSearchDialog();
+        document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      const jumpLink = event.target.closest('[data-quick-jump]');
+      if (jumpLink) {
+        closeQuickSearchDialog();
+      }
+    });
+  }
+  if (el.quickDialogSearchForm) {
+    el.quickDialogSearchForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      closeQuickSearchDialog();
+      document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+  if (el.categoryShowcaseGrid) {
+    el.categoryShowcaseGrid.addEventListener('click', (event) => {
+      const catBtn = event.target.closest('[data-showcase-cat]');
+      if (!catBtn) return;
+      currentCategory = catBtn.dataset.showcaseCat || 'all';
+      visibleLimit = PAGE_SIZE;
+      renderCategories();
+      renderApps();
+      document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
 
   if (el.heroQuickSearchForm) {
     el.heroQuickSearchForm.addEventListener('submit', (event) => {
@@ -2178,6 +2442,27 @@ function bindEvents() {
     el.details.addEventListener('click', (event) => {
       if (event.target === el.details) {
         closeDetailsModal();
+        return;
+      }
+      const tabBtn = event.target.closest('[data-detail-tab]');
+      if (tabBtn) {
+        setActiveModalTab(tabBtn.dataset.detailTab);
+        return;
+      }
+      const crumbHome = event.target.closest('[data-crumb-home]');
+      if (crumbHome) {
+        closeDetailsModal();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const crumbCat = event.target.closest('[data-crumb-cat]');
+      if (crumbCat) {
+        currentCategory = crumbCat.dataset.crumbCat || 'all';
+        visibleLimit = PAGE_SIZE;
+        renderCategories();
+        renderApps();
+        closeDetailsModal();
+        document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
       const shotBtn = event.target.closest('[data-shot-index]');
@@ -2316,7 +2601,9 @@ function bootStore() {
   renderDeveloperProfile();
   renderHeroPanel();
   trackAnalyticsVisit('page_view');
-  loadStoreData({ userInitiated: false });
+  loadStoreData({ userInitiated: false }).then(() => {
+    loadPopularAnalytics();
+  });
 }
 
 bootStore();
