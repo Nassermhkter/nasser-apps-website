@@ -1,4 +1,3 @@
-
 import {
   getQueryParams,
   getSupabaseConfig,
@@ -23,6 +22,10 @@ const DEFAULT_ANDROID_APP_REGISTRY = Object.freeze({
   'eden-s-ears': Object.freeze({
     appId: 'acb0db7b-874c-464f-870a-a6f091271878',
     packageName: 'com.aistudio.adhanaden.yemxkp'
+  }),
+  'masroofi': Object.freeze({
+    appId: '7fa4e5d1-77a5-4bed-b947-c4800f17b78b',
+    packageName: 'com.aistudio.masroofi.q7k9mx'
   })
 });
 
