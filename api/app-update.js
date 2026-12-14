@@ -26,6 +26,10 @@ const DEFAULT_ANDROID_APP_REGISTRY = Object.freeze({
   'masroofi': Object.freeze({
     appId: '7fa4e5d1-77a5-4bed-b947-c4800f17b78b',
     packageName: 'com.aistudio.masroofi.q7k9mx'
+  }),
+  'rasd': Object.freeze({
+    appId: '9bfd936b-d188-422e-9c21-9c3f6e3bfbe3',
+    packageName: 'com.aistudio.rasdfit.qwmzpk'
   })
 });
 
@@ -638,3 +642,4 @@ export default async function handler(req, res) {
     }
   });
 }
+
