@@ -1,6 +1,5 @@
 import {
   getQueryParams,
-  getSupabaseConfig,
   isAuthKeyError,
   normalizeUuid,
   sanitizeHttpUrl,
@@ -462,8 +461,10 @@ export default async function handler(req, res) {
     return;
   }
 
-  const cfg = getSupabaseConfig();
-  const preferAnon = !cfg.hasServiceRole;
+  // Update checks only read publicly published app/version data.
+  // Always use the public anon/publishable key so a missing or rejected
+  // server secret cannot disable automatic updates for installed apps.
+  const preferAnon = true;
 
   let appRow = null;
 
@@ -642,4 +643,3 @@ export default async function handler(req, res) {
     }
   });
 }
-
