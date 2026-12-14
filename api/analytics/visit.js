@@ -20,22 +20,118 @@ import {
 } from '../../lib/analytics-server.js';
 
 const MAX_BODY_BYTES = 4096;
+const POPULAR_WINDOW_DAYS = 30;
+const POPULAR_LIMIT = 8;
 
-export default async function handler(req, res) {
-  setNoStoreHeaders(res);
+function sendUnavailable(res) {
+  sendJson(res, 200, { ok: true, available: false, items: [] });
+}
 
-  if (req.method === 'OPTIONS') {
-    res.statusCode = 204;
-    res.setHeader('Allow', 'POST, OPTIONS');
-    res.end();
+async function handleGetPopular(req, res) {
+  const cfg = getSupabaseConfig();
+  if (!cfg.hasServiceRole) {
+    sendUnavailable(res);
     return;
   }
 
-  if (req.method !== 'POST') {
-    sendJson(res, 405, { ok: false, error: 'Method not allowed' }, { Allow: 'POST, OPTIONS' });
-    return;
+  // Keep the public read endpoint from being used as an unbounded database query.
+  try {
+    const ipHmac = dailyHmac(getClientIp(req));
+    const rl = await consumeRateLimit({
+      bucketKey: dailyHmac(`popular_rl:${ipHmac}`),
+      windowSeconds: 60,
+      maxHits: 60
+    });
+    if (!rl.allowed) {
+      sendJson(res, 429, { ok: false, error: 'Too many analytics requests' }, {
+        'Retry-After': rl.reset_at
+          ? Math.max(1, Math.ceil((new Date(rl.reset_at).getTime() - Date.now()) / 1000))
+          : 60
+      });
+      return;
+    }
+  } catch (err) {
+    if (isAuthKeyError(err) || isSchemaNotReadyError(err)) {
+      sendUnavailable(res);
+      return;
+    }
+    // A temporary rate-limit RPC issue must not break the public storefront.
+    console.warn('Popular analytics rate limit unavailable:', err?.message || err);
   }
 
+  try {
+    const now = new Date();
+    const start = new Date(now.getTime() - POPULAR_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+    const startFilter = encodeURIComponent(start.toISOString());
+
+    const [apps, viewEvents, downloadEvents] = await Promise.all([
+      supabaseRest('apps?select=id,name,slug,status&status=eq.published&limit=200'),
+      supabaseRest(
+        `analytics_page_events?select=app_id&event_type=eq.app_details_view&app_id=not.is.null&created_at=gte.${startFilter}&limit=10000`
+      ),
+      supabaseRest(
+        `download_requests?select=app_id&status=eq.redirected&created_at=gte.${startFilter}&limit=10000`
+      )
+    ]);
+
+    if (!Array.isArray(apps) || !Array.isArray(viewEvents) || !Array.isArray(downloadEvents)) {
+      sendUnavailable(res);
+      return;
+    }
+
+    const viewsByApp = new Map();
+    for (const event of viewEvents) {
+      if (event?.app_id) {
+        viewsByApp.set(event.app_id, (viewsByApp.get(event.app_id) || 0) + 1);
+      }
+    }
+
+    const downloadsByApp = new Map();
+    for (const event of downloadEvents) {
+      if (event?.app_id) {
+        downloadsByApp.set(event.app_id, (downloadsByApp.get(event.app_id) || 0) + 1);
+      }
+    }
+
+    const items = apps
+      .map((app) => {
+        const detailsViews = viewsByApp.get(app.id) || 0;
+        const redirectedDownloads = downloadsByApp.get(app.id) || 0;
+        return {
+          app_id: app.id,
+          app_name: app.name,
+          slug: app.slug,
+          views: detailsViews,
+          details_views: detailsViews,
+          downloads: redirectedDownloads,
+          redirected_downloads: redirectedDownloads
+        };
+      })
+      .filter((item) => item.views > 0 || item.downloads > 0)
+      .sort((a, b) =>
+        (b.downloads - a.downloads) ||
+        (b.views - a.views) ||
+        String(a.app_name || '').localeCompare(String(b.app_name || ''))
+      )
+      .slice(0, POPULAR_LIMIT);
+
+    sendJson(res, 200, {
+      ok: true,
+      available: items.length > 0,
+      window_days: POPULAR_WINDOW_DAYS,
+      items
+    });
+  } catch (err) {
+    if (isAuthKeyError(err) || isSchemaNotReadyError(err)) {
+      sendUnavailable(res);
+      return;
+    }
+    console.error('Popular analytics error:', err?.message || err);
+    sendUnavailable(res);
+  }
+}
+
+async function handlePostVisit(req, res) {
   let body;
   try {
     ({ data: body } = await readJsonBody(req, MAX_BODY_BYTES));
@@ -49,7 +145,8 @@ export default async function handler(req, res) {
   const sessionId = normalizeUuid(body.session_id);
   const eventType = typeof body.event_type === 'string' ? body.event_type.trim() : '';
   const pagePath = sanitizePagePath(body.page_path);
-  const referrerDomain = sanitizeReferrerDomain(body.referrer_domain);
+  const referrerInput = body.referrer_domain ?? body.referrer;
+  const referrerDomain = sanitizeReferrerDomain(referrerInput);
 
   if (!eventId || !visitorId || !sessionId) {
     sendJson(res, 400, { ok: false, error: 'Invalid or missing event_id, visitor_id, or session_id' });
@@ -78,7 +175,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (body.referrer_domain !== undefined && body.referrer_domain !== null && body.referrer_domain !== '' && !referrerDomain) {
+  if (referrerInput !== undefined && referrerInput !== null && referrerInput !== '' && !referrerDomain) {
     sendJson(res, 400, { ok: false, error: 'Invalid referrer_domain' });
     return;
   }
@@ -119,7 +216,7 @@ export default async function handler(req, res) {
     }
   } catch (rlErr) {
     if (isAuthKeyError(rlErr)) {
-      console.warn('Visit analytics disabled: Supabase rejected SUPABASE_SERVICE_ROLE_KEY (Invalid API key)');
+      console.warn('Visit analytics disabled: Supabase rejected service key');
       sendJson(res, 503, { ok: false, error: 'Analytics service key invalid or mismatched' });
       return;
     }
@@ -216,7 +313,7 @@ export default async function handler(req, res) {
     sendJson(res, 201, { ok: true, event_id: eventId });
   } catch (err) {
     if (isAuthKeyError(err)) {
-      console.warn('Visit analytics disabled: Supabase rejected SUPABASE_SERVICE_ROLE_KEY (Invalid API key)');
+      console.warn('Visit analytics disabled: Supabase rejected service key');
       sendJson(res, 503, { ok: false, error: 'Analytics service key invalid or mismatched' });
       return;
     }
@@ -228,4 +325,31 @@ export default async function handler(req, res) {
     console.error('Visit analytics error:', err?.message || err);
     sendJson(res, 500, { ok: false, error: 'Failed to record analytics visit' });
   }
+}
+
+export default async function handler(req, res) {
+  setNoStoreHeaders(res);
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    res.end();
+    return;
+  }
+
+  if (req.method === 'GET') {
+    if (req.query?.popular === '1') {
+      await handleGetPopular(req, res);
+      return;
+    }
+    sendJson(res, 400, { ok: false, error: 'Unsupported analytics query' });
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { ok: false, error: 'Method not allowed' }, { Allow: 'GET, POST, OPTIONS' });
+    return;
+  }
+
+  await handlePostVisit(req, res);
 }
