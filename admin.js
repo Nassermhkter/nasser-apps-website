@@ -3669,6 +3669,39 @@ async function verifyR2ApkUpload({ key, appId, fileSize, accessToken }) {
   return data;
 }
 
+async function uploadApkToLegacySupabase({ pending, file, accessToken, onProgress }) {
+  const existing = await checkStorageObjectExists(pending.objectPath, file.size);
+  if (existing.exists && existing.sizeMatches) {
+    return existing.publicUrl;
+  }
+  if (existing.exists && !existing.sizeMatches) {
+    throw Object.assign(new Error('A different file already exists at the fallback path.'), { status: 409 });
+  }
+
+  try {
+    await uploadViaTus(pending.objectPath, file, accessToken, onProgress);
+  } catch (tusErr) {
+    if (!tusErr || tusErr.message !== 'TUS_UNAVAILABLE') {
+      throw tusErr;
+    }
+    await uploadFormDataWithXHR({
+      objectPath: pending.objectPath,
+      fileOrBlob: file,
+      fileName: sanitizeFileName(file.name),
+      mimeType: file.type || 'application/vnd.android.package-archive',
+      accessToken,
+      timeoutMs: XHR_UPLOAD_TIMEOUT_MS,
+      onProgress
+    });
+  }
+
+  const verified = await checkStorageObjectExists(pending.objectPath, file.size);
+  if (!verified.exists || !verified.sizeMatches || !verified.publicUrl) {
+    throw new Error('Supabase fallback upload could not be verified.');
+  }
+  return verified.publicUrl;
+}
+
 async function runApkUploadFlow() {
   if (state.isUploading) return;
   showAlert(els.apkUploadStatus, '');
@@ -3718,7 +3751,6 @@ async function runApkUploadFlow() {
     await ensurePreUploadConditions();
     const accessToken = await getFreshAdminAccessToken();
 
-    // A retry reuses the same R2 key and verifies whether the previous PUT completed.
     if (pending.r2Key) {
       const alreadyUploaded = await verifyR2ApkUpload({
         key: pending.r2Key,
@@ -3728,6 +3760,7 @@ async function runApkUploadFlow() {
       });
       if (alreadyUploaded) {
         pending.uploaded = true;
+        pending.storageProvider = 'r2';
         pending.downloadUrl = `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(pending.r2Key)}`;
         pending.publicUrl = pending.downloadUrl;
         els.verDownloadUrl.value = pending.downloadUrl;
@@ -3788,6 +3821,7 @@ async function runApkUploadFlow() {
     }
 
     pending.uploaded = true;
+    pending.storageProvider = 'r2';
     pending.publicUrl = pending.downloadUrl;
     els.verDownloadUrl.value = pending.downloadUrl;
     els.verFileSize.value = String(file.size);
@@ -3797,8 +3831,11 @@ async function runApkUploadFlow() {
     els.apkUploadVerificationNote.textContent = `حالة الملف: تم التحقق من حفظ ${formatFileSize(file.size)} في Cloudflare R2. رابط التنزيل يبقى عبر منصة Nasser Apps.`;
     els.apkUploadVerificationNote.classList.remove('hidden');
     showAlert(els.apkUploadStatus, 'تم رفع ملف APK إلى R2 والتحقق من حجمه. يمكنك الآن حفظ الإصدار كمسودة ثم نشره بالطريقة المعتادة.', 'success');
-  } catch (err) {
-    // If the PUT succeeded but its response was interrupted, verify before asking for a retry.
+  } catch (r2Error) {
+    // R2 is the preferred destination. If its browser upload is blocked by
+    // CORS/network conditions, preserve the existing working Supabase TUS path.
+    // First check if R2 actually received the object despite a lost response.
+    let r2Verified = false;
     try {
       const accessToken = await getFreshAdminAccessToken();
       if (pending.r2Key) {
@@ -3809,30 +3846,65 @@ async function runApkUploadFlow() {
           accessToken
         });
         if (verified) {
+          r2Verified = true;
           pending.uploaded = true;
-          pending.publicUrl = pending.downloadUrl || `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(pending.r2Key)}`;
-          pending.downloadUrl = pending.publicUrl;
+          pending.storageProvider = 'r2';
+          pending.downloadUrl = pending.downloadUrl || `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(pending.r2Key)}`;
+          pending.publicUrl = pending.downloadUrl;
           els.verDownloadUrl.value = pending.downloadUrl;
           els.verFileSize.value = String(file.size);
           setApkProgressUI(file.size, file.size, 'اكتمل الرفع (تم التحقق)');
           updateVersionFileHelpers();
           els.apkRetryBtn.classList.add('hidden');
-          els.apkUploadVerificationNote.textContent = 'اكتمل الرفع وتم التحقق من الملف في R2 رغم انقطاع استجابة الرفع.';
+          els.apkUploadVerificationNote.textContent = 'تم التحقق من وجود الملف في Cloudflare R2 رغم انقطاع استجابة الرفع.';
           els.apkUploadVerificationNote.classList.remove('hidden');
-          showAlert(els.apkUploadStatus, 'تم العثور على الملف والتحقق منه في R2. يمكنك متابعة حفظ الإصدار.', 'success');
-          return;
+          showAlert(els.apkUploadStatus, 'تم رفع الملف والتحقق منه في R2. يمكنك متابعة حفظ الإصدار.', 'success');
         }
       }
     } catch (verifyError) {
       console.warn('R2 post-upload verification failed:', verifyError?.message || verifyError);
     }
 
-    const classified = classifyStorageError(err, 'ملف APK');
-    els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
-    showAlert(els.apkUploadStatus, classified.message, 'error');
-    els.apkUploadVerificationNote.textContent = 'لم يكتمل التحقق من وجود الملف في R2. بيانات النموذج محفوظة ويمكنك إعادة المحاولة.';
-    els.apkUploadVerificationNote.classList.remove('hidden');
-    if (pending.file) els.apkRetryBtn.classList.remove('hidden');
+    if (!r2Verified) {
+      try {
+        const accessToken = await getFreshAdminAccessToken();
+        setApkProgressUI(0, file.size, 'تعذر الوصول إلى R2؛ جاري استخدام مسار التخزين الاحتياطي...');
+        const fallbackUrl = await uploadApkToLegacySupabase({
+          pending,
+          file,
+          accessToken,
+          onProgress: (loaded, total) => setApkProgressUI(
+            loaded,
+            total,
+            'جاري رفع ملف APK إلى التخزين الاحتياطي...'
+          )
+        });
+
+        pending.uploaded = true;
+        pending.storageProvider = 'supabase';
+        pending.publicUrl = fallbackUrl;
+        pending.downloadUrl = fallbackUrl;
+        els.verDownloadUrl.value = fallbackUrl;
+        els.verFileSize.value = String(file.size);
+        setApkProgressUI(file.size, file.size, 'اكتمل الرفع عبر التخزين الاحتياطي');
+        updateVersionFileHelpers();
+        els.apkRetryBtn.classList.add('hidden');
+        els.apkUploadVerificationNote.textContent = 'تم حفظ الملف والتحقق منه في Supabase Storage بعد تعذر الاتصال بـR2. رابط التنزيل متوافق مع الموقع والتحديثات الحالية.';
+        els.apkUploadVerificationNote.classList.remove('hidden');
+        showAlert(els.apkUploadStatus, 'تعذر الوصول إلى Cloudflare R2 مؤقتاً، لذلك تم رفع الملف تلقائياً إلى التخزين الاحتياطي. تم التحقق من الملف ويمكنك حفظ الإصدار بأمان.', 'success');
+      } catch (fallbackError) {
+        console.error('Both R2 and Supabase APK upload paths failed:', {
+          r2: r2Error?.message || r2Error,
+          fallback: fallbackError?.message || fallbackError
+        });
+        const classified = classifyStorageError(fallbackError, 'ملف APK');
+        els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
+        showAlert(els.apkUploadStatus, classified.message, 'error');
+        els.apkUploadVerificationNote.textContent = 'لم ينجح الرفع إلى R2 أو التخزين الاحتياطي. بيانات النموذج والملف المختار محفوظة ويمكنك إعادة المحاولة.';
+        els.apkUploadVerificationNote.classList.remove('hidden');
+        if (pending.file) els.apkRetryBtn.classList.remove('hidden');
+      }
+    }
   } finally {
     state.isUploading = false;
     updateVersionUploadState();
