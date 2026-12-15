@@ -13,7 +13,7 @@ const APK_MIME = 'application/vnd.android.package-archive';
 
 async function requireAdmin(req) {
   const header = String(req.headers?.authorization || '');
-  const match = /^Bearer\\s+(.+)$/i.exec(header);
+  const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) return false;
 
   const cfg = getSupabaseConfig();
