@@ -1,5 +1,28 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
 import { lucideIcon, hydrateLucideIcons } from './icons.js';
+import {
+  SOCIAL_PLATFORMS,
+  normalizePlatformKey,
+  getSocialPlatformMeta,
+  getSocialDisplayLabel,
+  renderSocialBrandIcon,
+  validateAndFormatSocialValue,
+  normalizeSocialLinksData,
+  serializeSocialLinksData
+} from './social-icons.js';
+import {
+  DEFAULT_PLATFORM_SETTINGS,
+  THEME_PRESETS,
+  FONT_OPTIONS,
+  DESIGN_SECTIONS_META,
+  PROPOSED_PLATFORM_SETTINGS_SQL,
+  createDefaultPlatformSettings,
+  sanitizeHexColor,
+  normalizePlatformSettings,
+  buildCssVarsForSettings,
+  ensureFontLoaded,
+  writeCachedPlatformSettings
+} from './platform-theme.js';
 
 const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_ICON_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -47,12 +70,12 @@ const TAB_META = {
     subtitle: 'نشر الإصدارات المعلقة ومتابعة آخر تحديث لكل تطبيق'
   },
   platform: {
-    title: 'إعدادات المنصة',
-    subtitle: 'ضبط طريقة العرض الافتراضية وترتيب التطبيقات المميزة'
+    title: 'إعدادات تصميم المنصة',
+    subtitle: 'ضبط الألوان، الثيم الافتراضي، الخطوط، الأقسام، مكونات الواجهة، وطريقة العرض'
   },
   profile: {
     title: 'ملف المطور',
-    subtitle: 'إدارة الصورة الشخصية والنبذة وقنوات التواصل'
+    subtitle: 'إدارة الصورة الشخصية والنبذة وقنوات التواصل وروابط المنصات'
   }
 };
 
@@ -476,6 +499,15 @@ const state = {
   versions: [],
   developerSettings: null,
   profileTableMissing: false,
+  platformTableMissing: false,
+  developerSocialLinks: [],
+  editingSocialId: null,
+  platformSettings: createDefaultPlatformSettings(),
+  draftPlatformSettings: createDefaultPlatformSettings(),
+  designTab: 'colors',
+  designPaletteMode: 'dark',
+  previewViewport: 'desktop',
+  previewTheme: 'dark',
   activeTab: 'overview',
   listViewMode: 'list',
   selectedVersionAppId: '',
@@ -666,6 +698,8 @@ const els = {
 
   profileSchemaNotice: document.getElementById('profileSchemaNotice'),
   copyProfileSqlBtn: document.getElementById('copyProfileSqlBtn'),
+  platformDesignSchemaNotice: document.getElementById('platformDesignSchemaNotice'),
+  copyPlatformSqlBtn: document.getElementById('copyPlatformSqlBtn'),
   developerProfileForm: document.getElementById('developerProfileForm'),
   devDisplayName: document.getElementById('devDisplayName'),
   devHeadline: document.getElementById('devHeadline'),
@@ -686,15 +720,52 @@ const els = {
   devPhone: document.getElementById('devPhone'),
   devWhatsapp: document.getElementById('devWhatsapp'),
   devDefaultViewMode: document.getElementById('devDefaultViewMode'),
-  devGithubUrl: document.getElementById('devGithubUrl'),
-  devLinkedinUrl: document.getElementById('devLinkedinUrl'),
-  devXUrl: document.getElementById('devXUrl'),
-  devTelegramUrl: document.getElementById('devTelegramUrl'),
-  devWebsiteUrl: document.getElementById('devWebsiteUrl'),
+  socialNewPlatformIcon: document.getElementById('socialNewPlatformIcon'),
+  socialNewPlatform: document.getElementById('socialNewPlatform'),
+  socialNewUrl: document.getElementById('socialNewUrl'),
+  socialNewLabel: document.getElementById('socialNewLabel'),
+  socialAddOrUpdateBtn: document.getElementById('socialAddOrUpdateBtn'),
+  socialCancelEditBtn: document.getElementById('socialCancelEditBtn'),
+  socialFormAlert: document.getElementById('socialFormAlert'),
+  socialLinksCountBadge: document.getElementById('socialLinksCountBadge'),
+  socialLinksList: document.getElementById('socialLinksList'),
   devProfileSaveBtn: document.getElementById('devProfileSaveBtn'),
   platformViewForm: document.getElementById('platformViewForm'),
   platformDefaultViewSelect: document.getElementById('platformDefaultViewSelect'),
   platformViewSaveBtn: document.getElementById('platformViewSaveBtn'),
+  platformDesignCard: document.getElementById('platformDesignCard'),
+  designControlTabs: document.getElementById('designControlTabs'),
+  designCustomizeColors: document.getElementById('designCustomizeColors'),
+  designPaletteModeSwitch: document.getElementById('designPaletteModeSwitch'),
+  designPresetGrid: document.getElementById('designPresetGrid'),
+  designColorInputsGrid: document.getElementById('designColorInputsGrid'),
+  designDefaultTheme: document.getElementById('designDefaultTheme'),
+  designAllowPublicThemeSwitch: document.getElementById('designAllowPublicThemeSwitch'),
+  designMainFont: document.getElementById('designMainFont'),
+  designHeadingFont: document.getElementById('designHeadingFont'),
+  designBodyFont: document.getElementById('designBodyFont'),
+  designBaseFontSize: document.getElementById('designBaseFontSize'),
+  designBaseFontSizeVal: document.getElementById('designBaseFontSizeVal'),
+  designHeadingWeight: document.getElementById('designHeadingWeight'),
+  designBodyWeight: document.getElementById('designBodyWeight'),
+  designSectionsList: document.getElementById('designSectionsList'),
+  designBorderRadius: document.getElementById('designBorderRadius'),
+  designBorderRadiusVal: document.getElementById('designBorderRadiusVal'),
+  designRadiusPresets: document.getElementById('designRadiusPresets'),
+  designCardStyle: document.getElementById('designCardStyle'),
+  designButtonStyle: document.getElementById('designButtonStyle'),
+  designCardShadow: document.getElementById('designCardShadow'),
+  designSpacingScale: document.getElementById('designSpacingScale'),
+  designHeaderStyle: document.getElementById('designHeaderStyle'),
+  designNavigationStyle: document.getElementById('designNavigationStyle'),
+  designImagePresentation: document.getElementById('designImagePresentation'),
+  previewModeButtons: document.getElementById('previewModeButtons'),
+  previewThemeToggleButtons: document.getElementById('previewThemeToggleButtons'),
+  websiteAppearancePreviewHost: document.getElementById('websiteAppearancePreviewHost'),
+  platformDesignAlert: document.getElementById('platformDesignAlert'),
+  previewPlatformDesignBtn: document.getElementById('previewPlatformDesignBtn'),
+  savePlatformDesignBtn: document.getElementById('savePlatformDesignBtn'),
+  resetPlatformDesignBtn: document.getElementById('resetPlatformDesignBtn'),
   featuredOrderCount: document.getElementById('featuredOrderCount'),
   featuredOrderList: document.getElementById('featuredOrderList'),
   updatesPendingList: document.getElementById('updatesPendingList'),
@@ -1294,7 +1365,7 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
   }
 
   try {
-    const [catRes, appRes, verRes, devRes] = await Promise.all([
+    const [catRes, appRes, verRes, devRes, platRes] = await Promise.all([
       supabase
         .from('categories')
         .select('id, name, name_en, slug, description, icon, sort_order, created_at')
@@ -1312,6 +1383,11 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
       supabase
         .from('developer_settings')
         .select('id, display_name, headline, bio, avatar_url, skills, email, phone, whatsapp, social_links, default_view_mode, updated_at')
+        .eq('id', 1)
+        .maybeSingle(),
+      supabase
+        .from('platform_settings')
+        .select('id, settings, updated_at')
         .eq('id', 1)
         .maybeSingle()
     ]);
@@ -1338,6 +1414,23 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
     } else {
       state.profileTableMissing = false;
       state.developerSettings = devRes.data || null;
+    }
+
+    if (platRes.error) {
+      if (isMissingRelationError(platRes.error)) {
+        state.platformTableMissing = true;
+      } else {
+        console.warn('Platform settings query warning:', platRes.error.message);
+        state.platformTableMissing = false;
+      }
+      state.platformSettings = createDefaultPlatformSettings();
+      state.draftPlatformSettings = createDefaultPlatformSettings();
+    } else {
+      state.platformTableMissing = false;
+      const loaded = normalizePlatformSettings(platRes.data?.settings || DEFAULT_PLATFORM_SETTINGS);
+      state.platformSettings = loaded;
+      state.draftPlatformSettings = normalizePlatformSettings(loaded);
+      writeCachedPlatformSettings(loaded);
     }
 
     state.categories = catRes.data ?? [];
@@ -1381,6 +1474,8 @@ function renderAll() {
   updateAppIconPreview();
   updateVersionFileHelpers();
   populateDeveloperProfileForm();
+  renderDesignControlCenter();
+  renderWebsiteAppearancePreview();
   renderFeaturedOrderList();
   applyAdminListViewMode(state.listViewMode, false);
 }
@@ -2973,13 +3068,82 @@ function updateDevAvatarPreview() {
   els.devAvatarRemoveBtn.classList.toggle('hidden', !href);
 }
 
+function syncSocialPlatformSelectOptions() {
+  if (!els.socialNewPlatform) return;
+  if (!els.socialNewPlatform.options.length) {
+    els.socialNewPlatform.innerHTML = SOCIAL_PLATFORMS.map(
+      (p) => `<option value="${escapeHTML(p.key)}">${escapeHTML(p.labelAr)}</option>`
+    ).join('');
+  }
+  const key = normalizePlatformKey(els.socialNewPlatform.value || 'github');
+  const meta = getSocialPlatformMeta(key);
+  if (els.socialNewPlatformIcon) {
+    els.socialNewPlatformIcon.innerHTML = renderSocialBrandIcon(key, { size: 17 });
+  }
+  if (els.socialNewUrl) {
+    els.socialNewUrl.placeholder = meta.placeholder || 'https://...';
+  }
+}
+
+function resetSocialLinkInputBar() {
+  state.editingSocialId = null;
+  if (els.socialNewUrl) els.socialNewUrl.value = '';
+  if (els.socialNewLabel) els.socialNewLabel.value = '';
+  if (els.socialAddOrUpdateBtn) els.socialAddOrUpdateBtn.textContent = 'إضافة رابط';
+  if (els.socialCancelEditBtn) els.socialCancelEditBtn.classList.add('hidden');
+  showAlert(els.socialFormAlert, '');
+  syncSocialPlatformSelectOptions();
+}
+
+function renderSocialLinksManager() {
+  syncSocialPlatformSelectOptions();
+  if (!els.socialLinksList) return;
+
+  const list = state.developerSocialLinks || [];
+  if (els.socialLinksCountBadge) {
+    const activeCount = list.filter((item) => item.enabled !== false).length;
+    els.socialLinksCountBadge.textContent = `${activeCount} / ${list.length}`;
+  }
+
+  if (!list.length) {
+    els.socialLinksList.innerHTML = '<div class="empty-box" style="padding:14px">لم تتم إضافة روابط اجتماعية بعد. اختر منصة من الأعلى وأضف رابطك.</div>';
+    return;
+  }
+
+  els.socialLinksList.innerHTML = list.map((item, idx) => {
+    const meta = getSocialPlatformMeta(item.platform);
+    const displayLabel = getSocialDisplayLabel(item, 'ar');
+    const isEnabled = item.enabled !== false;
+    return `
+      <div class="social-admin-row ${isEnabled ? '' : 'is-disabled'}" data-social-id="${escapeHTML(item.id)}">
+        <div class="social-admin-main">
+          <span class="social-admin-badge">${renderSocialBrandIcon(item.platform, { size: 17 })}</span>
+          <div class="social-admin-meta">
+            <strong>${escapeHTML(displayLabel)}${item.label ? ` <small style="color:var(--muted);font-weight:500">(${escapeHTML(meta.labelAr)})</small>` : ''}</strong>
+            <span class="ltr-text">${escapeHTML(item.url)}</span>
+          </div>
+        </div>
+        <div class="social-admin-controls">
+          <button type="button" class="btn btn-sm ${isEnabled ? 'btn-success' : 'btn-secondary'}" data-social-toggle="${escapeHTML(item.id)}" title="${isEnabled ? 'إخفاء مؤقتاً' : 'تفعيل العرض'}">
+            ${isEnabled ? 'مفعّل' : 'مخفي'}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-social-move="-1" data-social-id="${escapeHTML(item.id)}" ${idx === 0 ? 'disabled' : ''} title="تحريك للأعلى">↑</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-social-move="1" data-social-id="${escapeHTML(item.id)}" ${idx === list.length - 1 ? 'disabled' : ''} title="تحريك للأسفل">↓</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-social-edit="${escapeHTML(item.id)}">تعديل</button>
+          <button type="button" class="btn btn-danger btn-sm" data-social-delete="${escapeHTML(item.id)}">حذف</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 function populateDeveloperProfileForm() {
   if (!els.developerProfileForm) return;
   if (els.profileSchemaNotice) {
     els.profileSchemaNotice.classList.toggle('hidden', !state.profileTableMissing);
   }
   const s = state.developerSettings || {};
-  const socials = s.social_links && typeof s.social_links === 'object' ? s.social_links : {};
+  state.developerSocialLinks = normalizeSocialLinksData(s.social_links);
   els.devDisplayName.value = s.display_name || 'Nasser Mokhter';
   els.devHeadline.value = s.headline || '';
   els.devAvatarUrl.value = s.avatar_url || '';
@@ -2992,11 +3156,8 @@ function populateDeveloperProfileForm() {
   if (els.platformDefaultViewSelect) {
     els.platformDefaultViewSelect.value = els.devDefaultViewMode.value;
   }
-  els.devGithubUrl.value = socials.github || '';
-  els.devLinkedinUrl.value = socials.linkedin || '';
-  els.devXUrl.value = socials.x || '';
-  els.devTelegramUrl.value = socials.telegram || '';
-  els.devWebsiteUrl.value = socials.website || '';
+  resetSocialLinkInputBar();
+  renderSocialLinksManager();
   updateDevAvatarPreview();
 }
 
@@ -3912,9 +4073,6 @@ function getOrCreatePendingApkUpload(app, file) {
     fileKey,
     file,
     objectPath,
-    r2Key: '',
-    downloadUrl: '',
-    storageProvider: '',
     publicUrl: '',
     uploaded: false
   };
@@ -3930,104 +4088,6 @@ function setApkProgressUI(loaded, total, labelText = 'جاري الرفع...') {
   els.apkProgressText.textContent = total > 0
     ? `تم رفع ${formatFileSize(loaded)} من ${formatFileSize(total)}`
     : 'جاري تهيئة الاتصال...';
-}
-
-function uploadToR2WithXHR({ uploadUrl, file, mimeType, timeoutMs, onProgress }) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', uploadUrl, true);
-    xhr.timeout = timeoutMs || 10 * 60 * 1000;
-    xhr.setRequestHeader('Content-Type', mimeType);
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0 && typeof onProgress === 'function') {
-        onProgress(event.loaded, event.total);
-      }
-    };
-
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-        return;
-      }
-      const err = new Error(`R2 upload failed (HTTP ${xhr.status})`);
-      err.status = xhr.status;
-      err.responseText = xhr.responseText;
-      reject(err);
-    };
-    xhr.onerror = () => {
-      const err = new Error('Network error while uploading APK to R2');
-      err.kind = 'network';
-      reject(err);
-    };
-    xhr.ontimeout = () => {
-      const err = new Error('R2 upload timed out');
-      err.kind = 'timeout';
-      reject(err);
-    };
-    xhr.onabort = () => reject(new Error('تم إلغاء عملية الرفع.'));
-    xhr.send(file);
-  });
-}
-
-async function verifyR2ApkUpload({ key, appId, fileSize, accessToken }) {
-  const response = await fetch('/api/r2-verify', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`
-    },
-    body: JSON.stringify({
-      key,
-      app_id: appId,
-      file_size: fileSize
-    }),
-    cache: 'no-store'
-  });
-
-  let data = {};
-  try { data = await response.json(); } catch { /* handled below */ }
-
-  if (response.status === 404) return null;
-  if (!response.ok || data.ok !== true) {
-    const error = new Error(data.error || 'تعذر التحقق من الملف في R2.');
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
-
-async function uploadApkToLegacySupabase({ pending, file, accessToken, onProgress }) {
-  const existing = await checkStorageObjectExists(pending.objectPath, file.size);
-  if (existing.exists && existing.sizeMatches) {
-    return existing.publicUrl;
-  }
-  if (existing.exists && !existing.sizeMatches) {
-    throw Object.assign(new Error('A different file already exists at the fallback path.'), { status: 409 });
-  }
-
-  try {
-    await uploadViaTus(pending.objectPath, file, accessToken, onProgress);
-  } catch (tusErr) {
-    if (!tusErr || tusErr.message !== 'TUS_UNAVAILABLE') {
-      throw tusErr;
-    }
-    await uploadFormDataWithXHR({
-      objectPath: pending.objectPath,
-      fileOrBlob: file,
-      fileName: sanitizeFileName(file.name),
-      mimeType: file.type || 'application/vnd.android.package-archive',
-      accessToken,
-      timeoutMs: XHR_UPLOAD_TIMEOUT_MS,
-      onProgress
-    });
-  }
-
-  const verified = await checkStorageObjectExists(pending.objectPath, file.size);
-  if (!verified.exists || !verified.sizeMatches || !verified.publicUrl) {
-    throw new Error('Supabase fallback upload could not be verified.');
-  }
-  return verified.publicUrl;
 }
 
 async function runApkUploadFlow() {
@@ -4067,7 +4127,6 @@ async function runApkUploadFlow() {
   }
 
   const pending = getOrCreatePendingApkUpload(app, file);
-  const mimeType = 'application/vnd.android.package-archive';
 
   state.isUploading = true;
   els.apkUploadBtn.disabled = true;
@@ -4079,159 +4138,96 @@ async function runApkUploadFlow() {
     await ensurePreUploadConditions();
     const accessToken = await getFreshAdminAccessToken();
 
-    if (pending.r2Key) {
-      const alreadyUploaded = await verifyR2ApkUpload({
-        key: pending.r2Key,
-        appId: app.id,
-        fileSize: file.size,
-        accessToken
+    // Prevent creating duplicate files on retry: check if this exact objectPath already finished uploading
+    const existingCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (existingCheck.exists && existingCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = existingCheck.publicUrl;
+      els.verDownloadUrl.value = existingCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'تم التحقق من الرفع مسبقاً');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تم التأكد أن الملف مرفوع بالفعل على المسار نفسه في Storage.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'الملف مرفوع بالفعل على الخادم، وتمت تعبئة رابط التنزيل دون إنشاء نسخة مكررة.', 'success');
+      return;
+    }
+
+    if (existingCheck.exists && !existingCheck.sizeMatches) {
+      throw Object.assign(new Error('Conflict on existing path'), { status: 409 });
+    }
+
+    setApkProgressUI(0, file.size, 'جاري الرفع عبر البروتوكول المستأنف...');
+
+    try {
+      await uploadViaTus(pending.objectPath, file, accessToken, (loaded, total) => {
+        setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
       });
-      if (alreadyUploaded) {
-        pending.uploaded = true;
-        pending.storageProvider = 'r2';
-        pending.downloadUrl = `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(pending.r2Key)}`;
-        pending.publicUrl = pending.downloadUrl;
-        els.verDownloadUrl.value = pending.downloadUrl;
-        els.verFileSize.value = String(file.size);
-        setApkProgressUI(file.size, file.size, 'تم التحقق من الملف الموجود في R2');
-        updateVersionFileHelpers();
-        els.apkRetryBtn.classList.add('hidden');
-        els.apkUploadVerificationNote.textContent = 'حالة الملف: تم رفعه والتحقق من حجمه في Cloudflare R2.';
-        els.apkUploadVerificationNote.classList.remove('hidden');
-        showAlert(els.apkUploadStatus, 'الملف موجود بالفعل في R2 وتمت تعبئة رابط التنزيل الرسمي.', 'success');
-        return;
+    } catch (tusErr) {
+      if (tusErr && tusErr.message === 'TUS_UNAVAILABLE') {
+        setApkProgressUI(0, file.size, 'جاري الرفع عبر FormData...');
+        await uploadFormDataWithXHR({
+          objectPath: pending.objectPath,
+          fileOrBlob: file,
+          fileName: sanitizeFileName(file.name),
+          mimeType: file.type || 'application/vnd.android.package-archive',
+          accessToken,
+          timeoutMs: XHR_UPLOAD_TIMEOUT_MS,
+          onProgress: (loaded, total) => {
+            setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
+          }
+        });
+      } else {
+        throw tusErr;
       }
     }
 
-    const uploadUrlResponse = await fetch('/api/r2-upload-url', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`
-      },
-      body: JSON.stringify({
-        app_id: app.id,
-        file_size: file.size,
-        content_type: mimeType,
-        file_name: sanitizeFileName(file.name),
-        version: els.verNumber.value || 'release',
-        key: pending.r2Key || undefined
-      }),
-      cache: 'no-store'
-    });
-
-    let uploadData = {};
-    try { uploadData = await uploadUrlResponse.json(); } catch { /* handled below */ }
-    if (!uploadUrlResponse.ok || uploadData.ok !== true || !uploadData.upload_url || !uploadData.key) {
-      throw new Error(uploadData.error || 'تعذر تجهيز رابط الرفع الآمن إلى R2.');
-    }
-
-    pending.r2Key = uploadData.key;
-    pending.downloadUrl = uploadData.download_url;
-
-    setApkProgressUI(0, file.size, 'جاري رفع ملف APK إلى Cloudflare R2...');
-    await uploadToR2WithXHR({
-      uploadUrl: uploadData.upload_url,
-      file,
-      mimeType,
-      timeoutMs: 10 * 60 * 1000,
-      onProgress: (loaded, total) => setApkProgressUI(loaded, total, 'جاري رفع ملف APK إلى R2...')
-    });
-
-    const verified = await verifyR2ApkUpload({
-      key: pending.r2Key,
-      appId: app.id,
-      fileSize: file.size,
-      accessToken
-    });
-    if (!verified) {
-      throw new Error('انتهى الرفع لكن لم يتم العثور على الملف عند التحقق في R2.');
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم الرفع لكن تعذر إنشاء الرابط العام للملف.');
     }
 
     pending.uploaded = true;
-    pending.storageProvider = 'r2';
-    pending.publicUrl = pending.downloadUrl;
-    els.verDownloadUrl.value = pending.downloadUrl;
+    pending.publicUrl = pubData.publicUrl;
+    els.verDownloadUrl.value = pubData.publicUrl;
     els.verFileSize.value = String(file.size);
-    setApkProgressUI(file.size, file.size, 'اكتمل الرفع والتحقق');
+    setApkProgressUI(file.size, file.size, 'اكتمل الرفع');
     updateVersionFileHelpers();
     els.apkRetryBtn.classList.add('hidden');
-    els.apkUploadVerificationNote.textContent = `حالة الملف: تم التحقق من حفظ ${formatFileSize(file.size)} في Cloudflare R2. رابط التنزيل يبقى عبر منصة Nasser Apps.`;
+    els.apkUploadVerificationNote.textContent = `حالة الملف: تم الحفظ بنجاح في Storage (${pending.objectPath}).`;
     els.apkUploadVerificationNote.classList.remove('hidden');
-    showAlert(els.apkUploadStatus, 'تم رفع ملف APK إلى R2 والتحقق من حجمه. يمكنك الآن حفظ الإصدار كمسودة ثم نشره بالطريقة المعتادة.', 'success');
-  } catch (r2Error) {
-    // R2 is the preferred destination. If its browser upload is blocked by
-    // CORS/network conditions, preserve the existing working Supabase TUS path.
-    // First check if R2 actually received the object despite a lost response.
-    let r2Verified = false;
-    try {
-      const accessToken = await getFreshAdminAccessToken();
-      if (pending.r2Key) {
-        const verified = await verifyR2ApkUpload({
-          key: pending.r2Key,
-          appId: app.id,
-          fileSize: file.size,
-          accessToken
-        });
-        if (verified) {
-          r2Verified = true;
-          pending.uploaded = true;
-          pending.storageProvider = 'r2';
-          pending.downloadUrl = pending.downloadUrl || `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(pending.r2Key)}`;
-          pending.publicUrl = pending.downloadUrl;
-          els.verDownloadUrl.value = pending.downloadUrl;
-          els.verFileSize.value = String(file.size);
-          setApkProgressUI(file.size, file.size, 'اكتمل الرفع (تم التحقق)');
-          updateVersionFileHelpers();
-          els.apkRetryBtn.classList.add('hidden');
-          els.apkUploadVerificationNote.textContent = 'تم التحقق من وجود الملف في Cloudflare R2 رغم انقطاع استجابة الرفع.';
-          els.apkUploadVerificationNote.classList.remove('hidden');
-          showAlert(els.apkUploadStatus, 'تم رفع الملف والتحقق منه في R2. يمكنك متابعة حفظ الإصدار.', 'success');
-        }
-      }
-    } catch (verifyError) {
-      console.warn('R2 post-upload verification failed:', verifyError?.message || verifyError);
+    showAlert(els.apkUploadStatus, 'تم رفع ملف APK بنجاح وتعبئة رابط التنزيل العام وحجم الملف.', 'success');
+  } catch (err) {
+    // Check whether the file actually reached Storage before failing
+    const postCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (postCheck.exists && postCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = postCheck.publicUrl;
+      els.verDownloadUrl.value = postCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'اكتمل الرفع (تم التحقق)');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: انقطع الاستجابة بعد اكتمال الرفع، وتم التحقق من وجود الملف في Storage وتعبئة الرابط.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'وصل الملف إلى الخادم بنجاح رغم انقطاع الاتصال اللحظي، وتم تعبئة رابط التنزيل.', 'success');
+      return;
     }
 
-    if (!r2Verified) {
-      try {
-        const accessToken = await getFreshAdminAccessToken();
-        setApkProgressUI(0, file.size, 'تعذر الوصول إلى R2؛ جاري استخدام مسار التخزين الاحتياطي...');
-        const fallbackUrl = await uploadApkToLegacySupabase({
-          pending,
-          file,
-          accessToken,
-          onProgress: (loaded, total) => setApkProgressUI(
-            loaded,
-            total,
-            'جاري رفع ملف APK إلى التخزين الاحتياطي...'
-          )
-        });
+    const classified = classifyStorageError(err, 'ملف APK');
+    els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
+    showAlert(els.apkUploadStatus, classified.message, 'error');
 
-        pending.uploaded = true;
-        pending.storageProvider = 'supabase';
-        pending.publicUrl = fallbackUrl;
-        pending.downloadUrl = fallbackUrl;
-        els.verDownloadUrl.value = fallbackUrl;
-        els.verFileSize.value = String(file.size);
-        setApkProgressUI(file.size, file.size, 'اكتمل الرفع عبر التخزين الاحتياطي');
-        updateVersionFileHelpers();
-        els.apkRetryBtn.classList.add('hidden');
-        els.apkUploadVerificationNote.textContent = 'تم حفظ الملف والتحقق منه في Supabase Storage بعد تعذر الاتصال بـR2. رابط التنزيل متوافق مع الموقع والتحديثات الحالية.';
-        els.apkUploadVerificationNote.classList.remove('hidden');
-        showAlert(els.apkUploadStatus, 'تعذر الوصول إلى Cloudflare R2 مؤقتاً، لذلك تم رفع الملف تلقائياً إلى التخزين الاحتياطي. تم التحقق من الملف ويمكنك حفظ الإصدار بأمان.', 'success');
-      } catch (fallbackError) {
-        console.error('Both R2 and Supabase APK upload paths failed:', {
-          r2: r2Error?.message || r2Error,
-          fallback: fallbackError?.message || fallbackError
-        });
-        const classified = classifyStorageError(fallbackError, 'ملف APK');
-        els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
-        showAlert(els.apkUploadStatus, classified.message, 'error');
-        els.apkUploadVerificationNote.textContent = 'لم ينجح الرفع إلى R2 أو التخزين الاحتياطي. بيانات النموذج والملف المختار محفوظة ويمكنك إعادة المحاولة.';
-        els.apkUploadVerificationNote.classList.remove('hidden');
-        if (pending.file) els.apkRetryBtn.classList.remove('hidden');
-      }
+    if (postCheck.checked && !postCheck.exists) {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: لم يكتمل حفظ الملف في Storage بعد. بيانات النموذج محفوظة ويمكنك الضغط على إعادة المحاولة.';
+    } else {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تعذر التحقق من الخادم بسبب انقطاع الاتصال. بيانات النموذج محفوظة ويمكنك إعادة المحاولة.';
+    }
+    els.apkUploadVerificationNote.classList.remove('hidden');
+
+    if (pending.file) {
+      els.apkRetryBtn.classList.remove('hidden');
     }
   } finally {
     state.isUploading = false;
@@ -4647,6 +4643,133 @@ if (els.copyProfileSqlBtn) {
     }
   });
 }
+
+if (els.copyPlatformSqlBtn) {
+  els.copyPlatformSqlBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(PROPOSED_PLATFORM_SETTINGS_SQL);
+      showGlobalAlert('تم نسخ كود SQL لإنشاء جدول platform_settings.', 'success');
+    } catch {
+      showGlobalAlert('تعذر النسخ التلقائي — راجع ملف platform_settings_migration.sql.', 'warning');
+    }
+  });
+}
+
+if (els.socialNewPlatform) {
+  els.socialNewPlatform.addEventListener('change', () => {
+    syncSocialPlatformSelectOptions();
+  });
+}
+
+if (els.socialAddOrUpdateBtn) {
+  els.socialAddOrUpdateBtn.addEventListener('click', () => {
+    showAlert(els.socialFormAlert, '');
+    const platform = normalizePlatformKey(els.socialNewPlatform?.value || 'other');
+    const rawUrl = (els.socialNewUrl?.value || '').trim();
+    const customLabel = (els.socialNewLabel?.value || '').trim();
+    const check = validateAndFormatSocialValue(platform, rawUrl);
+    if (!check.valid) {
+      showAlert(els.socialFormAlert, check.error, 'error');
+      return;
+    }
+
+    if (state.editingSocialId) {
+      state.developerSocialLinks = state.developerSocialLinks.map((item) => {
+        if (String(item.id) !== String(state.editingSocialId)) return item;
+        return {
+          ...item,
+          platform,
+          url: check.value,
+          href: check.href,
+          isExternal: check.isExternal,
+          label: customLabel
+        };
+      });
+    } else {
+      const nextOrder = state.developerSocialLinks.length + 1;
+      const newId = `${platform}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      state.developerSocialLinks.push({
+        id: newId,
+        platform,
+        url: check.value,
+        href: check.href,
+        isExternal: check.isExternal,
+        label: customLabel,
+        enabled: true,
+        order: nextOrder
+      });
+    }
+
+    state.developerSocialLinks = state.developerSocialLinks.map((item, i) => ({ ...item, order: i + 1 }));
+    resetSocialLinkInputBar();
+    renderSocialLinksManager();
+  });
+}
+
+if (els.socialCancelEditBtn) {
+  els.socialCancelEditBtn.addEventListener('click', () => {
+    resetSocialLinkInputBar();
+  });
+}
+
+if (els.socialLinksList) {
+  els.socialLinksList.addEventListener('click', (e) => {
+    const toggleBtn = e.target.closest('[data-social-toggle]');
+    if (toggleBtn) {
+      const id = toggleBtn.getAttribute('data-social-toggle');
+      state.developerSocialLinks = state.developerSocialLinks.map((item) => (
+        String(item.id) === String(id) ? { ...item, enabled: item.enabled === false } : item
+      ));
+      renderSocialLinksManager();
+      return;
+    }
+
+    const moveBtn = e.target.closest('[data-social-move]');
+    if (moveBtn) {
+      const id = moveBtn.getAttribute('data-social-id');
+      const delta = Number(moveBtn.getAttribute('data-social-move'));
+      const list = [...state.developerSocialLinks];
+      const idx = list.findIndex((item) => String(item.id) === String(id));
+      const targetIdx = idx + delta;
+      if (idx >= 0 && targetIdx >= 0 && targetIdx < list.length) {
+        const [moved] = list.splice(idx, 1);
+        list.splice(targetIdx, 0, moved);
+        state.developerSocialLinks = list.map((item, i) => ({ ...item, order: i + 1 }));
+        renderSocialLinksManager();
+      }
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-social-edit]');
+    if (editBtn) {
+      const id = editBtn.getAttribute('data-social-edit');
+      const found = state.developerSocialLinks.find((item) => String(item.id) === String(id));
+      if (!found) return;
+      state.editingSocialId = found.id;
+      if (els.socialNewPlatform) els.socialNewPlatform.value = found.platform;
+      syncSocialPlatformSelectOptions();
+      if (els.socialNewUrl) els.socialNewUrl.value = found.url;
+      if (els.socialNewLabel) els.socialNewLabel.value = found.label || '';
+      if (els.socialAddOrUpdateBtn) els.socialAddOrUpdateBtn.textContent = 'تحديث الرابط';
+      if (els.socialCancelEditBtn) els.socialCancelEditBtn.classList.remove('hidden');
+      showAlert(els.socialFormAlert, '');
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-social-delete]');
+    if (delBtn) {
+      const id = delBtn.getAttribute('data-social-delete');
+      if (String(state.editingSocialId) === String(id)) {
+        resetSocialLinkInputBar();
+      }
+      state.developerSocialLinks = state.developerSocialLinks
+        .filter((item) => String(item.id) !== String(id))
+        .map((item, i) => ({ ...item, order: i + 1 }));
+      renderSocialLinksManager();
+    }
+  });
+}
+
 if (els.developerProfileForm) {
   els.developerProfileForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -4671,22 +4794,7 @@ if (els.developerProfileForm) {
         throw new Error('صيغة البريد الإلكتروني غير صالحة.');
       }
 
-      const socialInputs = {
-        github: els.devGithubUrl.value.trim(),
-        linkedin: els.devLinkedinUrl.value.trim(),
-        x: els.devXUrl.value.trim(),
-        telegram: els.devTelegramUrl.value.trim(),
-        website: els.devWebsiteUrl.value.trim()
-      };
-      const socialLinks = {};
-      for (const [k, raw] of Object.entries(socialInputs)) {
-        if (!raw) continue;
-        const checked = safeURL(raw);
-        if (!checked) {
-          throw new Error(`رابط ${k} غير صالح. يجب أن يبدأ بـ https:// أو http://`);
-        }
-        socialLinks[k] = checked;
-      }
+      const socialLinksPayload = serializeSocialLinksData(state.developerSocialLinks);
 
       const skills = els.devSkills.value
         .split(/[\n,،]+/)
@@ -4707,7 +4815,7 @@ if (els.developerProfileForm) {
         email: email || null,
         phone: els.devPhone.value.trim() || null,
         whatsapp: els.devWhatsapp.value.trim() || null,
-        social_links: socialLinks,
+        social_links: socialLinksPayload,
         default_view_mode: defaultView,
         updated_at: new Date().toISOString()
       };
@@ -4730,7 +4838,7 @@ if (els.developerProfileForm) {
       if (els.platformDefaultViewSelect) {
         els.platformDefaultViewSelect.value = defaultView;
       }
-      showGlobalAlert('تم حفظ إعدادات الملف الشخصي والمنصة بنجاح.', 'success');
+      showGlobalAlert('تم حفظ إعدادات الملف الشخصي والروابط الاجتماعية بنجاح.', 'success');
       await loadAllAdminData();
     } catch (err) {
       showGlobalAlert(`تعذر حفظ الملف الشخصي: ${err.message}`, 'error');
@@ -5746,6 +5854,639 @@ if (els.updatesLatestList) {
     updateVersionUploadState();
     renderVersionsList();
     switchTab('apk');
+  });
+}
+
+/* ==========================================================================
+   PLATFORM DESIGN CONTROL CENTER & LIVE STOREFRONT PREVIEW
+   ========================================================================== */
+const COLOR_TOKEN_LABELS = [
+  { key: 'primary', label: 'اللون الأساسي (Primary)' },
+  { key: 'secondary', label: 'اللون الثانوي (Secondary)' },
+  { key: 'accent', label: 'لون التمييز (Accent)' },
+  { key: 'background', label: 'خلفية الصفحة (Background)' },
+  { key: 'surface', label: 'خلفية البطاقات (Surface)' },
+  { key: 'text', label: 'لون النصوص الرئيسي (Text)' },
+  { key: 'muted', label: 'النصوص الثانوية (Muted)' },
+  { key: 'border', label: 'حدود البطاقات (Border)' },
+  { key: 'success', label: 'لون النجاح (Success)' },
+  { key: 'warning', label: 'لون التنبيه (Warning)' },
+  { key: 'error', label: 'لون الخطأ (Error)' }
+];
+
+const SECTION_META_MAP = new Map(DESIGN_SECTIONS_META.map((s) => [s.id, s]));
+
+function renderDesignControlCenter() {
+  if (!els.platformDesignCard) return;
+  if (els.platformDesignSchemaNotice) {
+    els.platformDesignSchemaNotice.classList.toggle('hidden', !state.platformTableMissing);
+  }
+
+  const draft = normalizePlatformSettings(state.draftPlatformSettings);
+  state.draftPlatformSettings = draft;
+
+  // Subtabs state
+  if (els.designControlTabs) {
+    els.designControlTabs.querySelectorAll('[data-design-tab]').forEach((btn) => {
+      const active = btn.dataset.designTab === state.designTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+  ['colors', 'theme', 'fonts', 'sections', 'components'].forEach((panelKey) => {
+    const panel = document.getElementById(`designPanel-${panelKey}`);
+    if (panel) panel.classList.toggle('hidden', state.designTab !== panelKey);
+  });
+
+  // Tab A: Colors
+  if (els.designCustomizeColors) {
+    els.designCustomizeColors.checked = Boolean(draft.theme.customizeColors);
+  }
+  if (els.designPaletteModeSwitch) {
+    els.designPaletteModeSwitch.querySelectorAll('[data-palette-mode]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.paletteMode === state.designPaletteMode);
+    });
+  }
+  if (els.designPresetGrid) {
+    const palMode = state.designPaletteMode === 'light' ? 'light' : 'dark';
+    els.designPresetGrid.innerHTML = THEME_PRESETS.map((preset) => {
+      const p = preset[palMode];
+      const isSelected = draft.theme.presetId === preset.id;
+      return `
+        <button type="button" class="design-preset-btn ${isSelected ? 'active' : ''}" data-design-preset="${escapeHTML(preset.id)}">
+          <span class="design-preset-swatches" aria-hidden="true">
+            <span style="background:${escapeHTML(p.primary)}"></span>
+            <span style="background:${escapeHTML(p.accent)}"></span>
+            <span style="background:${escapeHTML(p.background)}"></span>
+            <span style="background:${escapeHTML(p.surface)}"></span>
+          </span>
+          <span>${escapeHTML(preset.nameAr)}</span>
+        </button>
+      `;
+    }).join('');
+  }
+  if (els.designColorInputsGrid) {
+    const palMode = state.designPaletteMode === 'light' ? 'light' : 'dark';
+    const currentPalette = draft.theme[palMode];
+    els.designColorInputsGrid.innerHTML = COLOR_TOKEN_LABELS.map((item) => {
+      const val = sanitizeHexColor(currentPalette[item.key], '#0F766E');
+      return `
+        <div class="design-color-item">
+          <label for="colorHex-${escapeHTML(item.key)}">${escapeHTML(item.label)}</label>
+          <div class="design-color-input-row">
+            <input type="color" data-color-picker="${escapeHTML(item.key)}" value="${escapeHTML(val)}" aria-label="${escapeHTML(item.label)}">
+            <input id="colorHex-${escapeHTML(item.key)}" type="text" class="ltr-text mono" data-color-hex="${escapeHTML(item.key)}" value="${escapeHTML(val)}" maxlength="7">
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Tab B: Theme
+  if (els.designDefaultTheme) els.designDefaultTheme.value = draft.theme.defaultTheme;
+  if (els.designAllowPublicThemeSwitch) els.designAllowPublicThemeSwitch.checked = draft.theme.allowPublicThemeSwitch !== false;
+
+  // Tab C: Fonts
+  const fontOptsHtml = FONT_OPTIONS.map((f) => `<option value="${escapeHTML(f.key)}">${escapeHTML(f.labelAr)}</option>`).join('');
+  [els.designMainFont, els.designHeadingFont, els.designBodyFont].forEach((sel) => {
+    if (sel && !sel.options.length) sel.innerHTML = fontOptsHtml;
+  });
+  if (els.designMainFont) els.designMainFont.value = draft.typography.mainFont;
+  if (els.designHeadingFont) els.designHeadingFont.value = draft.typography.headingFont;
+  if (els.designBodyFont) els.designBodyFont.value = draft.typography.bodyFont;
+  if (els.designBaseFontSize) els.designBaseFontSize.value = String(draft.typography.baseFontSize);
+  if (els.designBaseFontSizeVal) els.designBaseFontSizeVal.textContent = `${draft.typography.baseFontSize}px`;
+  if (els.designHeadingWeight) els.designHeadingWeight.value = String(draft.typography.headingWeight);
+  if (els.designBodyWeight) els.designBodyWeight.value = String(draft.typography.bodyWeight);
+
+  // Tab D: Sections
+  if (els.designSectionsList) {
+    els.designSectionsList.innerHTML = draft.sections.map((sec, idx) => {
+      const meta = SECTION_META_MAP.get(sec.id) || { labelAr: sec.id, supportsCopy: false };
+      return `
+        <div class="design-section-row" data-sec-id="${escapeHTML(sec.id)}">
+          <div class="design-section-row-top">
+            <label class="design-section-check">
+              <input type="checkbox" data-sec-toggle="${escapeHTML(sec.id)}" ${sec.enabled ? 'checked' : ''}>
+              <span>${escapeHTML(meta.labelAr)}</span>
+            </label>
+            <div class="design-section-row-actions">
+              <span class="meta-sep mono" style="font-size:11px;color:var(--muted)">#${idx + 1}</span>
+              <button type="button" class="btn btn-secondary btn-sm" data-sec-move="-1" data-sec-target="${escapeHTML(sec.id)}" ${idx === 0 ? 'disabled' : ''} title="تقديم القسم">↑</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-sec-move="1" data-sec-target="${escapeHTML(sec.id)}" ${idx === draft.sections.length - 1 ? 'disabled' : ''} title="تأخير القسم">↓</button>
+            </div>
+          </div>
+          ${meta.supportsCopy ? `
+            <div class="design-section-copy-fields">
+              <div class="field" style="margin-bottom:0">
+                <label style="font-size:11px">عنوان مخصص للقسم (اختياري)</label>
+                <input type="text" data-sec-title="${escapeHTML(sec.id)}" value="${escapeHTML(sec.title || '')}" placeholder="اتركه فارغاً لاستخدام العنوان الافتراضي">
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label style="font-size:11px">وصف مخصص للقسم (اختياري)</label>
+                <input type="text" data-sec-desc="${escapeHTML(sec.id)}" value="${escapeHTML(sec.description || '')}" placeholder="اتركه فارغاً لاستخدام الوصف الافتراضي">
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Tab E: Components
+  if (els.designBorderRadius) els.designBorderRadius.value = String(draft.components.borderRadius);
+  if (els.designBorderRadiusVal) els.designBorderRadiusVal.textContent = `${draft.components.borderRadius}px`;
+  if (els.designRadiusPresets) {
+    els.designRadiusPresets.querySelectorAll('[data-radius-val]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.radiusVal) === Number(draft.components.borderRadius));
+    });
+  }
+  if (els.designCardStyle) els.designCardStyle.value = draft.components.cardStyle;
+  if (els.designButtonStyle) els.designButtonStyle.value = draft.components.buttonStyle;
+  if (els.designCardShadow) els.designCardShadow.value = draft.components.cardShadow;
+  if (els.designSpacingScale) els.designSpacingScale.value = draft.components.spacingScale;
+  if (els.designHeaderStyle) els.designHeaderStyle.value = draft.components.headerStyle;
+  if (els.designNavigationStyle) els.designNavigationStyle.value = draft.components.navigationStyle;
+  if (els.designImagePresentation) els.designImagePresentation.value = draft.components.imagePresentation;
+}
+
+function renderWebsiteAppearancePreview() {
+  if (!els.websiteAppearancePreviewHost) return;
+  const draft = normalizePlatformSettings(state.draftPlatformSettings);
+  const previewTheme = state.previewTheme === 'light' ? 'light' : 'dark';
+  const isMobileFrame = state.previewViewport === 'mobile';
+
+  ensureFontLoaded(draft.typography.mainFont, document);
+  ensureFontLoaded(draft.typography.headingFont, document);
+  ensureFontLoaded(draft.typography.bodyFont, document);
+
+  if (els.previewModeButtons) {
+    els.previewModeButtons.querySelectorAll('[data-preview-viewport]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.previewViewport === state.previewViewport);
+    });
+  }
+  if (els.previewThemeToggleButtons) {
+    els.previewThemeToggleButtons.querySelectorAll('[data-preview-theme]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.previewTheme === previewTheme);
+    });
+  }
+
+  const vars = buildCssVarsForSettings(draft, previewTheme, { lang: 'ar' });
+  const baseDefaults = previewTheme === 'dark'
+    ? {
+        '--bg': '#07090D',
+        '--surface': '#11161F',
+        '--surface-subtle': '#161D29',
+        '--text': '#F4F7FB',
+        '--text-2': '#A5B2C4',
+        '--muted': '#7B889D',
+        '--accent': '#2DD4BF',
+        '--accent-soft': 'rgba(45, 212, 191, 0.11)',
+        '--accent-border': 'rgba(45, 212, 191, 0.28)',
+        '--btn-primary-bg': '#2DD4BF',
+        '--btn-primary-text': '#041815',
+        '--border': 'rgba(255,255,255,0.08)',
+        '--header-bg': 'rgba(7, 9, 13, 0.85)',
+        '--glass-bg': 'rgba(17, 22, 31, 0.78)',
+        '--stage-glow': 'radial-gradient(420px 180px at 50% 0%, rgba(45,212,191,0.10), transparent 72%)'
+      }
+    : {
+        '--bg': '#F8F9FB',
+        '--surface': '#FFFFFF',
+        '--surface-subtle': '#F3F6FA',
+        '--text': '#0B1017',
+        '--text-2': '#475569',
+        '--muted': '#64748B',
+        '--accent': '#0F766E',
+        '--accent-soft': 'rgba(15, 118, 110, 0.08)',
+        '--accent-border': 'rgba(15, 118, 110, 0.24)',
+        '--btn-primary-bg': '#0F766E',
+        '--btn-primary-text': '#FFFFFF',
+        '--border': 'rgba(11,16,23,0.09)',
+        '--header-bg': 'rgba(248, 249, 251, 0.88)',
+        '--glass-bg': 'rgba(255, 255, 255, 0.82)',
+        '--stage-glow': 'radial-gradient(420px 180px at 50% 0%, rgba(15,118,110,0.08), transparent 72%)'
+      };
+
+  const mergedVars = { ...baseDefaults, ...vars };
+  const styleAttr = Object.entries(mergedVars).map(([k, v]) => `${k}:${v}`).join(';');
+  const secMap = new Map(draft.sections.map((s) => [s.id, s]));
+  const sampleApps = state.apps.filter((a) => a.status === 'published').slice(0, 4);
+  const cardsList = sampleApps.length
+    ? sampleApps
+    : [
+        { name: 'Adhan Aden', platform: 'android', icon_url: '' },
+        { name: 'Rasd', platform: 'android', icon_url: '' }
+      ];
+
+  const heroTitle = secMap.get('hero')?.title || 'برمجيات مصممة بعناية، وإصدارات رسمية مباشرة.';
+  const heroDesc = secMap.get('hero')?.description || 'منصة Nasser Apps الرسمية لاستعراض وتنزيل التطبيقات.';
+  const appsTitle = secMap.get('apps')?.title || 'مكتبة التطبيقات والمشاريع';
+  const showHeader = secMap.get('header')?.enabled !== false;
+  const showHero = secMap.get('hero')?.enabled !== false;
+  const showApps = secMap.get('apps')?.enabled !== false;
+
+  const extraActiveSections = draft.sections
+    .filter((s) => s.enabled && !['header', 'hero', 'apps', 'search', 'categoryFilters', 'platformFilters', 'devBio', 'devContact', 'devSocials'].includes(s.id))
+    .map((s) => {
+      const m = SECTION_META_MAP.get(s.id);
+      return `<div class="preview-section-pill"><span>${escapeHTML(s.title || m?.labelAr || s.id)}</span><span class="mono">#${s.order}</span></div>`;
+    }).join('');
+
+  els.websiteAppearancePreviewHost.innerHTML = `
+    <div
+      class="preview-canvas ${isMobileFrame ? 'is-mobile-frame' : ''}"
+      data-theme="${escapeHTML(previewTheme)}"
+      data-card-style="${escapeHTML(draft.components.cardStyle)}"
+      data-btn-style="${escapeHTML(draft.components.buttonStyle)}"
+      data-header-style="${escapeHTML(draft.components.headerStyle)}"
+      data-image-fit="${escapeHTML(draft.components.imagePresentation)}"
+      style="${escapeHTML(styleAttr)}"
+    >
+      ${showHeader ? `
+        <div class="preview-header">
+          <span class="preview-brand">Nasser Apps</span>
+          <div class="preview-nav-links">
+            <span>التطبيقات</span>
+            <span>المطور</span>
+            ${draft.theme.allowPublicThemeSwitch ? '<span>◐</span>' : ''}
+          </div>
+        </div>
+      ` : ''}
+
+      ${showHero ? `
+        <div class="preview-hero">
+          <h4>${escapeHTML(heroTitle)}</h4>
+          <p>${escapeHTML(heroDesc)}</p>
+          <span class="preview-primary-btn">استكشف التطبيقات</span>
+        </div>
+      ` : ''}
+
+      ${showApps ? `
+        <div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text)">${escapeHTML(appsTitle)}</div>
+          <div class="preview-apps-grid">
+            ${cardsList.slice(0, 2).map((app) => `
+              <div class="preview-app-card">
+                <div class="preview-app-head">
+                  <div class="preview-app-icon">${app.icon_url ? `<img src="${escapeHTML(app.icon_url)}" alt="">` : '📱'}</div>
+                  <div class="preview-app-title">${escapeHTML(app.name)}</div>
+                </div>
+                <div class="preview-app-meta">
+                  <span>v1.0.0</span>
+                  <span class="preview-primary-btn" style="padding:2px 7px;font-size:10px">تنزيل</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${extraActiveSections}
+    </div>
+  `;
+}
+
+// Bind Design Control Center interactive listeners
+if (els.designControlTabs) {
+  els.designControlTabs.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-design-tab]');
+    if (!tabBtn) return;
+    state.designTab = tabBtn.dataset.designTab;
+    renderDesignControlCenter();
+  });
+}
+
+if (els.designCustomizeColors) {
+  els.designCustomizeColors.addEventListener('change', () => {
+    state.draftPlatformSettings.theme.customizeColors = Boolean(els.designCustomizeColors.checked);
+    renderWebsiteAppearancePreview();
+  });
+}
+
+if (els.designPaletteModeSwitch) {
+  els.designPaletteModeSwitch.addEventListener('click', (e) => {
+    const modeBtn = e.target.closest('[data-palette-mode]');
+    if (!modeBtn) return;
+    state.designPaletteMode = modeBtn.dataset.paletteMode === 'light' ? 'light' : 'dark';
+    state.previewTheme = state.designPaletteMode;
+    renderDesignControlCenter();
+    renderWebsiteAppearancePreview();
+  });
+}
+
+if (els.designPresetGrid) {
+  els.designPresetGrid.addEventListener('click', (e) => {
+    const presetBtn = e.target.closest('[data-design-preset]');
+    if (!presetBtn) return;
+    const preset = THEME_PRESETS.find((p) => p.id === presetBtn.dataset.designPreset);
+    if (!preset) return;
+    state.draftPlatformSettings.theme.presetId = preset.id;
+    state.draftPlatformSettings.theme.customizeColors = preset.id !== 'nasser-teal';
+    state.draftPlatformSettings.theme.dark = { ...preset.dark };
+    state.draftPlatformSettings.theme.light = { ...preset.light };
+    renderDesignControlCenter();
+    renderWebsiteAppearancePreview();
+  });
+}
+
+if (els.designColorInputsGrid) {
+  els.designColorInputsGrid.addEventListener('input', (e) => {
+    const picker = e.target.closest('[data-color-picker]');
+    const hexInput = e.target.closest('[data-color-hex]');
+    const palMode = state.designPaletteMode === 'light' ? 'light' : 'dark';
+    if (picker) {
+      const key = picker.getAttribute('data-color-picker');
+      const normalizedHex = sanitizeHexColor(picker.value, state.draftPlatformSettings.theme[palMode][key]);
+      state.draftPlatformSettings.theme.customizeColors = true;
+      state.draftPlatformSettings.theme.presetId = 'custom';
+      state.draftPlatformSettings.theme[palMode][key] = normalizedHex;
+      if (els.designCustomizeColors) els.designCustomizeColors.checked = true;
+      const twin = document.getElementById(`colorHex-${key}`);
+      if (twin) twin.value = normalizedHex;
+      renderWebsiteAppearancePreview();
+    } else if (hexInput) {
+      const key = hexInput.getAttribute('data-color-hex');
+      const raw = hexInput.value.trim();
+      if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw)) {
+        const normalizedHex = sanitizeHexColor(raw, state.draftPlatformSettings.theme[palMode][key]);
+        state.draftPlatformSettings.theme.customizeColors = true;
+        state.draftPlatformSettings.theme.presetId = 'custom';
+        state.draftPlatformSettings.theme[palMode][key] = normalizedHex;
+        if (els.designCustomizeColors) els.designCustomizeColors.checked = true;
+        const twinPicker = els.designColorInputsGrid.querySelector(`[data-color-picker="${key}"]`);
+        if (twinPicker) twinPicker.value = normalizedHex;
+        renderWebsiteAppearancePreview();
+      }
+    }
+  });
+}
+
+if (els.designDefaultTheme) {
+  els.designDefaultTheme.addEventListener('change', () => {
+    state.draftPlatformSettings.theme.defaultTheme = els.designDefaultTheme.value;
+    if (els.designDefaultTheme.value === 'light' || els.designDefaultTheme.value === 'dark') {
+      state.previewTheme = els.designDefaultTheme.value;
+    }
+    renderWebsiteAppearancePreview();
+  });
+}
+
+if (els.designAllowPublicThemeSwitch) {
+  els.designAllowPublicThemeSwitch.addEventListener('change', () => {
+    state.draftPlatformSettings.theme.allowPublicThemeSwitch = Boolean(els.designAllowPublicThemeSwitch.checked);
+    renderWebsiteAppearancePreview();
+  });
+}
+
+if (els.designMainFont) {
+  els.designMainFont.addEventListener('change', () => {
+    const val = els.designMainFont.value;
+    state.draftPlatformSettings.typography.mainFont = val;
+    state.draftPlatformSettings.typography.headingFont = val;
+    state.draftPlatformSettings.typography.bodyFont = val;
+    if (els.designHeadingFont) els.designHeadingFont.value = val;
+    if (els.designBodyFont) els.designBodyFont.value = val;
+    renderWebsiteAppearancePreview();
+  });
+}
+if (els.designHeadingFont) {
+  els.designHeadingFont.addEventListener('change', () => {
+    state.draftPlatformSettings.typography.headingFont = els.designHeadingFont.value;
+    renderWebsiteAppearancePreview();
+  });
+}
+if (els.designBodyFont) {
+  els.designBodyFont.addEventListener('change', () => {
+    state.draftPlatformSettings.typography.bodyFont = els.designBodyFont.value;
+    renderWebsiteAppearancePreview();
+  });
+}
+if (els.designBaseFontSize) {
+  els.designBaseFontSize.addEventListener('input', () => {
+    const px = Number(els.designBaseFontSize.value) || 15;
+    state.draftPlatformSettings.typography.baseFontSize = px;
+    if (els.designBaseFontSizeVal) els.designBaseFontSizeVal.textContent = `${px}px`;
+    renderWebsiteAppearancePreview();
+  });
+}
+if (els.designHeadingWeight) {
+  els.designHeadingWeight.addEventListener('change', () => {
+    state.draftPlatformSettings.typography.headingWeight = Number(els.designHeadingWeight.value) || 800;
+    renderWebsiteAppearancePreview();
+  });
+}
+if (els.designBodyWeight) {
+  els.designBodyWeight.addEventListener('change', () => {
+    state.draftPlatformSettings.typography.bodyWeight = Number(els.designBodyWeight.value) || 400;
+    renderWebsiteAppearancePreview();
+  });
+}
+
+if (els.designSectionsList) {
+  els.designSectionsList.addEventListener('change', (e) => {
+    const toggle = e.target.closest('[data-sec-toggle]');
+    if (!toggle) return;
+    const secId = toggle.getAttribute('data-sec-toggle');
+    state.draftPlatformSettings.sections = state.draftPlatformSettings.sections.map((s) => (
+      s.id === secId ? { ...s, enabled: Boolean(toggle.checked) } : s
+    ));
+    renderWebsiteAppearancePreview();
+  });
+
+  els.designSectionsList.addEventListener('input', (e) => {
+    const titleInput = e.target.closest('[data-sec-title]');
+    const descInput = e.target.closest('[data-sec-desc]');
+    if (titleInput) {
+      const secId = titleInput.getAttribute('data-sec-title');
+      state.draftPlatformSettings.sections = state.draftPlatformSettings.sections.map((s) => (
+        s.id === secId ? { ...s, title: titleInput.value.slice(0, 140) } : s
+      ));
+      renderWebsiteAppearancePreview();
+    } else if (descInput) {
+      const secId = descInput.getAttribute('data-sec-desc');
+      state.draftPlatformSettings.sections = state.draftPlatformSettings.sections.map((s) => (
+        s.id === secId ? { ...s, description: descInput.value.slice(0, 280) } : s
+      ));
+      renderWebsiteAppearancePreview();
+    }
+  });
+
+  els.designSectionsList.addEventListener('click', (e) => {
+    const moveBtn = e.target.closest('[data-sec-move]');
+    if (!moveBtn) return;
+    const secId = moveBtn.getAttribute('data-sec-target');
+    const delta = Number(moveBtn.getAttribute('data-sec-move'));
+    const list = [...state.draftPlatformSettings.sections];
+    const idx = list.findIndex((s) => s.id === secId);
+    const targetIdx = idx + delta;
+    if (idx >= 0 && targetIdx >= 0 && targetIdx < list.length) {
+      const [moved] = list.splice(idx, 1);
+      list.splice(targetIdx, 0, moved);
+      state.draftPlatformSettings.sections = list.map((s, i) => ({ ...s, order: i + 1 }));
+      renderDesignControlCenter();
+      renderWebsiteAppearancePreview();
+    }
+  });
+}
+
+if (els.designBorderRadius) {
+  els.designBorderRadius.addEventListener('input', () => {
+    const val = Number(els.designBorderRadius.value) || 14;
+    state.draftPlatformSettings.components.borderRadius = val;
+    if (els.designBorderRadiusVal) els.designBorderRadiusVal.textContent = `${val}px`;
+    if (els.designRadiusPresets) {
+      els.designRadiusPresets.querySelectorAll('[data-radius-val]').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.radiusVal) === val);
+      });
+    }
+    renderWebsiteAppearancePreview();
+  });
+}
+if (els.designRadiusPresets) {
+  els.designRadiusPresets.addEventListener('click', (e) => {
+    const pill = e.target.closest('[data-radius-val]');
+    if (!pill) return;
+    const val = Number(pill.dataset.radiusVal) || 14;
+    state.draftPlatformSettings.components.borderRadius = val;
+    renderDesignControlCenter();
+    renderWebsiteAppearancePreview();
+  });
+}
+[
+  ['designCardStyle', 'cardStyle'],
+  ['designButtonStyle', 'buttonStyle'],
+  ['designCardShadow', 'cardShadow'],
+  ['designSpacingScale', 'spacingScale'],
+  ['designHeaderStyle', 'headerStyle'],
+  ['designNavigationStyle', 'navigationStyle'],
+  ['designImagePresentation', 'imagePresentation']
+].forEach(([elKey, propKey]) => {
+  const sel = els[elKey];
+  if (!sel) return;
+  sel.addEventListener('change', () => {
+    state.draftPlatformSettings.components[propKey] = sel.value;
+    renderWebsiteAppearancePreview();
+  });
+});
+
+if (els.previewModeButtons) {
+  els.previewModeButtons.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-preview-viewport]');
+    if (!btn) return;
+    state.previewViewport = btn.dataset.previewViewport === 'mobile' ? 'mobile' : 'desktop';
+    renderWebsiteAppearancePreview();
+  });
+}
+if (els.previewThemeToggleButtons) {
+  els.previewThemeToggleButtons.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-preview-theme]');
+    if (!btn) return;
+    state.previewTheme = btn.dataset.previewTheme === 'light' ? 'light' : 'dark';
+    renderWebsiteAppearancePreview();
+  });
+}
+
+if (els.previewPlatformDesignBtn) {
+  els.previewPlatformDesignBtn.addEventListener('click', () => {
+    const normalized = normalizePlatformSettings(state.draftPlatformSettings);
+    writeCachedPlatformSettings(normalized);
+    renderWebsiteAppearancePreview();
+    showAlert(
+      els.platformDesignAlert,
+      'تم تحديث المعاينة وتطبيقها مؤقتاً على المتصفح الحالي. اضغط "حفظ التغييرات" لاعتمادها لجميع الزوار.',
+      'info'
+    );
+  });
+}
+
+if (els.savePlatformDesignBtn) {
+  els.savePlatformDesignBtn.addEventListener('click', async () => {
+    showAlert(els.platformDesignAlert, '');
+    // Validate any manually typed HEX inputs in the currently rendered color grid
+    if (els.designColorInputsGrid) {
+      const invalidHex = Array.from(els.designColorInputsGrid.querySelectorAll('[data-color-hex]')).find(
+        (inp) => !/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(inp.value.trim())
+      );
+      if (invalidHex) {
+        showAlert(els.platformDesignAlert, `قيمة اللون غير صالحة (${invalidHex.value}). استخدم صيغة HEX مثل #0F766E.`, 'error');
+        invalidHex.focus();
+        return;
+      }
+    }
+
+    const cleanSettings = normalizePlatformSettings(state.draftPlatformSettings);
+    els.savePlatformDesignBtn.disabled = true;
+    try {
+      const payload = {
+        id: 1,
+        settings: cleanSettings,
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await supabase
+        .from('platform_settings')
+        .upsert(payload, { onConflict: 'id' });
+
+      if (error) {
+        if (isMissingRelationError(error)) {
+          state.platformTableMissing = true;
+          if (els.platformDesignSchemaNotice) els.platformDesignSchemaNotice.classList.remove('hidden');
+          throw new Error('جدول platform_settings غير موجود بعد في Supabase. انسخ كود SQL ونفّذه في محرر SQL أولاً.');
+        }
+        throw error;
+      }
+
+      state.platformTableMissing = false;
+      if (els.platformDesignSchemaNotice) els.platformDesignSchemaNotice.classList.add('hidden');
+      state.platformSettings = cleanSettings;
+      state.draftPlatformSettings = normalizePlatformSettings(cleanSettings);
+      writeCachedPlatformSettings(cleanSettings);
+      renderDesignControlCenter();
+      renderWebsiteAppearancePreview();
+      showAlert(els.platformDesignAlert, 'تم حفظ إعدادات التصميم والمظهر ونشرها على المتجر بنجاح.', 'success');
+      showGlobalAlert('تم حفظ ونشر إعدادات تصميم المنصة بنجاح.', 'success');
+    } catch (err) {
+      showAlert(els.platformDesignAlert, err.message || 'تعذر حفظ إعدادات التصميم.', 'error');
+    } finally {
+      els.savePlatformDesignBtn.disabled = false;
+    }
+  });
+}
+
+if (els.resetPlatformDesignBtn) {
+  els.resetPlatformDesignBtn.addEventListener('click', async () => {
+    const confirmed = await confirmAction(
+      'استعادة الإعدادات الافتراضية',
+      'هل تريد استعادة جميع الألوان والخطوط وترتيب الأقسام ومكونات الواجهة إلى التصميم الافتراضي الأصلي لـ Nasser Apps؟',
+      'استعادة الافتراضي',
+      true
+    );
+    if (!confirmed) return;
+
+    const defaults = createDefaultPlatformSettings();
+    state.draftPlatformSettings = defaults;
+    state.designPaletteMode = 'dark';
+    state.previewTheme = 'dark';
+    writeCachedPlatformSettings(defaults);
+    renderDesignControlCenter();
+    renderWebsiteAppearancePreview();
+
+    if (!state.platformTableMissing) {
+      try {
+        const { error } = await supabase
+          .from('platform_settings')
+          .upsert({ id: 1, settings: defaults, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        if (!error) {
+          state.platformSettings = createDefaultPlatformSettings();
+          showAlert(els.platformDesignAlert, 'تمت استعادة الإعدادات الافتراضية وحفظها بنجاح.', 'success');
+          showGlobalAlert('تمت استعادة الإعدادات الافتراضية للمنصة.', 'success');
+          return;
+        }
+      } catch {
+        // fallback alert below
+      }
+    }
+    showAlert(els.platformDesignAlert, 'تمت استعادة القيم الافتراضية في المحرر والمعاينة.', 'info');
   });
 }
 

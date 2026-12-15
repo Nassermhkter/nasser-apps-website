@@ -1136,6 +1136,13 @@
           </div>
         </div>
 
+        <div id="platformDesignSchemaNotice" class="alert alert-warning hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span id="platformDesignSchemaNoticeText">جدول platform_settings غير منشأ بعد في Supabase. نفّذ كود الترحيل (SQL) لحفظ ومزامنة إعدادات التصميم والألوان والخطوط والأقسام عبر جميع الزوار.</span>
+            <button id="copyPlatformSqlBtn" type="button" class="btn btn-secondary btn-sm">نسخ SQL جدول platform_settings</button>
+          </div>
+        </div>
+
         <div class="workspace-grid">
           <div id="developerProfileCard" class="card">
             <div class="panel-head">
@@ -1200,10 +1207,10 @@
                 </div>
               </details>
 
-              <details id="devContactsSection" class="form-collapsible">
+              <details id="devContactsSection" class="form-collapsible" open>
                 <summary>
-                  <span>قنوات التواصل والروابط</span>
-                  <small>البريد، الهاتف، والحسابات</small>
+                  <span>قنوات التواصل والروابط الاجتماعية</span>
+                  <small>البريد، الهاتف، و15 منصة اجتماعية</small>
                 </summary>
                 <div class="form-collapsible-body">
                   <div class="form-grid">
@@ -1232,31 +1239,31 @@
                     </div>
                   </div>
 
-                  <div class="form-grid">
-                    <div class="field">
-                      <label for="devGithubUrl">رابط GitHub</label>
-                      <input id="devGithubUrl" type="url" class="ltr-text" placeholder="https://...">
+                  <!-- Dynamic Multi-Platform Social Links Manager -->
+                  <div id="socialLinksManagerHost" class="social-manager-card">
+                    <div class="social-manager-head">
+                      <div>
+                        <strong>مدير الروابط والمنصات الاجتماعية</strong>
+                        <small>أضف ورتّب وفعّل روابطك على GitHub وTelegram وWhatsApp وX وInstagram وغيرها.</small>
+                      </div>
+                      <span id="socialLinksCountBadge" class="panel-count tabular">0</span>
                     </div>
-                    <div class="field">
-                      <label for="devLinkedinUrl">رابط LinkedIn</label>
-                      <input id="devLinkedinUrl" type="url" class="ltr-text" placeholder="https://...">
-                    </div>
-                  </div>
 
-                  <div class="form-grid">
-                    <div class="field">
-                      <label for="devXUrl">رابط X / Twitter</label>
-                      <input id="devXUrl" type="url" class="ltr-text" placeholder="https://...">
+                    <div class="social-add-bar">
+                      <div class="social-platform-picker">
+                        <span id="socialNewPlatformIcon" class="social-platform-preview-icon" aria-hidden="true"></span>
+                        <select id="socialNewPlatform" aria-label="اختر المنصة"></select>
+                      </div>
+                      <input id="socialNewUrl" type="text" class="ltr-text" placeholder="https://..." aria-label="الرابط أو وسيلة التواصل">
+                      <input id="socialNewLabel" type="text" placeholder="تسمية مخصصة (اختياري)" aria-label="تسمية مخصصة">
+                      <div class="social-add-actions">
+                        <button id="socialAddOrUpdateBtn" type="button" class="btn btn-secondary btn-sm">إضافة رابط</button>
+                        <button id="socialCancelEditBtn" type="button" class="btn btn-ghost btn-sm hidden">إلغاء التعديل</button>
+                      </div>
                     </div>
-                    <div class="field">
-                      <label for="devTelegramUrl">رابط Telegram</label>
-                      <input id="devTelegramUrl" type="url" class="ltr-text" placeholder="https://...">
-                    </div>
-                  </div>
 
-                  <div class="field">
-                    <label for="devWebsiteUrl">الموقع الشخصي</label>
-                    <input id="devWebsiteUrl" type="url" class="ltr-text" placeholder="https://...">
+                    <div id="socialFormAlert" class="alert alert-error hidden" style="margin-top:10px;margin-bottom:0"></div>
+                    <div id="socialLinksList" class="social-links-admin-list"></div>
                   </div>
                 </div>
               </details>
@@ -1288,6 +1295,224 @@
                 <button id="platformViewSaveBtn" type="submit" class="btn btn-primary" style="flex:1">حفظ إعداد العرض الافتراضي</button>
               </div>
             </form>
+          </div>
+
+          <!-- Advanced Platform Design Control Center -->
+          <div id="platformDesignCard" class="card design-control-card">
+            <div class="panel-head">
+              <div>
+                <h2>مركز التحكم بتصميم المنصة</h2>
+                <p style="margin:4px 0 0;font-size:13px;color:var(--muted)">
+                  خصّص الألوان، الثيم الافتراضي، الخطوط، ظهور وترتيب الأقسام، وأنماط المكونات مع معاينة فورية.
+                </p>
+              </div>
+              <span class="panel-count">Live Design Engine</span>
+            </div>
+
+            <div class="design-control-layout">
+              <div class="design-controls-col">
+                <div id="designControlTabs" class="design-subtabs" role="tablist" aria-label="أقسام التحكم بالتصميم">
+                  <button type="button" class="design-subtab active" data-design-tab="colors" role="tab" aria-selected="true">الألوان</button>
+                  <button type="button" class="design-subtab" data-design-tab="theme" role="tab" aria-selected="false">المظهر العام</button>
+                  <button type="button" class="design-subtab" data-design-tab="fonts" role="tab" aria-selected="false">الخطوط</button>
+                  <button type="button" class="design-subtab" data-design-tab="sections" role="tab" aria-selected="false">الأقسام</button>
+                  <button type="button" class="design-subtab" data-design-tab="components" role="tab" aria-selected="false">المكونات</button>
+                </div>
+
+                <!-- Tab A: Colors -->
+                <div id="designPanel-colors" class="design-subpanel">
+                  <div class="design-switch-row">
+                    <label class="design-switch-label" for="designCustomizeColors">
+                      <input id="designCustomizeColors" type="checkbox">
+                      <span>
+                        <strong>تفعيل تخصيص الألوان المخصص</strong>
+                        <small>عند الإيقاف يستخدم المتجر لوحة Nasser Studio الافتراضية المعتمدة تلقائياً.</small>
+                      </span>
+                    </label>
+                    <div id="designPaletteModeSwitch" class="design-segmented" role="group" aria-label="لوحة الألوان المعدلة">
+                      <button type="button" class="design-seg-btn active" data-palette-mode="dark">لوحة الداكن</button>
+                      <button type="button" class="design-seg-btn" data-palette-mode="light">لوحة الفاتح</button>
+                    </div>
+                  </div>
+
+                  <div class="design-block-label">قوالب الألوان الجاهزة</div>
+                  <div id="designPresetGrid" class="design-preset-grid"></div>
+
+                  <div class="design-block-label" style="margin-top:14px">تخصيص الرموز اللونية (HEX)</div>
+                  <div id="designColorInputsGrid" class="design-colors-grid"></div>
+                </div>
+
+                <!-- Tab B: Theme -->
+                <div id="designPanel-theme" class="design-subpanel hidden">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="designDefaultTheme">وضع المظهر الافتراضي للزوار</label>
+                      <select id="designDefaultTheme">
+                        <option value="dark">الوضع الداكن (Obsidian Dark)</option>
+                        <option value="light">الوضع الفاتح (Porcelain Light)</option>
+                        <option value="system">تلقائي حسب جهاز المستخدم (System)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <label class="design-switch-label design-switch-box" for="designAllowPublicThemeSwitch">
+                    <input id="designAllowPublicThemeSwitch" type="checkbox">
+                    <span>
+                      <strong>السماح للزوار بتبديل المظهر (داكن / فاتح)</strong>
+                      <small>عند التعطيل يتم إخفاء أزرار تبديل الثيم من الرأس والقائمة والتذييل ويُفرض الوضع الافتراضي أعلاه.</small>
+                    </span>
+                  </label>
+                </div>
+
+                <!-- Tab C: Fonts -->
+                <div id="designPanel-fonts" class="design-subpanel hidden">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="designMainFont">الخط الأساسي للمنصة</label>
+                      <select id="designMainFont"></select>
+                    </div>
+                    <div class="field">
+                      <label for="designHeadingFont">خط العناوين</label>
+                      <select id="designHeadingFont"></select>
+                    </div>
+                    <div class="field">
+                      <label for="designBodyFont">خط النصوص والوصف</label>
+                      <select id="designBodyFont"></select>
+                    </div>
+                    <div class="field">
+                      <label for="designBaseFontSize">حجم الخط الأساسي (<span id="designBaseFontSizeVal" class="mono">15px</span>)</label>
+                      <input id="designBaseFontSize" type="range" min="14" max="19" step="1" value="15">
+                    </div>
+                    <div class="field">
+                      <label for="designHeadingWeight">سماكة العناوين</label>
+                      <select id="designHeadingWeight">
+                        <option value="600">متوسط قوي (600)</option>
+                        <option value="700">عريض (700)</option>
+                        <option value="800">عريض جداً (800 - الافتراضي)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="designBodyWeight">سماكة النصوص</label>
+                      <select id="designBodyWeight">
+                        <option value="400">عادي (400 - الافتراضي)</option>
+                        <option value="500">متوسط (500)</option>
+                        <option value="600">شبه عريض (600)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab D: Sections -->
+                <div id="designPanel-sections" class="design-subpanel hidden">
+                  <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">
+                    أظهر أو أخفِ أقسام المتجر دون حذف أي بيانات من قاعدة البيانات، ورتّب ظهور الأقسام الرئيسية أو خصّص عناوينها.
+                  </p>
+                  <div id="designSectionsList" class="design-sections-list"></div>
+                </div>
+
+                <!-- Tab E: Interface Components -->
+                <div id="designPanel-components" class="design-subpanel hidden">
+                  <div class="field">
+                    <div class="design-range-head">
+                      <label for="designBorderRadius">استدارة الحواف (Border Radius): <strong id="designBorderRadiusVal" class="mono">14px</strong></label>
+                      <div id="designRadiusPresets" class="design-mini-pills">
+                        <button type="button" class="design-mini-pill" data-radius-val="8">حادة (8)</button>
+                        <button type="button" class="design-mini-pill" data-radius-val="14">متوازنة (14)</button>
+                        <button type="button" class="design-mini-pill" data-radius-val="22">ناعمة (22)</button>
+                      </div>
+                    </div>
+                    <input id="designBorderRadius" type="range" min="4" max="26" step="1" value="14">
+                  </div>
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="designCardStyle">نمط البطاقات</label>
+                      <select id="designCardStyle">
+                        <option value="bordered">إطار دقيق (Bordered - الافتراضي)</option>
+                        <option value="elevated">مرتفع بظلال (Elevated)</option>
+                        <option value="glass">زجاجي شفاف (Glass)</option>
+                        <option value="flat">مسطّح هادئ (Flat)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="designButtonStyle">نمط الأزرار الأساسية</label>
+                      <select id="designButtonStyle">
+                        <option value="solid">ممتلئ (Solid - الافتراضي)</option>
+                        <option value="outline">مفرغ بإطار (Outline)</option>
+                        <option value="soft">ناعم شفاف (Soft)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="designCardShadow">ظلال البطاقات</label>
+                      <select id="designCardShadow">
+                        <option value="none">بدون ظل (None)</option>
+                        <option value="subtle">خفيف (Subtle - الافتراضي)</option>
+                        <option value="medium">متوسط (Medium)</option>
+                        <option value="strong">قوي (Strong)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="designSpacingScale">تباعد الأقسام والبطاقات</label>
+                      <select id="designSpacingScale">
+                        <option value="compact">مضغوط (Compact)</option>
+                        <option value="balanced">متوازن (Balanced - الافتراضي)</option>
+                        <option value="spacious">رحب (Spacious)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="designHeaderStyle">نمط الرأس العلوي</label>
+                      <select id="designHeaderStyle">
+                        <option value="sticky-blur">ثابت بزجاج ضبابي (Sticky Blur)</option>
+                        <option value="solid">مصمت (Solid)</option>
+                        <option value="minimal">بسيط شفاف (Minimal)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="designNavigationStyle">نمط روابط التنقل</label>
+                      <select id="designNavigationStyle">
+                        <option value="pills">أقراص ناعمة (Pills)</option>
+                        <option value="underline">خط سفلي (Underline)</option>
+                        <option value="minimal">نص نظيف (Minimal)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="designImagePresentation">عرض صور وأيقونات التطبيقات</label>
+                      <select id="designImagePresentation">
+                        <option value="cover">ملء الإطار (Cover - الافتراضي)</option>
+                        <option value="contain">احتواء كامل (Contain)</option>
+                        <option value="padded">مؤطر بحاشية داخلية (Padded)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Storefront Appearance Preview -->
+              <div class="design-preview-col">
+                <div class="design-preview-toolbar">
+                  <strong>المعاينة المباشرة للمتجر</strong>
+                  <div class="design-preview-switches">
+                    <div id="previewModeButtons" class="design-segmented">
+                      <button type="button" class="design-seg-btn active" data-preview-viewport="desktop">كمبيوتر</button>
+                      <button type="button" class="design-seg-btn" data-preview-viewport="mobile">هاتف (عمودان)</button>
+                    </div>
+                    <div id="previewThemeToggleButtons" class="design-segmented">
+                      <button type="button" class="design-seg-btn active" data-preview-theme="dark">داكن</button>
+                      <button type="button" class="design-seg-btn" data-preview-theme="light">فاتح</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="websiteAppearancePreviewHost" class="design-preview-stage" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <div id="platformDesignAlert" class="alert hidden" style="margin-top:14px;margin-bottom:0"></div>
+
+            <div class="design-action-bar">
+              <button id="previewPlatformDesignBtn" type="button" class="btn btn-secondary">معاينة التغييرات</button>
+              <button id="savePlatformDesignBtn" type="button" class="btn btn-primary" style="flex:1">حفظ التغييرات</button>
+              <button id="resetPlatformDesignBtn" type="button" class="btn btn-danger">استعادة الإعدادات الافتراضية</button>
+            </div>
           </div>
 
           <div id="featuredOrderCard" class="card">

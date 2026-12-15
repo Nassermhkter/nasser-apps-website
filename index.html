@@ -20,15 +20,57 @@
 <script>
 (function () {
   try {
-    var theme = localStorage.getItem('nasser_apps_theme_v1');
+    var rawDesign = localStorage.getItem('nasser_apps_platform_settings_v1');
+    var design = rawDesign ? JSON.parse(rawDesign) : null;
+    var allowSwitch = !design || !design.theme || design.theme.allowPublicThemeSwitch !== false;
+    var visitorTheme = localStorage.getItem('nasser_apps_theme_v1');
+    var theme = allowSwitch && (visitorTheme === 'dark' || visitorTheme === 'light') ? visitorTheme : '';
+    if (!theme && design && design.theme && design.theme.defaultTheme) {
+      if (design.theme.defaultTheme === 'system') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      } else if (design.theme.defaultTheme === 'light' || design.theme.defaultTheme === 'dark') {
+        theme = design.theme.defaultTheme;
+      }
+    }
     if (theme !== 'dark' && theme !== 'light') theme = 'dark';
     var lang = localStorage.getItem('nasser_apps_lang_v1');
     if (lang !== 'en' && lang !== 'ar') lang = 'ar';
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    var root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.lang = lang;
+    root.dir = lang === 'en' ? 'ltr' : 'rtl';
+    if (design && design.components) {
+      var c = design.components;
+      if (c.cardStyle) root.setAttribute('data-card-style', c.cardStyle);
+      if (c.buttonStyle) root.setAttribute('data-btn-style', c.buttonStyle);
+      if (c.cardShadow) root.setAttribute('data-shadow-style', c.cardShadow);
+      if (c.spacingScale) root.setAttribute('data-spacing', c.spacingScale);
+      if (c.headerStyle) root.setAttribute('data-header-style', c.headerStyle);
+      if (c.navigationStyle) root.setAttribute('data-nav-style', c.navigationStyle);
+      if (c.imagePresentation) root.setAttribute('data-image-fit', c.imagePresentation);
+      if (typeof c.borderRadius === 'number') {
+        root.style.setProperty('--radius-md', c.borderRadius + 'px');
+        root.style.setProperty('--radius-lg', Math.min(26, c.borderRadius + 4) + 'px');
+      }
+    }
+    if (design && design.typography && design.typography.baseFontSize) {
+      root.style.setProperty('--base-font-size', design.typography.baseFontSize + 'px');
+    }
+    if (design && design.theme && design.theme.customizeColors && design.theme[theme]) {
+      var pal = design.theme[theme];
+      if (pal.primary) {
+        root.style.setProperty('--accent', pal.primary);
+        root.style.setProperty('--btn-primary-bg', pal.primary);
+      }
+      if (pal.background) root.style.setProperty('--bg', pal.background);
+      if (pal.surface) root.style.setProperty('--surface', pal.surface);
+      if (pal.text) root.style.setProperty('--text', pal.text);
+    }
     var themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#07090D' : '#F8F9FB');
+    if (themeMeta) {
+      var customBg = design && design.theme && design.theme.customizeColors && design.theme[theme] && design.theme[theme].background;
+      themeMeta.setAttribute('content', customBg || (theme === 'dark' ? '#07090D' : '#F8F9FB'));
+    }
   } catch (e) {}
 })();
 </script>
@@ -36,12 +78,12 @@
 <link rel="dns-prefetch" href="https://tulspmhqitxaabtpifpx.supabase.co">
 <link rel="modulepreload" href="/supabase-public.js">
 <link rel="modulepreload" href="/icons.js">
+<link rel="modulepreload" href="/social-icons.js">
+<link rel="modulepreload" href="/platform-theme.js">
 <link rel="modulepreload" href="/store.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/storefront.css">
 <script id="storeSchemaJsonLd" type="application/ld+json">
@@ -61,7 +103,7 @@
 </head>
 <body>
 
-<header class="site-header">
+<header class="site-header" data-design-section="header">
   <div class="container header-inner">
     <a class="brand" href="#top" aria-label="Nasser Apps">
       <span class="brand-mark" aria-hidden="true">
@@ -154,7 +196,7 @@
   <a href="#apps" class="btn btn-primary drawer-cta" data-drawer-link data-i18n="navExploreCta">استكشف التطبيقات</a>
 </aside>
 
-<section class="hero" id="top">
+<section class="hero" id="top" data-design-section="hero">
   <div class="hero-stage-wash" aria-hidden="true"></div>
   <div class="hero-grid-lines" aria-hidden="true"></div>
   <div class="container hero-grid">
@@ -166,13 +208,13 @@
         <span data-i18n="heroBadge">المتجر الرسمي للمطور</span>
       </div>
 
-      <h1 data-i18n="heroHeadline">برمجيات مصممة بعناية، وإصدارات رسمية مباشرة.</h1>
+      <h1 data-i18n="heroHeadline" data-design-title>برمجيات مصممة بعناية، وإصدارات رسمية مباشرة.</h1>
 
-      <p class="hero-desc" data-i18n="heroDesc">
+      <p class="hero-desc" data-i18n="heroDesc" data-design-description>
         منصة Nasser Apps الرسمية لاستعراض وتنزيل تطبيقات ومشاريع ناصر البرمجية بحزم موثقة، مواصفات واضحة، وسجل تحديثات مستمر.
       </p>
 
-      <form class="hero-search-form" id="heroQuickSearchForm" role="search">
+      <form class="hero-search-form" id="heroQuickSearchForm" role="search" data-design-section="search">
         <span data-lucide-icon="search" data-lucide-size="17"></span>
         <input id="heroQuickSearchInput" type="search" data-i18n-placeholder="heroSearchPlaceholder" placeholder="ابحث عن تطبيق، تصنيف، أو منصة..." aria-label="بحث في المتجر">
         <button type="submit" class="btn btn-primary btn-sm hero-search-submit" data-i18n="searchBtn">بحث</button>
@@ -226,22 +268,22 @@
 
 <main class="container main-content">
   <!-- Featured Applications Showcase -->
-  <section id="featuredSection" class="section-block reveal-section hidden" aria-label="التطبيقات المميزة">
+  <section id="featuredSection" class="section-block reveal-section hidden" aria-label="التطبيقات المميزة" data-design-section="featured">
     <div class="section-head">
       <div>
         <div class="section-kicker">
           <span data-lucide-icon="star" data-lucide-size="14"></span>
           <span data-i18n="featuredKicker">اختيارات المنصة</span>
         </div>
-        <h2 data-i18n="featuredTitle">التطبيقات المميزة</h2>
-        <p data-i18n="featuredSubtitle">أبرز التطبيقات والمشاريع المختارة من تطوير ناصر بإصداراتها المعتمدة.</p>
+        <h2 data-i18n="featuredTitle" data-design-title>التطبيقات المميزة</h2>
+        <p data-i18n="featuredSubtitle" data-design-description>أبرز التطبيقات والمشاريع المختارة من تطوير ناصر بإصداراتها المعتمدة.</p>
       </div>
     </div>
     <div class="featured-grid" id="featuredGrid"></div>
   </section>
 
   <!-- Editorial Discovery Shelves: Popular (real analytics gated) & Latest Releases -->
-  <section id="discoveryShelves" class="editorial-shelves-grid reveal-section hidden" aria-label="مختارات المتجر">
+  <section id="discoveryShelves" class="editorial-shelves-grid reveal-section hidden" aria-label="مختارات المتجر" data-design-section="shelves">
     <article id="popularShelfCard" class="shelf-card hidden">
       <div class="shelf-head">
         <h3>
@@ -270,29 +312,29 @@
   </section>
 
   <!-- Category Showcase Cards -->
-  <section id="categoryShowcaseSection" class="section-block section-divider reveal-section hidden" aria-label="أقسام التطبيقات">
+  <section id="categoryShowcaseSection" class="section-block section-divider reveal-section hidden" aria-label="أقسام التطبيقات" data-design-section="categoriesShowcase">
     <div class="section-head">
       <div>
         <div class="section-kicker">
           <span data-lucide-icon="layers" data-lucide-size="14"></span>
           <span data-i18n="categoriesKicker">تصفح الأقسام</span>
         </div>
-        <h2 data-i18n="categoriesShowcaseTitle">استكشف حسب التصنيف</h2>
+        <h2 data-i18n="categoriesShowcaseTitle" data-design-title>استكشف حسب التصنيف</h2>
       </div>
     </div>
     <div id="categoryShowcaseGrid" class="category-showcase-grid"></div>
   </section>
 
   <!-- Full App Discovery Catalog -->
-  <section id="apps" class="section-block section-divider reveal-section">
+  <section id="apps" class="section-block section-divider reveal-section" data-design-section="apps">
     <div class="section-head">
       <div>
         <div class="section-kicker">
           <span data-lucide-icon="package" data-lucide-size="14"></span>
           <span data-i18n="catalogKicker">الدليل الكامل</span>
         </div>
-        <h2 data-i18n="catalogTitle">مكتبة التطبيقات والمشاريع</h2>
-        <p data-i18n="catalogSubtitle">ابحث بالاسم أو التصنيف أو المنصة، واستعرض التفاصيل الكاملة وسجل الإصدارات.</p>
+        <h2 data-i18n="catalogTitle" data-design-title>مكتبة التطبيقات والمشاريع</h2>
+        <p data-i18n="catalogSubtitle" data-design-description>ابحث بالاسم أو التصنيف أو المنصة، واستعرض التفاصيل الكاملة وسجل الإصدارات.</p>
       </div>
       <div class="section-meta">
         <span id="resultCount" class="tabular">جاري التحميل...</span>
@@ -306,13 +348,13 @@
     </div>
 
     <div class="catalog-controls">
-      <form class="search-box" id="heroSearchForm" role="search">
+      <form class="search-box" id="heroSearchForm" role="search" data-design-section="search">
         <span data-lucide-icon="search" data-lucide-size="17"></span>
         <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث باسم التطبيق، التصنيف، أو المنصة..." aria-label="ابحث عن تطبيق">
       </form>
 
       <div class="controls-filter-row">
-        <button id="categoriesSheetTrigger" type="button" class="categories-trigger-btn" aria-haspopup="dialog" aria-controls="categoriesSheet">
+        <button id="categoriesSheetTrigger" type="button" class="categories-trigger-btn" aria-haspopup="dialog" aria-controls="categoriesSheet" data-design-section="categoryFilters">
           <span data-lucide-icon="sliders-horizontal" data-lucide-size="15"></span>
           <span id="categoriesTriggerLabel" data-i18n="filtersBtn">التصنيفات والفلتر</span>
         </button>
@@ -344,7 +386,7 @@
       </div>
     </div>
 
-    <div id="platformQuickBar" class="platform-filter-bar" role="group" aria-label="تصفية حسب المنصة">
+    <div id="platformQuickBar" class="platform-filter-bar" role="group" aria-label="تصفية حسب المنصة" data-design-section="platformFilters">
       <button type="button" class="platform-chip-btn active" data-quick-platform="all" data-i18n="platformAll">كل المنصات</button>
       <button type="button" class="platform-chip-btn" data-quick-platform="android">Android</button>
       <button type="button" class="platform-chip-btn" data-quick-platform="web">Web</button>
@@ -357,7 +399,7 @@
       <button type="button" class="clear-filter-btn" data-retry="true" data-i18n="retryBtn">إعادة المحاولة</button>
     </div>
 
-    <div class="categories-bar" id="categories" role="tablist" aria-label="تصنيفات التطبيقات"></div>
+    <div class="categories-bar" id="categories" role="tablist" aria-label="تصنيفات التطبيقات" data-design-section="categoryFilters"></div>
     <div class="apps-grid" id="appGrid"></div>
     <div id="catalogPagination" class="pagination-wrap hidden">
       <button id="loadMoreAppsBtn" type="button" class="btn btn-secondary" data-i18n="loadMore">عرض المزيد</button>
@@ -365,30 +407,30 @@
   </section>
 
   <!-- What's New / Recently Updated Release Timeline -->
-  <section id="whatsNew" class="section-block section-divider reveal-section hidden" aria-label="سجل التحديثات الأخيرة">
+  <section id="whatsNew" class="section-block section-divider reveal-section hidden" aria-label="سجل التحديثات الأخيرة" data-design-section="whatsNew">
     <div class="section-head">
       <div>
         <div class="section-kicker">
           <span data-lucide-icon="git-branch" data-lucide-size="14"></span>
           <span data-i18n="whatsNewKicker">سجل الإصدارات المباشر</span>
         </div>
-        <h2 data-i18n="whatsNewTitle">التحديثات الأخيرة وما الجديد</h2>
-        <p data-i18n="whatsNewSubtitle">متابعة زمنية لأحدث التحديثات المنشورة عبر تطبيقات المنصة.</p>
+        <h2 data-i18n="whatsNewTitle" data-design-title>التحديثات الأخيرة وما الجديد</h2>
+        <p data-i18n="whatsNewSubtitle" data-design-description>متابعة زمنية لأحدث التحديثات المنشورة عبر تطبيقات المنصة.</p>
       </div>
     </div>
     <div id="whatsNewTimeline" class="timeline-list"></div>
   </section>
 
   <!-- Dedicated Developer Profile & Portfolio -->
-  <section class="section-block section-divider reveal-section" id="developer" aria-label="عن المطور">
+  <section class="section-block section-divider reveal-section" id="developer" aria-label="عن المطور" data-design-section="developer">
     <div class="section-head">
       <div>
         <div class="section-kicker">
           <span data-lucide-icon="code" data-lucide-size="14"></span>
           <span data-i18n="devKicker">ملف المطور</span>
         </div>
-        <h2 data-i18n="devSectionTitle">عن المطور</h2>
-        <p data-i18n="devSectionSubtitle">الملف الشخصي والخبرات البرمجية وقنوات التواصل المباشر مع مؤسس Nasser Apps.</p>
+        <h2 data-i18n="devSectionTitle" data-design-title>عن المطور</h2>
+        <p data-i18n="devSectionSubtitle" data-design-description>الملف الشخصي والخبرات البرمجية وقنوات التواصل المباشر مع مؤسس Nasser Apps.</p>
       </div>
     </div>
 
@@ -850,7 +892,7 @@
                   <span class="dev-uiverse-about" id="devProfileHeadline" dir="auto">مطور تطبيقات وأنظمة برمجية</span>
                 </div>
                 <div class="dev-uiverse-footer">
-                  <div class="dev-uiverse-socials" id="devCardSocials"></div>
+                  <div class="dev-uiverse-socials" id="devCardSocials" data-design-section="devSocials"></div>
                   <a class="dev-uiverse-cta" id="devCardContactBtn" href="#devContactArea" data-i18n="devCardContactBtn">تواصل معي</a>
                 </div>
               </div>
@@ -863,8 +905,8 @@
         </div>
 
         <div id="devContactArea">
-          <div class="developer-contact-actions" id="devContactButtons"></div>
-          <div class="developer-socials" id="devSocialLinks"></div>
+          <div class="developer-contact-actions" id="devContactButtons" data-design-section="devContact"></div>
+          <div class="developer-socials" id="devSocialLinks" data-design-section="devSocials"></div>
           <p class="contact-empty-note hidden" id="devContactEmptyNote" data-i18n="devContactEmpty">
             تُعرض قنوات التواصل وروابط المطور هنا فور إضافتها من لوحة الإدارة.
           </p>
@@ -872,7 +914,7 @@
       </aside>
 
       <div class="developer-body">
-        <div class="developer-block">
+        <div class="developer-block" id="devBioBlock" data-design-section="devBio">
           <h3 data-i18n="devBioHeading">نبذة تعريفية</h3>
           <p class="developer-bio" id="devProfileBio">منصتي الشخصية لتطوير التطبيقات والبرمجيات، حيث أجمع مشاريعي الرقمية وتطبيقاتي في مكان واحد. أركّز على بناء تطبيقات عملية سريعة الاستجابة بتجربة مستخدم واضحة وإصدارات موثوقة.</p>
         </div>
@@ -893,14 +935,14 @@
   </section>
 
   <!-- Platform Architecture & Verification Pillars -->
-  <section class="about-panel reveal-section" id="about">
+  <section class="about-panel reveal-section" id="about" data-design-section="about">
     <div class="about-intro">
       <div class="section-kicker">
         <span data-lucide-icon="shield-check" data-lucide-size="14"></span>
         <span data-i18n="aboutKicker">بنية التوزيع والاعتماد</span>
       </div>
-      <h2 data-i18n="aboutTitle">معلومات المنصة</h2>
-      <p data-i18n="aboutBody">
+      <h2 data-i18n="aboutTitle" data-design-title>معلومات المنصة</h2>
+      <p data-i18n="aboutBody" data-design-description>
         Nasser Apps منصة شخصية تمثل مكتبتي الرقمية لعرض التطبيقات والمشاريع البرمجية التي أصممها وأطورها بنفسي. جميع التطبيقات والمشاريع المعروضة هي من تصميم وتطوير ناصر بإصداراتها الرسمية المباشرة.
       </p>
     </div>
@@ -930,7 +972,7 @@
   </section>
 </main>
 
-<footer class="site-footer">
+<footer class="site-footer" data-design-section="footer">
   <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
@@ -973,7 +1015,7 @@
 </footer>
 
 <!-- Mobile Bottom Navigation Bar (< 960px) -->
-<nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+<nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile quick navigation" data-design-section="bottomNav">
   <a href="#top" class="mobile-bottom-nav-item active" data-bottom-nav="top">
     <span data-lucide-icon="home" data-lucide-size="17"></span>
     <span data-i18n="navHome">الرئيسية</span>

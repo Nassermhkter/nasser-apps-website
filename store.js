@@ -1,5 +1,19 @@
 import { fetchPublicRest, createNetworkError } from './supabase-public.js';
 import { lucideIcon, hydrateLucideIcons } from './icons.js';
+import {
+  normalizeSocialLinksData,
+  getSocialDisplayLabel,
+  renderSocialBrandIcon
+} from './social-icons.js';
+import {
+  DEFAULT_PLATFORM_SETTINGS,
+  normalizePlatformSettings,
+  resolveEffectiveThemeMode,
+  applyPlatformDesignToElement,
+  applySectionLayoutToDocument,
+  readCachedPlatformSettings,
+  writeCachedPlatformSettings
+} from './platform-theme.js';
 
 /* ==========================================================================
    CONSTANTS & STORAGE KEYS
@@ -389,6 +403,7 @@ let allApps = [];
 let allRecentVersions = [];
 let popularAnalyticsItems = [];
 let developerSettings = { ...DEFAULT_DEV_PROFILE };
+let platformDesignSettings = readCachedPlatformSettings() || normalizePlatformSettings(DEFAULT_PLATFORM_SETTINGS);
 
 let currentLang = 'ar';
 let currentTheme = 'dark';
@@ -671,23 +686,45 @@ function showToast(message, type = 'info') {
 /* ==========================================================================
    THEME & LANGUAGE SWITCHERS
    ========================================================================== */
+function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
+  let storedVisitor = null;
+  if (respectVisitorPreference) {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') storedVisitor = saved;
+    } catch {
+      // ignore
+    }
+  }
+  const effectiveTheme = resolveEffectiveThemeMode(platformDesignSettings, storedVisitor);
+  applyTheme(effectiveTheme, false);
+  applyPlatformDesignToElement(document.documentElement, platformDesignSettings, effectiveTheme, {
+    lang: currentLang,
+    doc: document
+  });
+  applySectionLayoutToDocument(platformDesignSettings, document);
+}
+
 function getInitialTheme() {
-  const attr = document.documentElement.getAttribute('data-theme');
-  if (attr === 'dark' || attr === 'light') return attr;
+  let stored = null;
   try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === 'dark' || stored === 'light') return stored;
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'dark' || raw === 'light') stored = raw;
   } catch {
     // ignore
   }
-  return 'dark';
+  return resolveEffectiveThemeMode(platformDesignSettings, stored);
 }
 
 function applyTheme(theme, persist = true) {
-  const next = theme === 'dark' ? 'dark' : 'light';
+  const allowSwitch = platformDesignSettings?.theme?.allowPublicThemeSwitch !== false;
+  const next = allowSwitch
+    ? (theme === 'dark' ? 'dark' : 'light')
+    : resolveEffectiveThemeMode(platformDesignSettings, null);
+
   currentTheme = next;
   document.documentElement.setAttribute('data-theme', next);
-  if (persist) {
+  if (persist && allowSwitch) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
@@ -695,10 +732,10 @@ function applyTheme(theme, persist = true) {
     }
   }
 
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) {
-    themeMeta.setAttribute('content', next === 'dark' ? '#07090D' : '#F8F9FB');
-  }
+  applyPlatformDesignToElement(document.documentElement, platformDesignSettings, next, {
+    lang: currentLang,
+    doc: document
+  });
 
   const iconName = next === 'dark' ? 'sun' : 'moon';
   if (el.themeToggleIcon) {
@@ -789,6 +826,11 @@ function applyLanguage(lang = 'ar', { persist = false, rerender = true } = {}) {
 
   updateStoreJsonLd();
 
+  // Clear cached default copy before overwriting with new language i18n strings
+  document.querySelectorAll('[data-design-title], [data-design-description]').forEach((node) => {
+    delete node.dataset.defaultText;
+  });
+
   if (rerender && allApps.length >= 0) {
     renderHeroPanel();
     renderFeatured();
@@ -803,6 +845,7 @@ function applyLanguage(lang = 'ar', { persist = false, rerender = true } = {}) {
       showDetails(currentModalAppId, { skipHistory: true, skipAnalytics: true });
     }
   }
+  applyCurrentPlatformDesign({ respectVisitorPreference: true });
 }
 
 function updateStoreJsonLd() {
@@ -1934,23 +1977,17 @@ function renderDeveloperProfile() {
 
   if (el.devContactButtons) el.devContactButtons.innerHTML = contactBtns.join('');
 
-  const linksObj = profile.social_links && typeof profile.social_links === 'object' ? profile.social_links : {};
-  const socialDefs = [
-    { key: 'instagram', label: 'Instagram' },
-    { key: 'x', label: 'X' },
-    { key: 'github', label: 'GitHub' },
-    { key: 'linkedin', label: 'LinkedIn' },
-    { key: 'telegram', label: 'Telegram' },
-    { key: 'website', label: currentLang === 'en' ? 'Website' : 'الموقع الشخصي' }
-  ];
+  const normalizedSocials = normalizeSocialLinksData(profile.social_links)
+    .filter((item) => item.enabled)
+    .map((item) => ({
+      ...item,
+      displayLabel: getSocialDisplayLabel(item, currentLang)
+    }));
 
-  const resolvedSocials = socialDefs
-    .map((item) => ({ ...item, href: safeURL(linksObj[item.key]) }))
-    .filter((item) => Boolean(item.href));
-
-  const socialButtons = resolvedSocials.map((item) => (
-    `<a class="social-link-btn" href="${escapeHTML(item.href)}" target="_blank" rel="noopener noreferrer"><span>${escapeHTML(item.label)}</span>${lucideIcon('arrow-up-right', { size: 14 })}</a>`
-  ));
+  const socialButtons = normalizedSocials.map((item) => {
+    const extAttrs = item.isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `<a class="social-link-btn" data-platform="${escapeHTML(item.platform)}" href="${escapeHTML(item.href)}"${extAttrs} aria-label="${escapeHTML(item.displayLabel)}">${renderSocialBrandIcon(item.platform, { size: 16 })}<span>${escapeHTML(item.displayLabel)}</span>${item.isExternal ? lucideIcon('arrow-up-right', { size: 13 }) : ''}</a>`;
+  });
 
   if (el.devSocialLinks) el.devSocialLinks.innerHTML = socialButtons.join('');
   if (el.devContactEmptyNote) {
@@ -1958,11 +1995,12 @@ function renderDeveloperProfile() {
   }
 
   if (el.devCardSocials) {
-    const cardSocialIcons = resolvedSocials.slice(0, 4).map((item) => (
-      `<a href="${escapeHTML(item.href)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(item.label)}" title="${escapeHTML(item.label)}">${getDevCardSocialSvg(item.key)}</a>`
-    ));
+    const cardSocialIcons = normalizedSocials.slice(0, 6).map((item) => {
+      const extAttrs = item.isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return `<a href="${escapeHTML(item.href)}"${extAttrs} aria-label="${escapeHTML(item.displayLabel)}" title="${escapeHTML(item.displayLabel)}">${renderSocialBrandIcon(item.platform, { size: 16 })}</a>`;
+    });
     if (!cardSocialIcons.length && cleanWhatsapp) {
-      cardSocialIcons.push(`<a href="https://wa.me/${escapeHTML(cleanWhatsapp)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(t('whatsappLabel'))}" title="${escapeHTML(t('whatsappLabel'))}">${getDevCardSocialSvg('telegram')}</a>`);
+      cardSocialIcons.push(`<a href="https://wa.me/${escapeHTML(cleanWhatsapp)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(t('whatsappLabel'))}" title="${escapeHTML(t('whatsappLabel'))}">${renderSocialBrandIcon('whatsapp', { size: 16 })}</a>`);
     }
     el.devCardSocials.innerHTML = cardSocialIcons.join('');
   }
@@ -2693,6 +2731,11 @@ function hydrateStoreState(payload, { isCached = false } = {}) {
   allRecentVersions = Array.isArray(payload.recentVersions) ? payload.recentVersions : [];
   developerSettings = { ...DEFAULT_DEV_PROFILE, ...(payload.developerSettings || {}) };
 
+  if (payload.platformSettings) {
+    platformDesignSettings = normalizePlatformSettings(payload.platformSettings);
+    applyCurrentPlatformDesign({ respectVisitorPreference: true });
+  }
+
   setPreferredViewMode(getPreferredViewMode(developerSettings.default_view_mode), false);
   updateStats();
   updateStoreJsonLd();
@@ -2751,9 +2794,7 @@ async function loadStoreData({ userInitiated = false } = {}) {
   if (el.refreshCatalogLabel) el.refreshCatalogLabel.textContent = t('refreshingBtn');
 
   try {
-    // Load only the data required to render the storefront first.
-    // Profile and timeline data are non-critical and must never hold the catalog hostage.
-    const [categoriesRes, appsRes] = await Promise.all([
+    const [categoriesRes, appsRes, devRes, recentVersionsRes, platformRes] = await Promise.all([
       fetchPublicRest(
         'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
         { timeoutMs: 14000, signal: controller.signal, retries: 1 }
@@ -2761,19 +2802,39 @@ async function loadStoreData({ userInitiated = false } = {}) {
       fetchPublicRest(
         'apps?select=id,category_id,name,name_en,slug,short_description,description,icon_url,screenshots,platform,status,featured,sort_order,created_at,updated_at,app_versions(id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
         { timeoutMs: 16000, signal: controller.signal, retries: 1 }
-      )
+      ),
+      fetchPublicRest(
+        'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
+        { timeoutMs: 12000, signal: controller.signal, retries: 1 }
+      ).catch(() => []),
+      fetchPublicRest(
+        'app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&is_published=eq.true&order=published_at.desc.nullslast,created_at.desc&limit=12',
+        { timeoutMs: 12000, signal: controller.signal, retries: 0 }
+      ).catch(() => []),
+      fetchPublicRest(
+        'platform_settings?select=id,settings,updated_at&id=eq.1&limit=1',
+        { timeoutMs: 8000, signal: controller.signal, retries: 0 }
+      ).catch(() => [])
     ]);
 
     if (seq !== loadSeq) return;
 
+    const loadedDesignRaw = Array.isArray(platformRes) && platformRes[0] && platformRes[0].settings
+      ? platformRes[0].settings
+      : null;
+    const normalizedDesign = loadedDesignRaw ? normalizePlatformSettings(loadedDesignRaw) : null;
+    if (normalizedDesign) {
+      writeCachedPlatformSettings(normalizedDesign);
+    }
+
     const freshPayload = {
       categories: Array.isArray(categoriesRes) ? categoriesRes : [],
       apps: Array.isArray(appsRes) ? appsRes : [],
-      recentVersions: Array.isArray(cached?.recentVersions) ? cached.recentVersions : [],
-      developerSettings: cached?.developerSettings || null
+      recentVersions: Array.isArray(recentVersionsRes) ? recentVersionsRes : [],
+      developerSettings: Array.isArray(devRes) && devRes[0] ? devRes[0] : null,
+      platformSettings: normalizedDesign
     };
 
-    // Paint the usable catalog immediately, without waiting for secondary requests.
     writePublicCache(freshPayload);
     setCatalogNotice('', false);
     hydrateStoreState(freshPayload, { isCached: false });
@@ -2781,46 +2842,6 @@ async function loadStoreData({ userInitiated = false } = {}) {
     if (userInitiated) {
       showToast(t('updatedText'), 'success');
     }
-
-    // Fetch optional profile/timeline data in the background.
-    // A slow optional endpoint can no longer delay the first catalog render.
-    const loadOptionalStoreData = async () => {
-      const [devRes, recentVersionsRes] = await Promise.all([
-        fetchPublicRest(
-          'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
-          { timeoutMs: 8000, signal: controller.signal, retries: 0 }
-        ).catch(() => []),
-        fetchPublicRest(
-          'app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&is_published=eq.true&order=published_at.desc.nullslast,created_at.desc&limit=12',
-          { timeoutMs: 8000, signal: controller.signal, retries: 0 }
-        ).catch(() => [])
-      ]);
-
-      if (seq !== loadSeq || controller.signal.aborted) return;
-
-      const nextDeveloperSettings = Array.isArray(devRes) && devRes[0]
-        ? devRes[0]
-        : freshPayload.developerSettings;
-      const nextRecentVersions = Array.isArray(recentVersionsRes)
-        ? recentVersionsRes
-        : freshPayload.recentVersions;
-
-      writePublicCache({
-        ...freshPayload,
-        developerSettings: nextDeveloperSettings,
-        recentVersions: nextRecentVersions
-      });
-
-      allRecentVersions = nextRecentVersions;
-      developerSettings = { ...DEFAULT_DEV_PROFILE, ...(nextDeveloperSettings || {}) };
-      setPreferredViewMode(getPreferredViewMode(developerSettings.default_view_mode), false);
-      renderWhatsNewTimeline();
-      renderDeveloperProfile();
-    };
-
-    loadOptionalStoreData().catch(() => {
-      // Optional content must never interfere with the already-rendered catalog.
-    });
   } catch (err) {
     if (seq !== loadSeq || (err && err.kind === 'abort')) return;
 
@@ -3362,8 +3383,8 @@ function bootStore() {
   window.createNetworkError = createNetworkError;
 
   hydrateLucideIcons(document);
-  applyTheme(getInitialTheme(), false);
   applyLanguage(getInitialLang(), { persist: false, rerender: false });
+  applyCurrentPlatformDesign({ respectVisitorPreference: true });
   setPreferredViewMode(getPreferredViewMode('grid'), false);
   bindEvents();
   renderDeveloperProfile();
