@@ -1,4 +1,4 @@
-import { normalizeUuid, readJsonBody, sendJson, setNoStoreHeaders, getSupabaseConfig, supabaseRest } from '../lib/analytics-server.js';
+import { normalizeUuid, readJsonBody, sendJson, setNoStoreHeaders, getSupabaseConfig } from '../lib/analytics-server.js';
 import { verifyR2Object } from '../lib/r2-storage.js';
 
 const MAX_APK_SIZE = 50 * 1024 * 1024;
@@ -7,18 +7,41 @@ async function requireAdmin(req) {
   const header = String(req.headers?.authorization || '');
   const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) return false;
+
   const cfg = getSupabaseConfig();
-  const response = await fetch(new URL('/auth/v1/user', cfg.url), {
-    headers: { apikey: cfg.anonKey, Authorization: `Bearer ${match[1].trim()}` },
+  if (!cfg.anonKey || !cfg.url) return false;
+  const token = match[1].trim();
+
+  const authResponse = await fetch(new URL('/auth/v1/user', cfg.url), {
+    headers: {
+      apikey: cfg.anonKey,
+      Authorization: `Bearer ${token}`
+    },
     signal: AbortSignal.timeout(8000)
   });
-  if (!response.ok) return false;
-  const user = await response.json();
+  if (!authResponse.ok) return false;
+
+  const user = await authResponse.json();
   const userId = normalizeUuid(user?.id);
   if (!userId) return false;
-  const profiles = await supabaseRest(
-    `profiles?select=role&user_id=eq.${encodeURIComponent(userId)}&limit=1`
-  );
+
+  // Match the same user-scoped RLS query used by the admin dashboard.
+  const profileUrl = new URL('/rest/v1/profiles', cfg.url);
+  profileUrl.searchParams.set('select', 'user_id,role');
+  profileUrl.searchParams.set('user_id', `eq.${userId}`);
+  profileUrl.searchParams.set('limit', '1');
+
+  const profileResponse = await fetch(profileUrl, {
+    headers: {
+      apikey: cfg.anonKey,
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json'
+    },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!profileResponse.ok) return false;
+
+  const profiles = await profileResponse.json();
   return Array.isArray(profiles) && profiles[0]?.role === 'admin';
 }
 

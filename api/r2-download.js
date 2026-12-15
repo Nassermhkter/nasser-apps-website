@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       sendJson(res, 404, { ok: false, error: 'Published APK not found' });
       return;
     }
-    const url = await createR2DownloadUrl(key);
+    const url = await createR2DownloadUrl(key, req.method);
     res.setHeader('Location', url);
     res.statusCode = 302;
     res.end();
