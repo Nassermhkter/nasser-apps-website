@@ -2181,6 +2181,31 @@ function closeCategoriesSheet() {
 }
 
 let quickSearchViewportHandler = null;
+let lastQuickSearchTrigger = null;
+
+function isRestorableQuickSearchTrigger(element) {
+  return (
+    element instanceof HTMLElement &&
+    element.isConnected &&
+    !element.hasAttribute('disabled') &&
+    !element.hidden &&
+    element.getAttribute('aria-hidden') !== 'true' &&
+    element.getClientRects().length > 0
+  );
+}
+
+function restoreQuickSearchFocus() {
+  const preferred = lastQuickSearchTrigger;
+  lastQuickSearchTrigger = null;
+
+  const target = isRestorableQuickSearchTrigger(preferred)
+    ? preferred
+    : el.headerSearchBtn;
+
+  if (isRestorableQuickSearchTrigger(target)) {
+    target.focus({ preventScroll: true });
+  }
+}
 
 function syncQuickSearchViewport() {
   if (!el.quickSearchDialog) return;
@@ -2290,8 +2315,15 @@ function renderQuickSearchResults() {
   `;
 }
 
-function openQuickSearchDialog() {
+function openQuickSearchDialog(trigger = document.activeElement) {
   if (!el.quickSearchDialog) return;
+
+  const triggerElement =
+    trigger instanceof HTMLElement && trigger !== document.body
+      ? trigger
+      : el.headerSearchBtn;
+  lastQuickSearchTrigger = triggerElement || null;
+
   if (el.quickDialogSearchInput && el.quickDialogSearchInput.value !== searchTerm) {
     el.quickDialogSearchInput.value = searchTerm;
   }
@@ -2304,18 +2336,30 @@ function openQuickSearchDialog() {
   bindQuickSearchViewport();
   if (el.quickSearchScroll) el.quickSearchScroll.scrollTop = 0;
   setTimeout(() => {
+    if (!el.quickSearchDialog?.open) return;
     syncQuickSearchViewport();
     el.quickDialogSearchInput?.focus({ preventScroll: true });
   }, 60);
 }
 
-function closeQuickSearchDialog() {
+function closeQuickSearchDialog({ restoreFocus = true } = {}) {
   if (!el.quickSearchDialog) return;
   unbindQuickSearchViewport();
   if (typeof el.quickSearchDialog.close === 'function' && el.quickSearchDialog.open) {
     el.quickSearchDialog.close();
   } else {
     el.quickSearchDialog.removeAttribute('open');
+  }
+
+  if (restoreFocus) {
+    const restore = () => restoreQuickSearchFocus();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(restore);
+    } else {
+      setTimeout(restore, 0);
+    }
+  } else {
+    lastQuickSearchTrigger = null;
   }
 }
 
@@ -2588,14 +2632,19 @@ function bindEvents() {
   }
 
   if (el.headerSearchBtn) {
-    el.headerSearchBtn.addEventListener('click', openQuickSearchDialog);
+    el.headerSearchBtn.addEventListener('click', () => {
+      openQuickSearchDialog(el.headerSearchBtn);
+    });
   }
   if (el.quickSearchCloseBtn) {
-    el.quickSearchCloseBtn.addEventListener('click', closeQuickSearchDialog);
+    el.quickSearchCloseBtn.addEventListener('click', () => {
+      closeQuickSearchDialog({ restoreFocus: true });
+    });
   }
   if (el.quickSearchDialog) {
-    el.quickSearchDialog.addEventListener('cancel', () => {
-      unbindQuickSearchViewport();
+    el.quickSearchDialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeQuickSearchDialog({ restoreFocus: true });
     });
     el.quickSearchDialog.addEventListener('close', () => {
       unbindQuickSearchViewport();
@@ -2608,7 +2657,7 @@ function bindEvents() {
       const appBtn = event.target.closest('[data-quick-app-id]');
       if (appBtn) {
         const appId = appBtn.dataset.quickAppId;
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
         if (appId) showDetails(appId);
         return;
       }
@@ -2624,7 +2673,7 @@ function bindEvents() {
       }
       const jumpAppsBtn = event.target.closest('[data-quick-jump-apps]');
       if (jumpAppsBtn) {
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
         document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
@@ -2634,13 +2683,13 @@ function bindEvents() {
         visibleLimit = PAGE_SIZE;
         renderCategories();
         renderApps();
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
         document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
       const jumpLink = event.target.closest('[data-quick-jump]');
       if (jumpLink) {
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
       }
     });
   }
@@ -2650,7 +2699,7 @@ function bindEvents() {
       renderQuickSearchResults();
       el.quickDialogSearchInput?.blur();
       if (!el.quickDialogSearchInput?.value?.trim()) {
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
         document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
       }
     });
@@ -2823,6 +2872,29 @@ function bindEvents() {
       if (event.key === 'ArrowLeft') openLightbox(lightboxIndex + (currentLang === 'ar' ? 1 : -1));
       if (event.key === 'ArrowRight') openLightbox(lightboxIndex + (currentLang === 'ar' ? -1 : 1));
       if (event.key === 'Escape') closeLightbox();
+      return;
+    }
+
+    if (el.quickSearchDialog?.open && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeQuickSearchDialog({ restoreFocus: true });
+      return;
+    }
+
+    const isQuickSearchShortcut =
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      (event.key.toLowerCase() === 'k' || event.code === 'KeyK');
+
+    if (isQuickSearchShortcut) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (el.quickSearchDialog?.open) {
+        closeQuickSearchDialog({ restoreFocus: true });
+      } else {
+        openQuickSearchDialog(document.activeElement);
+      }
       return;
     }
 
