@@ -4,8 +4,7 @@ import {
   readJsonBody,
   sendJson,
   setNoStoreHeaders,
-  getSupabaseConfig,
-  supabaseRest
+  getSupabaseConfig
 } from '../lib/analytics-server.js';
 import { createR2UploadUrl } from '../lib/r2-storage.js';
 
@@ -14,32 +13,44 @@ const APK_MIME = 'application/vnd.android.package-archive';
 
 async function requireAdmin(req) {
   const header = String(req.headers?.authorization || '');
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match) return null;
+  const match = /^Bearer\\s+(.+)$/i.exec(header);
+  if (!match) return false;
 
   const cfg = getSupabaseConfig();
-  if (!cfg.anonKey || !cfg.url) return null;
+  if (!cfg.anonKey || !cfg.url) return false;
+  const token = match[1].trim();
 
-  const response = await fetch(new URL('/auth/v1/user', cfg.url), {
+  const authResponse = await fetch(new URL('/auth/v1/user', cfg.url), {
     headers: {
       apikey: cfg.anonKey,
-      Authorization: `Bearer ${match[1].trim()}`
+      Authorization: `Bearer ${token}`
     },
     signal: AbortSignal.timeout(8000)
   });
+  if (!authResponse.ok) return false;
 
-  if (!response.ok) return null;
-  const user = await response.json();
+  const user = await authResponse.json();
   const userId = normalizeUuid(user?.id);
-  if (!userId) return null;
+  if (!userId) return false;
 
-  const profiles = await supabaseRest(
-    `profiles?select=user_id,role&user_id=eq.${encodeURIComponent(userId)}&limit=1`
-  );
+  // Match the same user-scoped RLS query used by the admin dashboard.
+  const profileUrl = new URL('/rest/v1/profiles', cfg.url);
+  profileUrl.searchParams.set('select', 'user_id,role');
+  profileUrl.searchParams.set('user_id', `eq.${userId}`);
+  profileUrl.searchParams.set('limit', '1');
 
-  return Array.isArray(profiles) && profiles[0]?.role === 'admin'
-    ? user
-    : null;
+  const profileResponse = await fetch(profileUrl, {
+    headers: {
+      apikey: cfg.anonKey,
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json'
+    },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!profileResponse.ok) return false;
+
+  const profiles = await profileResponse.json();
+  return Array.isArray(profiles) && profiles[0]?.role === 'admin';
 }
 
 export default async function handler(req, res) {
