@@ -752,7 +752,7 @@ function applyAdminTheme(theme, persist = true) {
   }
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute('content', next === 'dark' ? '#080F1E' : '#0D1729');
+    themeMeta.setAttribute('content', next === 'dark' ? '#07090D' : '#F8F9FB');
   }
   const iconName = next === 'dark' ? 'sun' : 'moon';
   document.querySelectorAll('[data-admin-theme-icon]').forEach((node) => {
@@ -789,14 +789,17 @@ const ADMIN_VIEW_STORAGE_KEY = 'nasser_admin_list_view_v1';
 function getInitialAdminListViewMode() {
   try {
     const saved = localStorage.getItem(ADMIN_VIEW_STORAGE_KEY);
-    return saved === 'list' ? 'list' : 'grid';
+    if (saved === 'list' || saved === 'grid' || saved === 'table') {
+      return saved;
+    }
   } catch {
-    return 'grid';
+    // ignore storage errors
   }
+  return typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'table' : 'grid';
 }
 
 function applyAdminListViewMode(mode, persist = true) {
-  const next = mode === 'grid' ? 'grid' : 'list';
+  const next = mode === 'list' || mode === 'table' ? mode : 'grid';
   state.listViewMode = next;
   if (persist) {
     try {
@@ -815,6 +818,8 @@ function applyAdminListViewMode(mode, persist = true) {
   ].forEach((container) => {
     if (container) {
       container.classList.toggle('is-grid', next === 'grid');
+      container.classList.toggle('is-list', next === 'list');
+      container.classList.toggle('is-table', next === 'table');
     }
   });
 
@@ -890,7 +895,7 @@ function formatDateShort(isoStr) {
   if (!isoStr) return '';
   const d = new Date(isoStr);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+  return d.toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function parsePositiveInteger(value) {
@@ -1261,8 +1266,32 @@ function isMissingRelationError(err) {
   return code === '42P01' || code === 'PGRST205' || msg.includes('does not exist') || msg.includes('could not find the table');
 }
 
+function renderAdminSkeletons() {
+  const skelMarkup = Array.from({ length: 4 }, () => `
+    <div class="admin-skel-row" aria-hidden="true">
+      <div class="admin-skel-avatar"></div>
+      <div class="admin-skel-lines">
+        <div class="admin-skel-line w-60"></div>
+        <div class="admin-skel-line w-38"></div>
+      </div>
+    </div>
+  `).join('');
+  [
+    els.overviewRecentApps,
+    els.overviewRecentVersions,
+    els.appsListContainer,
+    els.categoriesListContainer,
+    els.versionsListContainer
+  ].forEach((el) => {
+    if (el) el.innerHTML = skelMarkup;
+  });
+}
+
 async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
   const currentDataSeq = ++dataLoadSeq;
+  if (!state.apps.length && !state.categories.length) {
+    renderAdminSkeletons();
+  }
 
   try {
     const [catRes, appRes, verRes, devRes] = await Promise.all([
@@ -1521,9 +1550,9 @@ function renderDailyBarChart(series) {
     return `
       <g>
         <title>${escapeHTML(`${String(d.day || d.date || '')}: ${formatInt(visits)} زيارة · ${formatInt(downloads)} تنزيل`)}</title>
-        <rect x="${xBase}" y="${plotBottom - hV}" width="${barW}" height="${hV}" rx="2" fill="#08D9C1"></rect>
-        <rect x="${xBase + barW + 2}" y="${plotBottom - hD}" width="${barW}" height="${hD}" rx="2" fill="#E8B64A"></rect>
-        ${showLabel ? `<text x="${xBase + barW}" y="198" text-anchor="middle" font-size="${labelFontSize}" fill="#94A3B8">${escapeHTML(dayStr)}</text>` : ''}
+        <rect x="${xBase}" y="${plotBottom - hV}" width="${barW}" height="${hV}" rx="2" fill="var(--accent)"></rect>
+        <rect x="${xBase + barW + 2}" y="${plotBottom - hD}" width="${barW}" height="${hD}" rx="2" fill="var(--gold-bright)"></rect>
+        ${showLabel ? `<text x="${xBase + barW}" y="198" text-anchor="middle" font-size="${labelFontSize}" fill="var(--muted)">${escapeHTML(dayStr)}</text>` : ''}
       </g>
     `;
   }).join('');
@@ -1575,9 +1604,9 @@ function renderAppCompareSvgChart(appRows) {
     return `
       <g>
         <title>${escapeHTML(`${rawName}: ${formatInt(views)} معاينة · ${formatInt(dls)} تنزيل`)}</title>
-        <rect x="${xBase}" y="${plotBottom - hV}" width="${barW}" height="${hV}" rx="3" fill="#08D9C1"></rect>
-        <rect x="${xBase + barW + 4}" y="${plotBottom - hD}" width="${barW}" height="${hD}" rx="3" fill="#E8B64A"></rect>
-        <text x="${xBase + barW + 2}" y="192" text-anchor="middle" font-size="12" fill="#94A3B8">${escapeHTML(shortName)}</text>
+        <rect x="${xBase}" y="${plotBottom - hV}" width="${barW}" height="${hV}" rx="3" fill="var(--accent)"></rect>
+        <rect x="${xBase + barW + 4}" y="${plotBottom - hD}" width="${barW}" height="${hD}" rx="3" fill="var(--gold-bright)"></rect>
+        <text x="${xBase + barW + 2}" y="192" text-anchor="middle" font-size="12" fill="var(--muted)">${escapeHTML(shortName)}</text>
       </g>
     `;
   }).join('');
@@ -2023,7 +2052,7 @@ function renderAppsList() {
     archived: { text: 'مؤرشف', cls: 'status-archived' }
   };
 
-  els.appsListContainer.innerHTML = filtered
+  const cardsHtml = filtered
     .map((a) => {
       const cat = catMap.get(String(a.category_id));
       const st = statusLabels[a.status] || { text: a.status, cls: '' };
@@ -2112,6 +2141,86 @@ function renderAppsList() {
       `;
     })
     .join('');
+
+  const tableRowsHtml = filtered
+    .map((a) => {
+      const cat = catMap.get(String(a.category_id));
+      const st = statusLabels[a.status] || { text: a.status, cls: '' };
+      const appVersionsCount = state.versions.filter((v) => String(v.app_id) === String(a.id)).length;
+      const latestVer = state.versions.find(
+        (v) => String(v.app_id) === String(a.id) && v.is_published === true && v.is_latest === true
+      );
+      const platformLabel = PLATFORM_LABELS[normalizePlatform(a.platform)] || a.platform || 'Android';
+      const isPublished = a.status === 'published';
+      const subParts = [a.slug, cat ? cat.name : ''].filter(Boolean).join(' · ');
+
+      return `
+        <tr>
+          <td>
+            <div class="table-app-cell">
+              <div class="table-app-icon" role="button" tabindex="0" data-app-details="${escapeHTML(a.id)}" title="عرض تفاصيل ${escapeHTML(a.name)}">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+              <div style="min-width:0">
+                <div class="table-app-title" role="button" tabindex="0" data-app-details="${escapeHTML(a.id)}">${escapeHTML(a.name)}</div>
+                ${subParts ? `<div class="table-app-sub">${escapeHTML(subParts)}</div>` : ''}
+              </div>
+            </div>
+          </td>
+          <td style="white-space:nowrap"><span class="status-tag status-platform">${escapeHTML(platformLabel)}</span></td>
+          <td style="white-space:nowrap"><span class="status-tag ${st.cls}">${escapeHTML(st.text)}</span></td>
+          <td style="white-space:nowrap">
+            ${
+              latestVer
+                ? `<span class="status-tag status-latest tabular ltr-text">v${escapeHTML(latestVer.version)}</span>`
+                : `<span class="tabular" style="color:var(--muted)">${appVersionsCount} إصدار</span>`
+            }
+          </td>
+          <td>
+            <button
+              type="button"
+              class="app-card-star table-star-btn ${a.featured ? 'is-active' : ''}"
+              data-app-featured-toggle="${escapeHTML(a.id)}"
+              title="${a.featured ? 'إلغاء التمييز' : 'تمييز التطبيق'}"
+              aria-label="${a.featured ? 'إلغاء التمييز' : 'تمييز التطبيق'}"
+              aria-pressed="${a.featured ? 'true' : 'false'}"
+            >${lucideIcon('star', { size: 14, fill: a.featured ? 'currentColor' : 'none' })}</button>
+          </td>
+          <td style="text-align:end">
+            <div class="table-row-actions">
+              <button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-app-edit="${escapeHTML(a.id)}" title="تعديل ${escapeHTML(a.name)}" aria-label="تعديل ${escapeHTML(a.name)}">${lucideIcon('pencil', { size: 14 })}</button>
+              <button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-app-versions="${escapeHTML(a.id)}" title="إدارة الإصدارات" aria-label="إدارة الإصدارات">${lucideIcon('package', { size: 14 })}</button>
+              ${
+                !isPublished
+                  ? `<button type="button" class="btn btn-success btn-sm table-icon-btn" data-app-status="published" data-app-id="${escapeHTML(a.id)}" title="نشر التطبيق" aria-label="نشر التطبيق">${lucideIcon('check', { size: 14 })}</button>`
+                  : `<button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-app-status="draft" data-app-id="${escapeHTML(a.id)}" title="تحويل إلى مسودة" aria-label="تحويل إلى مسودة">${lucideIcon('archive', { size: 14 })}</button>`
+              }
+              <button type="button" class="btn btn-danger btn-sm table-icon-btn" data-app-delete="${escapeHTML(a.id)}" title="حذف التطبيق" aria-label="حذف التطبيق">${lucideIcon('trash-2', { size: 14 })}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  els.appsListContainer.innerHTML = `
+    <div class="admin-cards-host">${cardsHtml}</div>
+    <div class="admin-table-desktop">
+      <div class="admin-table-wrap">
+        <table class="admin-data-table">
+          <thead>
+            <tr>
+              <th>التطبيق</th>
+              <th>المنصة</th>
+              <th>الحالة</th>
+              <th>الإصدار</th>
+              <th>مميز</th>
+              <th style="text-align:end">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>${tableRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function openAppActionsMenu(appId) {
@@ -2318,7 +2427,7 @@ function renderCategoriesList() {
     return;
   }
 
-  els.categoriesListContainer.innerHTML = state.categories
+  const cardsHtml = state.categories
     .map((c) => {
       const catApps = state.apps.filter((a) => String(a.category_id) === String(c.id));
       const linkedApps = catApps.length;
@@ -2358,6 +2467,65 @@ function renderCategoriesList() {
       `;
     })
     .join('');
+
+  const tableRowsHtml = state.categories
+    .map((c) => {
+      const catApps = state.apps.filter((a) => String(a.category_id) === String(c.id));
+      const linkedApps = catApps.length;
+      const publishedApps = catApps.filter((a) => a.status === 'published').length;
+      const isPublicInSitemap = publishedApps > 0;
+      const catHref = c.slug ? `/category/${encodeURIComponent(c.slug)}` : '';
+      return `
+        <tr>
+          <td>
+            <div class="table-app-cell">
+              <div class="table-app-icon">${escapeHTML(c.icon || '📁')}</div>
+              <div style="min-width:0">
+                <div class="table-app-title">${escapeHTML(c.name)}</div>
+                <div class="table-app-sub ltr-text">${escapeHTML([c.name_en, c.slug].filter(Boolean).join(' · '))}</div>
+              </div>
+            </div>
+          </td>
+          <td style="white-space:nowrap">
+            <span class="status-tag ${isPublicInSitemap ? 'sitemap-tag-public' : 'sitemap-tag-hidden'}">
+              ${isPublicInSitemap ? 'ظاهر' : 'مخفي'}
+            </span>
+          </td>
+          <td class="tabular" style="white-space:nowrap">${escapeHTML(c.sort_order ?? 0)}</td>
+          <td class="tabular" style="white-space:nowrap">${linkedApps} · ${publishedApps} منشور</td>
+          <td style="text-align:end">
+            <div class="table-row-actions">
+              ${isPublicInSitemap && catHref ? `<a class="btn btn-secondary btn-sm table-icon-btn" href="${escapeHTML(catHref)}" target="_blank" rel="noopener noreferrer" title="معاينة التصنيف" aria-label="معاينة التصنيف">${lucideIcon('external-link', { size: 14 })}</a>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-cat-move="-1" data-cat-id="${escapeHTML(c.id)}" title="تقديم" aria-label="تقديم">↑</button>
+              <button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-cat-move="1" data-cat-id="${escapeHTML(c.id)}" title="تأخير" aria-label="تأخير">↓</button>
+              <button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-cat-edit="${escapeHTML(c.id)}" title="تعديل ${escapeHTML(c.name)}" aria-label="تعديل ${escapeHTML(c.name)}">${lucideIcon('pencil', { size: 14 })}</button>
+              <button type="button" class="btn btn-danger btn-sm table-icon-btn" data-cat-delete="${escapeHTML(c.id)}" title="حذف ${escapeHTML(c.name)}" aria-label="حذف ${escapeHTML(c.name)}">${lucideIcon('trash-2', { size: 14 })}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  els.categoriesListContainer.innerHTML = `
+    <div class="admin-cards-host">${cardsHtml}</div>
+    <div class="admin-table-desktop">
+      <div class="admin-table-wrap">
+        <table class="admin-data-table">
+          <thead>
+            <tr>
+              <th>التصنيف</th>
+              <th>الظهور</th>
+              <th>الترتيب</th>
+              <th>التطبيقات</th>
+              <th style="text-align:end">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>${tableRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function renderVersionAppSelects() {
@@ -2478,7 +2646,7 @@ function renderVersionsList() {
     return;
   }
 
-  els.versionsListContainer.innerHTML = filtered
+  const cardsHtml = filtered
     .map((v) => {
       const dlHref = safeURL(v.download_url);
       const createdDate = formatDateShort(v.published_at || v.created_at);
@@ -2524,6 +2692,68 @@ function renderVersionsList() {
       `;
     })
     .join('');
+
+  const tableRowsHtml = filtered
+    .map((v) => {
+      const dlHref = safeURL(v.download_url);
+      const createdDate = formatDateShort(v.published_at || v.created_at);
+      const subMeta = [
+        v.build_number ? `Build ${v.build_number}` : '',
+        createdDate || ''
+      ].filter(Boolean).join(' · ');
+      return `
+        <tr>
+          <td style="white-space:nowrap">
+            <div style="font-weight:700" class="tabular ltr-text">v${escapeHTML(v.version)}</div>
+            ${subMeta ? `<div class="table-app-sub tabular">${escapeHTML(subMeta)}</div>` : ''}
+          </td>
+          <td style="white-space:nowrap">
+            <span class="status-tag ${v.is_published ? 'status-published' : 'status-draft'}">${v.is_published ? 'منشور' : 'مسودة'}</span>
+            ${v.is_latest ? '<span class="status-tag status-latest" style="margin-inline-start:4px">الأحدث</span>' : ''}
+          </td>
+          <td class="tabular" style="white-space:nowrap">${escapeHTML(formatFileSize(v.file_size_bytes))}</td>
+          <td style="max-width:105px"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-2)" title="${escapeHTML(v.release_notes || '')}">${escapeHTML(v.release_notes || '—')}</div></td>
+          <td style="text-align:end">
+            <div class="table-row-actions">
+              ${dlHref ? `<a class="btn btn-secondary btn-sm table-icon-btn" href="${escapeHTML(dlHref)}" target="_blank" rel="noopener noreferrer" title="تنزيل APK" aria-label="تنزيل APK">${lucideIcon('download', { size: 14 })}</a>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-ver-edit="${escapeHTML(v.id)}" title="تعديل الإصدار" aria-label="تعديل الإصدار">${lucideIcon('pencil', { size: 14 })}</button>
+              ${
+                !v.is_published || !v.is_latest
+                  ? `<button type="button" class="btn btn-success btn-sm table-icon-btn" data-ver-publish="${escapeHTML(v.id)}" title="نشر وتعيين كأحدث" aria-label="نشر وتعيين كأحدث">${lucideIcon('check', { size: 14 })}</button>`
+                  : ''
+              }
+              ${
+                v.is_published
+                  ? `<button type="button" class="btn btn-secondary btn-sm table-icon-btn" data-ver-unpublish="${escapeHTML(v.id)}" title="إلغاء النشر" aria-label="إلغاء النشر">${lucideIcon('archive', { size: 14 })}</button>`
+                  : ''
+              }
+              <button type="button" class="btn btn-danger btn-sm table-icon-btn" data-ver-delete="${escapeHTML(v.id)}" title="حذف الإصدار" aria-label="حذف الإصدار">${lucideIcon('trash-2', { size: 14 })}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  els.versionsListContainer.innerHTML = `
+    <div class="admin-cards-host">${cardsHtml}</div>
+    <div class="admin-table-desktop">
+      <div class="admin-table-wrap">
+        <table class="admin-data-table">
+          <thead>
+            <tr>
+              <th>الإصدار</th>
+              <th>الحالة</th>
+              <th>الحجم</th>
+              <th>الملاحظات</th>
+              <th style="text-align:end">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>${tableRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function renderUpdatesCenter() {
@@ -2539,7 +2769,7 @@ function renderUpdatesCenter() {
   if (!pendingVersions.length) {
     els.updatesPendingList.innerHTML = '<div class="empty-box">لا توجد إصدارات بانتظار النشر حالياً. جميع الإصدارات المسجلة منشورة.</div>';
   } else {
-    els.updatesPendingList.innerHTML = pendingVersions.map((v) => {
+    const pendingCardsHtml = pendingVersions.map((v) => {
       const parent = appMap.get(String(v.app_id));
       const cat = parent ? catMap.get(String(parent.category_id)) : null;
       return `
@@ -2566,6 +2796,49 @@ function renderUpdatesCenter() {
         </article>
       `;
     }).join('');
+
+    const pendingRowsHtml = pendingVersions.map((v) => {
+      const parent = appMap.get(String(v.app_id));
+      const cat = parent ? catMap.get(String(parent.category_id)) : null;
+      return `
+        <tr>
+          <td>
+            <div class="table-app-cell">
+              <div class="table-app-icon">${renderIconMarkup(parent && parent.icon_url, (cat && cat.icon) || '📦', parent ? parent.name : '')}</div>
+              <div>
+                <div class="table-app-title">${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</div>
+                <div class="table-app-sub tabular ltr-text">v${escapeHTML(v.version)}${v.build_number ? ` · Build ${escapeHTML(v.build_number)}` : ''}</div>
+              </div>
+            </div>
+          </td>
+          <td class="tabular">${escapeHTML(formatFileSize(v.file_size_bytes))}</td>
+          <td style="text-align:end">
+            <div class="table-row-actions">
+              <button type="button" class="btn btn-success btn-sm" data-updates-publish="${escapeHTML(v.id)}">نشر كأحدث</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-updates-edit="${escapeHTML(v.id)}">تعديل</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    els.updatesPendingList.innerHTML = `
+      <div class="admin-cards-host">${pendingCardsHtml}</div>
+      <div class="admin-table-desktop">
+        <div class="admin-table-wrap">
+          <table class="admin-data-table">
+            <thead>
+              <tr>
+                <th>التطبيق والإصدار</th>
+                <th>الحجم</th>
+                <th style="text-align:end">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>${pendingRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
   }
 
   if (els.updatesLatestCount) {
@@ -2577,7 +2850,7 @@ function renderUpdatesCenter() {
     return;
   }
 
-  els.updatesLatestList.innerHTML = state.apps.map((app) => {
+  const latestCardsHtml = state.apps.map((app) => {
     const cat = catMap.get(String(app.category_id));
     const latest = state.versions.find(
       (v) => String(v.app_id) === String(app.id) && v.is_published === true && v.is_latest === true
@@ -2611,6 +2884,60 @@ function renderUpdatesCenter() {
       </article>
     `;
   }).join('');
+
+  const latestRowsHtml = state.apps.map((app) => {
+    const cat = catMap.get(String(app.category_id));
+    const latest = state.versions.find(
+      (v) => String(v.app_id) === String(app.id) && v.is_published === true && v.is_latest === true
+    ) || state.versions.find((v) => String(v.app_id) === String(app.id) && v.is_published === true);
+    const totalVers = state.versions.filter((v) => String(v.app_id) === String(app.id)).length;
+    return `
+      <tr>
+        <td>
+          <div class="table-app-cell">
+            <div class="table-app-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name)}</div>
+            <div>
+              <div class="table-app-title">${escapeHTML(app.name)}</div>
+              <div class="table-app-sub">${escapeHTML(PLATFORM_LABELS[normalizePlatform(app.platform)] || app.platform)}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          ${
+            latest
+              ? `<span class="status-tag status-latest tabular ltr-text">v${escapeHTML(latest.version)}</span>`
+              : '<span class="status-tag status-draft">لا يوجد</span>'
+          }
+        </td>
+        <td class="tabular">${totalVers} إصدار</td>
+        <td style="text-align:end">
+          <div class="table-row-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-updates-upload="${escapeHTML(app.id)}">رفع تحديث</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-overview-app-versions="${escapeHTML(app.id)}">السجل</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  els.updatesLatestList.innerHTML = `
+    <div class="admin-cards-host">${latestCardsHtml}</div>
+    <div class="admin-table-desktop">
+      <div class="admin-table-wrap">
+        <table class="admin-data-table">
+          <thead>
+            <tr>
+              <th>التطبيق</th>
+              <th>أحدث إصدار</th>
+              <th>السجل</th>
+              <th style="text-align:end">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>${latestRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function updateAppIconPreview() {
@@ -3585,8 +3912,6 @@ function getOrCreatePendingApkUpload(app, file) {
     fileKey,
     file,
     objectPath,
-    r2Key: '',
-    downloadUrl: '',
     publicUrl: '',
     uploaded: false
   };
@@ -3602,104 +3927,6 @@ function setApkProgressUI(loaded, total, labelText = 'جاري الرفع...') {
   els.apkProgressText.textContent = total > 0
     ? `تم رفع ${formatFileSize(loaded)} من ${formatFileSize(total)}`
     : 'جاري تهيئة الاتصال...';
-}
-
-function uploadToR2WithXHR({ uploadUrl, file, mimeType, timeoutMs, onProgress }) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', uploadUrl, true);
-    xhr.timeout = timeoutMs || 10 * 60 * 1000;
-    xhr.setRequestHeader('Content-Type', mimeType);
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0 && typeof onProgress === 'function') {
-        onProgress(event.loaded, event.total);
-      }
-    };
-
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-        return;
-      }
-      const err = new Error(`R2 upload failed (HTTP ${xhr.status})`);
-      err.status = xhr.status;
-      err.responseText = xhr.responseText;
-      reject(err);
-    };
-    xhr.onerror = () => {
-      const err = new Error('Network error while uploading APK to R2');
-      err.kind = 'network';
-      reject(err);
-    };
-    xhr.ontimeout = () => {
-      const err = new Error('R2 upload timed out');
-      err.kind = 'timeout';
-      reject(err);
-    };
-    xhr.onabort = () => reject(new Error('تم إلغاء عملية الرفع.'));
-    xhr.send(file);
-  });
-}
-
-async function verifyR2ApkUpload({ key, appId, fileSize, accessToken }) {
-  const response = await fetch('/api/r2-verify', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`
-    },
-    body: JSON.stringify({
-      key,
-      app_id: appId,
-      file_size: fileSize
-    }),
-    cache: 'no-store'
-  });
-
-  let data = {};
-  try { data = await response.json(); } catch { /* handled below */ }
-
-  if (response.status === 404) return null;
-  if (!response.ok || data.ok !== true) {
-    const error = new Error(data.error || 'تعذر التحقق من الملف في R2.');
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
-
-async function uploadApkToLegacySupabase({ pending, file, accessToken, onProgress }) {
-  const existing = await checkStorageObjectExists(pending.objectPath, file.size);
-  if (existing.exists && existing.sizeMatches) {
-    return existing.publicUrl;
-  }
-  if (existing.exists && !existing.sizeMatches) {
-    throw Object.assign(new Error('A different file already exists at the fallback path.'), { status: 409 });
-  }
-
-  try {
-    await uploadViaTus(pending.objectPath, file, accessToken, onProgress);
-  } catch (tusErr) {
-    if (!tusErr || tusErr.message !== 'TUS_UNAVAILABLE') {
-      throw tusErr;
-    }
-    await uploadFormDataWithXHR({
-      objectPath: pending.objectPath,
-      fileOrBlob: file,
-      fileName: sanitizeFileName(file.name),
-      mimeType: file.type || 'application/vnd.android.package-archive',
-      accessToken,
-      timeoutMs: XHR_UPLOAD_TIMEOUT_MS,
-      onProgress
-    });
-  }
-
-  const verified = await checkStorageObjectExists(pending.objectPath, file.size);
-  if (!verified.exists || !verified.sizeMatches || !verified.publicUrl) {
-    throw new Error('Supabase fallback upload could not be verified.');
-  }
-  return verified.publicUrl;
 }
 
 async function runApkUploadFlow() {
@@ -3739,7 +3966,6 @@ async function runApkUploadFlow() {
   }
 
   const pending = getOrCreatePendingApkUpload(app, file);
-  const mimeType = 'application/vnd.android.package-archive';
 
   state.isUploading = true;
   els.apkUploadBtn.disabled = true;
@@ -3751,159 +3977,96 @@ async function runApkUploadFlow() {
     await ensurePreUploadConditions();
     const accessToken = await getFreshAdminAccessToken();
 
-    if (pending.r2Key) {
-      const alreadyUploaded = await verifyR2ApkUpload({
-        key: pending.r2Key,
-        appId: app.id,
-        fileSize: file.size,
-        accessToken
+    // Prevent creating duplicate files on retry: check if this exact objectPath already finished uploading
+    const existingCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (existingCheck.exists && existingCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = existingCheck.publicUrl;
+      els.verDownloadUrl.value = existingCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'تم التحقق من الرفع مسبقاً');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تم التأكد أن الملف مرفوع بالفعل على المسار نفسه في Storage.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'الملف مرفوع بالفعل على الخادم، وتمت تعبئة رابط التنزيل دون إنشاء نسخة مكررة.', 'success');
+      return;
+    }
+
+    if (existingCheck.exists && !existingCheck.sizeMatches) {
+      throw Object.assign(new Error('Conflict on existing path'), { status: 409 });
+    }
+
+    setApkProgressUI(0, file.size, 'جاري الرفع عبر البروتوكول المستأنف...');
+
+    try {
+      await uploadViaTus(pending.objectPath, file, accessToken, (loaded, total) => {
+        setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
       });
-      if (alreadyUploaded) {
-        pending.uploaded = true;
-        pending.storageProvider = 'r2';
-        pending.downloadUrl = `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(pending.r2Key)}`;
-        pending.publicUrl = pending.downloadUrl;
-        els.verDownloadUrl.value = pending.downloadUrl;
-        els.verFileSize.value = String(file.size);
-        setApkProgressUI(file.size, file.size, 'تم التحقق من الملف الموجود في R2');
-        updateVersionFileHelpers();
-        els.apkRetryBtn.classList.add('hidden');
-        els.apkUploadVerificationNote.textContent = 'حالة الملف: تم رفعه والتحقق من حجمه في Cloudflare R2.';
-        els.apkUploadVerificationNote.classList.remove('hidden');
-        showAlert(els.apkUploadStatus, 'الملف موجود بالفعل في R2 وتمت تعبئة رابط التنزيل الرسمي.', 'success');
-        return;
+    } catch (tusErr) {
+      if (tusErr && tusErr.message === 'TUS_UNAVAILABLE') {
+        setApkProgressUI(0, file.size, 'جاري الرفع عبر FormData...');
+        await uploadFormDataWithXHR({
+          objectPath: pending.objectPath,
+          fileOrBlob: file,
+          fileName: sanitizeFileName(file.name),
+          mimeType: file.type || 'application/vnd.android.package-archive',
+          accessToken,
+          timeoutMs: XHR_UPLOAD_TIMEOUT_MS,
+          onProgress: (loaded, total) => {
+            setApkProgressUI(loaded, total, 'جاري رفع ملف APK...');
+          }
+        });
+      } else {
+        throw tusErr;
       }
     }
 
-    const uploadUrlResponse = await fetch('/api/r2-upload-url', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`
-      },
-      body: JSON.stringify({
-        app_id: app.id,
-        file_size: file.size,
-        content_type: mimeType,
-        file_name: sanitizeFileName(file.name),
-        version: els.verNumber.value || 'release',
-        key: pending.r2Key || undefined
-      }),
-      cache: 'no-store'
-    });
-
-    let uploadData = {};
-    try { uploadData = await uploadUrlResponse.json(); } catch { /* handled below */ }
-    if (!uploadUrlResponse.ok || uploadData.ok !== true || !uploadData.upload_url || !uploadData.key) {
-      throw new Error(uploadData.error || 'تعذر تجهيز رابط الرفع الآمن إلى R2.');
-    }
-
-    pending.r2Key = uploadData.key;
-    pending.downloadUrl = uploadData.download_url;
-
-    setApkProgressUI(0, file.size, 'جاري رفع ملف APK إلى Cloudflare R2...');
-    await uploadToR2WithXHR({
-      uploadUrl: uploadData.upload_url,
-      file,
-      mimeType,
-      timeoutMs: 10 * 60 * 1000,
-      onProgress: (loaded, total) => setApkProgressUI(loaded, total, 'جاري رفع ملف APK إلى R2...')
-    });
-
-    const verified = await verifyR2ApkUpload({
-      key: pending.r2Key,
-      appId: app.id,
-      fileSize: file.size,
-      accessToken
-    });
-    if (!verified) {
-      throw new Error('انتهى الرفع لكن لم يتم العثور على الملف عند التحقق في R2.');
+    const { data: pubData } = supabase.storage.from('apks').getPublicUrl(pending.objectPath);
+    if (!pubData || !pubData.publicUrl) {
+      throw new Error('تم الرفع لكن تعذر إنشاء الرابط العام للملف.');
     }
 
     pending.uploaded = true;
-    pending.storageProvider = 'r2';
-    pending.publicUrl = pending.downloadUrl;
-    els.verDownloadUrl.value = pending.downloadUrl;
+    pending.publicUrl = pubData.publicUrl;
+    els.verDownloadUrl.value = pubData.publicUrl;
     els.verFileSize.value = String(file.size);
-    setApkProgressUI(file.size, file.size, 'اكتمل الرفع والتحقق');
+    setApkProgressUI(file.size, file.size, 'اكتمل الرفع');
     updateVersionFileHelpers();
     els.apkRetryBtn.classList.add('hidden');
-    els.apkUploadVerificationNote.textContent = `حالة الملف: تم التحقق من حفظ ${formatFileSize(file.size)} في Cloudflare R2. رابط التنزيل يبقى عبر منصة Nasser Apps.`;
+    els.apkUploadVerificationNote.textContent = `حالة الملف: تم الحفظ بنجاح في Storage (${pending.objectPath}).`;
     els.apkUploadVerificationNote.classList.remove('hidden');
-    showAlert(els.apkUploadStatus, 'تم رفع ملف APK إلى R2 والتحقق من حجمه. يمكنك الآن حفظ الإصدار كمسودة ثم نشره بالطريقة المعتادة.', 'success');
-  } catch (r2Error) {
-    // R2 is the preferred destination. If its browser upload is blocked by
-    // CORS/network conditions, preserve the existing working Supabase TUS path.
-    // First check if R2 actually received the object despite a lost response.
-    let r2Verified = false;
-    try {
-      const accessToken = await getFreshAdminAccessToken();
-      if (pending.r2Key) {
-        const verified = await verifyR2ApkUpload({
-          key: pending.r2Key,
-          appId: app.id,
-          fileSize: file.size,
-          accessToken
-        });
-        if (verified) {
-          r2Verified = true;
-          pending.uploaded = true;
-          pending.storageProvider = 'r2';
-          pending.downloadUrl = pending.downloadUrl || `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(pending.r2Key)}`;
-          pending.publicUrl = pending.downloadUrl;
-          els.verDownloadUrl.value = pending.downloadUrl;
-          els.verFileSize.value = String(file.size);
-          setApkProgressUI(file.size, file.size, 'اكتمل الرفع (تم التحقق)');
-          updateVersionFileHelpers();
-          els.apkRetryBtn.classList.add('hidden');
-          els.apkUploadVerificationNote.textContent = 'تم التحقق من وجود الملف في Cloudflare R2 رغم انقطاع استجابة الرفع.';
-          els.apkUploadVerificationNote.classList.remove('hidden');
-          showAlert(els.apkUploadStatus, 'تم رفع الملف والتحقق منه في R2. يمكنك متابعة حفظ الإصدار.', 'success');
-        }
-      }
-    } catch (verifyError) {
-      console.warn('R2 post-upload verification failed:', verifyError?.message || verifyError);
+    showAlert(els.apkUploadStatus, 'تم رفع ملف APK بنجاح وتعبئة رابط التنزيل العام وحجم الملف.', 'success');
+  } catch (err) {
+    // Check whether the file actually reached Storage before failing
+    const postCheck = await checkStorageObjectExists(pending.objectPath, file.size);
+    if (postCheck.exists && postCheck.sizeMatches) {
+      pending.uploaded = true;
+      pending.publicUrl = postCheck.publicUrl;
+      els.verDownloadUrl.value = postCheck.publicUrl;
+      els.verFileSize.value = String(file.size);
+      setApkProgressUI(file.size, file.size, 'اكتمل الرفع (تم التحقق)');
+      updateVersionFileHelpers();
+      els.apkRetryBtn.classList.add('hidden');
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: انقطع الاستجابة بعد اكتمال الرفع، وتم التحقق من وجود الملف في Storage وتعبئة الرابط.';
+      els.apkUploadVerificationNote.classList.remove('hidden');
+      showAlert(els.apkUploadStatus, 'وصل الملف إلى الخادم بنجاح رغم انقطاع الاتصال اللحظي، وتم تعبئة رابط التنزيل.', 'success');
+      return;
     }
 
-    if (!r2Verified) {
-      try {
-        const accessToken = await getFreshAdminAccessToken();
-        setApkProgressUI(0, file.size, 'تعذر الوصول إلى R2؛ جاري استخدام مسار التخزين الاحتياطي...');
-        const fallbackUrl = await uploadApkToLegacySupabase({
-          pending,
-          file,
-          accessToken,
-          onProgress: (loaded, total) => setApkProgressUI(
-            loaded,
-            total,
-            'جاري رفع ملف APK إلى التخزين الاحتياطي...'
-          )
-        });
+    const classified = classifyStorageError(err, 'ملف APK');
+    els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
+    showAlert(els.apkUploadStatus, classified.message, 'error');
 
-        pending.uploaded = true;
-        pending.storageProvider = 'supabase';
-        pending.publicUrl = fallbackUrl;
-        pending.downloadUrl = fallbackUrl;
-        els.verDownloadUrl.value = fallbackUrl;
-        els.verFileSize.value = String(file.size);
-        setApkProgressUI(file.size, file.size, 'اكتمل الرفع عبر التخزين الاحتياطي');
-        updateVersionFileHelpers();
-        els.apkRetryBtn.classList.add('hidden');
-        els.apkUploadVerificationNote.textContent = 'تم حفظ الملف والتحقق منه في Supabase Storage بعد تعذر الاتصال بـR2. رابط التنزيل متوافق مع الموقع والتحديثات الحالية.';
-        els.apkUploadVerificationNote.classList.remove('hidden');
-        showAlert(els.apkUploadStatus, 'تعذر الوصول إلى Cloudflare R2 مؤقتاً، لذلك تم رفع الملف تلقائياً إلى التخزين الاحتياطي. تم التحقق من الملف ويمكنك حفظ الإصدار بأمان.', 'success');
-      } catch (fallbackError) {
-        console.error('Both R2 and Supabase APK upload paths failed:', {
-          r2: r2Error?.message || r2Error,
-          fallback: fallbackError?.message || fallbackError
-        });
-        const classified = classifyStorageError(fallbackError, 'ملف APK');
-        els.apkProgressStatusLabel.textContent = 'تعذر إكمال الرفع';
-        showAlert(els.apkUploadStatus, classified.message, 'error');
-        els.apkUploadVerificationNote.textContent = 'لم ينجح الرفع إلى R2 أو التخزين الاحتياطي. بيانات النموذج والملف المختار محفوظة ويمكنك إعادة المحاولة.';
-        els.apkUploadVerificationNote.classList.remove('hidden');
-        if (pending.file) els.apkRetryBtn.classList.remove('hidden');
-      }
+    if (postCheck.checked && !postCheck.exists) {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: لم يكتمل حفظ الملف في Storage بعد. بيانات النموذج محفوظة ويمكنك الضغط على إعادة المحاولة.';
+    } else {
+      els.apkUploadVerificationNote.textContent = 'حالة الملف: تعذر التحقق من الخادم بسبب انقطاع الاتصال. بيانات النموذج محفوظة ويمكنك إعادة المحاولة.';
+    }
+    els.apkUploadVerificationNote.classList.remove('hidden');
+
+    if (pending.file) {
+      els.apkRetryBtn.classList.remove('hidden');
     }
   } finally {
     state.isUploading = false;

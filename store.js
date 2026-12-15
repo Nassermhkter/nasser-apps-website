@@ -32,13 +32,15 @@ const TRANSLATIONS = {
     navAbout: 'معلومات المنصة',
     navExploreCta: 'استكشف التطبيقات',
     heroBadge: 'المتجر الرسمي للمطور',
-    heroHeadline: 'اكتشف تطبيقك القادم.',
-    heroDesc: 'منصة Nasser Apps الرسمية لتصفح وتنزيل تطبيقات ومشاريع ناصر الرقمية بإصدارات موثقة، تجربة سريعة، وسجل كامل لكل تحديث.',
+    heroHeadline: 'برمجيات مصممة بعناية، وإصدارات رسمية مباشرة.',
+    heroDesc: 'منصة Nasser Apps الرسمية لاستعراض وتنزيل تطبيقات ومشاريع ناصر البرمجية بحزم موثقة، مواصفات واضحة، وسجل تحديثات مستمر.',
     heroSearchPlaceholder: 'ابحث عن تطبيق، تصنيف، أو منصة...',
     searchPlaceholder: 'ابحث باسم التطبيق، التصنيف، أو المنصة...',
     searchBtn: 'بحث',
     heroPanelTitle: 'المتجر الرسمي للمطور',
     heroPanelTag: 'حزم رسمية مباشرة',
+    heroLatestPulseLabel: 'آخر تحديث موثق',
+    heroLatestPulseDefault: 'مزامنة مباشرة مع الكتالوج',
     metricApps: 'تطبيقاً منشوراً',
     metricCategories: 'تصنيفاً',
     metricFeatured: 'أعمال مميزة',
@@ -167,7 +169,28 @@ const TRANSLATIONS = {
     quickSearchEmptyTitle: 'لا توجد نتائج مطابقة',
     quickSearchEmptyDesc: 'جرّب كتابة كلمة أخرى أو اختر أحد التصنيفات السريعة.',
     quickSearchShowAll: 'عرض كل النتائج في المتجر',
-    quickSearchMatchCount: 'نتائج مطابقة'
+    quickSearchMatchCount: 'نتائج مطابقة',
+    aboutKicker: 'بنية التوزيع والاعتماد',
+    toggleThemeAria: 'تبديل المظهر',
+    factCategory: 'التصنيف',
+    factPlatform: 'المنصة',
+    factCurrentVersion: 'الإصدار الحالي',
+    factSize: 'الحجم',
+    shareOverviewNote: 'رابط مشاركة مباشر يعرض نظرة عامة تلقائياً عند الإرسال.',
+    shareOverviewBtn: 'مشاركة نظرة عامة عن التطبيق',
+    shareOverviewCopiedToast: 'تم نسخ رابط التطبيق مع نظرة عامة مختصرة إلى الحافظة.',
+    lastUpdatedPrefix: 'آخر تحديث',
+    zeroAppsLabel: '0 تطبيق',
+    viewToggleAria: 'طريقة عرض التطبيقات',
+    statusAvailable: 'متاح للتنزيل',
+    statusPending: 'قيد التحضير',
+    previewTag: 'معاينة التطبيق',
+    officialReleaseTag: 'إصدار رسمي موثق',
+    inPrepTag: 'قريباً في المتجر',
+    specBuildShort: 'بناء',
+    compatibilityLabel: 'التوافق',
+    devCardContactBtn: 'تواصل معي',
+    devMailAria: 'التواصل مع المطور عبر البريد'
   },
   en: {
     pageTitle: 'Nasser Apps | Official App Marketplace',
@@ -181,13 +204,15 @@ const TRANSLATIONS = {
     navAbout: 'About',
     navExploreCta: 'Explore Apps',
     heroBadge: 'Official Developer Storefront',
-    heroHeadline: 'Discover Your Next Favorite App.',
-    heroDesc: 'The official Nasser Apps marketplace to discover, inspect, and download software crafted by Nasser Mokhter with verified builds and transparent release history.',
+    heroHeadline: 'Precision Software & Verified Direct Releases.',
+    heroDesc: 'The official Nasser Apps marketplace to discover, inspect, and download verified software crafted by Nasser Mokhter.',
     heroSearchPlaceholder: 'Search apps, categories, or platforms...',
     searchPlaceholder: 'Search by app name, category, or platform...',
     searchBtn: 'Search',
     heroPanelTitle: 'Official Developer Hub',
     heroPanelTag: 'Direct Official Builds',
+    heroLatestPulseLabel: 'Latest Verified Build',
+    heroLatestPulseDefault: 'Live catalog sync',
     metricApps: 'Published Apps',
     metricCategories: 'Categories',
     metricFeatured: 'Featured Picks',
@@ -316,7 +341,28 @@ const TRANSLATIONS = {
     quickSearchEmptyTitle: 'No matching results',
     quickSearchEmptyDesc: 'Try another keyword or choose one of the quick categories.',
     quickSearchShowAll: 'View all matches in store',
-    quickSearchMatchCount: 'matching apps'
+    quickSearchMatchCount: 'matching apps',
+    aboutKicker: 'Platform Architecture',
+    toggleThemeAria: 'Toggle theme',
+    factCategory: 'Category',
+    factPlatform: 'Platform',
+    factCurrentVersion: 'Current Version',
+    factSize: 'Size',
+    shareOverviewNote: 'Direct share link featuring an automatic app overview preview.',
+    shareOverviewBtn: 'Share App Overview',
+    shareOverviewCopiedToast: 'App link and summary copied to clipboard.',
+    lastUpdatedPrefix: 'Updated',
+    zeroAppsLabel: '0 apps',
+    viewToggleAria: 'Application display mode',
+    statusAvailable: 'Available',
+    statusPending: 'Coming soon',
+    previewTag: 'App Preview',
+    officialReleaseTag: 'Verified Official Release',
+    inPrepTag: 'In Preparation',
+    specBuildShort: 'Build',
+    compatibilityLabel: 'Compatibility',
+    devCardContactBtn: 'Contact Me',
+    devMailAria: 'Email developer'
   }
 };
 
@@ -356,6 +402,7 @@ let visibleLimit = PAGE_SIZE;
 let isFetchingCatalog = false;
 let activeLoadController = null;
 let loadSeq = 0;
+let heroSpotlightIndex = 0;
 let currentModalAppId = null;
 let currentDetailTab = 'overview';
 let lightboxShots = [];
@@ -427,12 +474,19 @@ const el = {
   bottomNavCategoriesBtn: document.getElementById('bottomNavCategoriesBtn'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
   themeToggleIcon: document.getElementById('themeToggleIcon'),
+  langToggleBtn: document.getElementById('langToggleBtn'),
+  langToggleText: document.getElementById('langToggleText'),
+  drawerLangBtn: document.getElementById('drawerLangBtn'),
+  drawerLangLabel: document.getElementById('drawerLangLabel'),
   drawerThemeBtn: document.getElementById('drawerThemeBtn'),
   drawerThemeIcon: document.getElementById('drawerThemeIcon'),
   drawerThemeLabel: document.getElementById('drawerThemeLabel'),
+  footerLangBtn: document.getElementById('footerLangBtn'),
+  footerLangLabel: document.getElementById('footerLangLabel'),
   footerThemeBtn: document.getElementById('footerThemeBtn'),
   footerThemeIcon: document.getElementById('footerThemeIcon'),
   footerThemeLabel: document.getElementById('footerThemeLabel'),
+  heroLatestReleaseNote: document.getElementById('heroLatestReleaseNote'),
   toastContainer: document.getElementById('toastContainer'),
   details: document.getElementById('details'),
   modalCloseBtn: document.getElementById('modalCloseBtn'),
@@ -446,12 +500,18 @@ const el = {
   lightboxNextBtn: document.getElementById('lightboxNextBtn'),
   lightboxCloseBtn: document.getElementById('lightboxCloseBtn'),
   lightboxImage: document.getElementById('lightboxImage'),
+  devProfileCard: document.getElementById('devProfileCard'),
+  devProfileMailBtn: document.getElementById('devProfileMailBtn'),
   devProfileAvatar: document.getElementById('devProfileAvatar'),
+  devProfileAvatarImg: document.getElementById('devProfileAvatarImg'),
+  devProfileAvatarSvg: document.getElementById('devProfileAvatarSvg'),
   devProfileName: document.getElementById('devProfileName'),
   devProfileHeadline: document.getElementById('devProfileHeadline'),
   devProfileBio: document.getElementById('devProfileBio'),
   devProfileSkills: document.getElementById('devProfileSkills'),
   devProfileProjects: document.getElementById('devProfileProjects'),
+  devCardSocials: document.getElementById('devCardSocials'),
+  devCardContactBtn: document.getElementById('devCardContactBtn'),
   devContactButtons: document.getElementById('devContactButtons'),
   devSocialLinks: document.getElementById('devSocialLinks'),
   devContactEmptyNote: document.getElementById('devContactEmptyNote'),
@@ -464,6 +524,18 @@ const el = {
    ========================================================================== */
 function t(key) {
   return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.ar[key] || key;
+}
+
+function formatAppsCountLabel(count) {
+  const n = Number(count) || 0;
+  if (currentLang === 'en') {
+    return `${n} ${n === 1 ? 'app' : 'apps'}`;
+  }
+  if (n === 0) return '0 تطبيق';
+  if (n === 1) return 'تطبيق واحد';
+  if (n === 2) return 'تطبيقان';
+  if (n >= 3 && n <= 10) return `${n} تطبيقات`;
+  return `${n} تطبيق`;
 }
 
 function localizedName(item) {
@@ -517,7 +589,7 @@ function formatDate(dateString) {
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(currentLang === 'en' ? 'en-US' : 'ar-EG', {
+    return new Intl.DateTimeFormat(currentLang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -625,7 +697,7 @@ function applyTheme(theme, persist = true) {
 
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute('content', next === 'dark' ? '#080F1E' : '#0D1729');
+    themeMeta.setAttribute('content', next === 'dark' ? '#07090D' : '#F8F9FB');
   }
 
   const iconName = next === 'dark' ? 'sun' : 'moon';
@@ -642,7 +714,7 @@ function applyTheme(theme, persist = true) {
   }
   if (el.footerThemeIcon) {
     el.footerThemeIcon.setAttribute('data-lucide-icon', iconName);
-    el.footerThemeIcon.innerHTML = lucideIcon(iconName, { size: 15 });
+    el.footerThemeIcon.innerHTML = lucideIcon(iconName, { size: 14 });
   }
   if (el.footerThemeLabel) {
     el.footerThemeLabel.textContent = next === 'dark' ? t('themeLight') : t('themeDark');
@@ -650,16 +722,25 @@ function applyTheme(theme, persist = true) {
 }
 
 function getInitialLang() {
+  const docLang = document.documentElement.lang;
+  if (docLang === 'en' || docLang === 'ar') return docLang;
+  try {
+    const stored = localStorage.getItem(LANG_STORAGE_KEY);
+    if (stored === 'en' || stored === 'ar') return stored;
+  } catch {
+    // ignore
+  }
   return 'ar';
 }
 
-function applyLanguage(_lang = 'ar', { persist = false, rerender = true } = {}) {
-  currentLang = 'ar';
-  document.documentElement.lang = 'ar';
-  document.documentElement.dir = 'rtl';
+function applyLanguage(lang = 'ar', { persist = false, rerender = true } = {}) {
+  const nextLang = lang === 'en' ? 'en' : 'ar';
+  currentLang = nextLang;
+  document.documentElement.lang = nextLang;
+  document.documentElement.dir = nextLang === 'en' ? 'ltr' : 'rtl';
   if (persist) {
     try {
-      localStorage.removeItem(LANG_STORAGE_KEY);
+      localStorage.setItem(LANG_STORAGE_KEY, nextLang);
     } catch {
       // ignore
     }
@@ -679,6 +760,21 @@ function applyLanguage(_lang = 'ar', { persist = false, rerender = true } = {}) 
     if (key) node.setAttribute('placeholder', t(key));
   });
 
+  document.querySelectorAll('[data-i18n-aria-label]').forEach((node) => {
+    const key = node.getAttribute('data-i18n-aria-label');
+    if (key) node.setAttribute('aria-label', t(key));
+  });
+
+  if (el.langToggleText) {
+    el.langToggleText.textContent = nextLang === 'en' ? 'عربي' : 'EN';
+  }
+  if (el.drawerLangLabel) {
+    el.drawerLangLabel.textContent = nextLang === 'en' ? 'العربية' : 'English';
+  }
+  if (el.footerLangLabel) {
+    el.footerLangLabel.textContent = nextLang === 'en' ? 'العربية' : 'English';
+  }
+
   if (el.drawerThemeLabel) {
     el.drawerThemeLabel.textContent = currentTheme === 'dark' ? t('themeLight') : t('themeDark');
   }
@@ -687,7 +783,8 @@ function applyLanguage(_lang = 'ar', { persist = false, rerender = true } = {}) 
   }
 
   if (el.modalCloseBtn) {
-    el.modalCloseBtn.innerHTML = `${lucideIcon('arrow-right', { size: 16 })}<span>${escapeHTML(t('backBtn'))}</span>`;
+    const backArrow = nextLang === 'en' ? 'arrow-left' : 'arrow-right';
+    el.modalCloseBtn.innerHTML = `${lucideIcon(backArrow, { size: 16 })}<span>${escapeHTML(t('backBtn'))}</span>`;
   }
 
   updateStoreJsonLd();
@@ -1064,28 +1161,45 @@ function renderLoadingSkeletons() {
     if (currentViewMode === 'list') {
       return `
         <div class="skeleton-card skeleton-list-card">
-          <div style="display:flex;align-items:center;gap:12px">
-            <div class="skel" style="width:58px;height:58px;border-radius:14px;flex-shrink:0"></div>
+          <div class="skeleton-list-main">
+            <div class="skel" style="width:50px;height:50px;border-radius:13px;flex-shrink:0"></div>
             <div style="flex:1;min-width:0">
-              <div class="skel" style="height:16px;width:45%;margin-bottom:8px"></div>
-              <div class="skel" style="height:12px;width:30%"></div>
+              <div class="skel" style="height:15px;width:44%;margin-bottom:8px"></div>
+              <div class="skel" style="height:12px;width:72%"></div>
             </div>
           </div>
-          <div class="skel" style="height:14px;width:85%"></div>
           <div class="skeleton-list-actions">
-            <div class="skel" style="height:40px;flex:1;border-radius:10px"></div>
-            <div class="skel" style="height:40px;flex:1;border-radius:10px"></div>
+            <div class="skel" style="height:38px;width:82px;border-radius:9px"></div>
+            <div class="skel" style="height:38px;width:92px;border-radius:9px"></div>
           </div>
+        </div>
+      `;
+    }
+    if (currentViewMode === 'cards') {
+      return `
+        <div class="skeleton-card skeleton-cards-card">
+          <div class="skel" style="height:176px;width:100%;border-radius:14px;margin-bottom:14px"></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+            <div class="skel" style="width:56px;height:56px;border-radius:15px;flex-shrink:0"></div>
+            <div style="flex:1;min-width:0">
+              <div class="skel" style="height:16px;width:62%;margin-bottom:7px"></div>
+              <div class="skel" style="height:12px;width:42%"></div>
+            </div>
+          </div>
+          <div class="skel" style="height:12px;width:96%;margin-bottom:6px"></div>
+          <div class="skel" style="height:12px;width:78%;margin-bottom:14px"></div>
+          <div class="skel" style="height:48px;width:100%;border-radius:10px;margin-bottom:14px"></div>
+          <div class="skel" style="height:40px;width:100%;border-radius:10px"></div>
         </div>
       `;
     }
     return `
       <div class="skeleton-card">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-          <div class="skel" style="width:52px;height:52px;border-radius:13px;flex-shrink:0"></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div class="skel" style="width:54px;height:54px;border-radius:14px;flex-shrink:0"></div>
           <div style="flex:1;min-width:0">
-            <div class="skel" style="height:14px;width:72%;margin-bottom:6px"></div>
-            <div class="skel" style="height:11px;width:52%"></div>
+            <div class="skel" style="height:15px;width:68%;margin-bottom:7px"></div>
+            <div class="skel" style="height:12px;width:48%"></div>
           </div>
         </div>
         <div class="skel" style="height:12px;width:96%;margin-bottom:6px"></div>
@@ -1106,103 +1220,236 @@ function updateStats() {
   if (el.featuredCount) el.featuredCount.textContent = String(featured);
 }
 
-function renderHeroPanel() {
-  if (!el.heroSpotlightMount) return;
-  const spotlightApp =
-    allApps.find((a) => a.featured) ||
-    allApps[0] ||
-    null;
+function getHeroSpotlightList() {
+  if (!allApps.length) return [];
+  const featured = allApps.filter((a) => a.featured);
+  const rest = allApps.filter((a) => !a.featured);
+  return [...featured, ...rest].slice(0, 6);
+}
 
-  if (!spotlightApp) {
+function renderHeroPanel() {
+  if (el.heroLatestReleaseNote) {
+    const latestSorted = [...allApps]
+      .map((a) => ({ app: a, ver: getLatestVersion(a) }))
+      .filter((entry) => entry.ver)
+      .sort((a, b) => new Date(b.ver.published_at || 0).getTime() - new Date(a.ver.published_at || 0).getTime());
+
+    if (latestSorted.length) {
+      const top = latestSorted[0];
+      const dateStr = formatDate(top.ver.published_at || top.ver.created_at);
+      el.heroLatestReleaseNote.textContent = `${localizedName(top.app)} · v${top.ver.version}${dateStr ? ` · ${dateStr}` : ''}`;
+    } else {
+      el.heroLatestReleaseNote.textContent = t('heroLatestPulseDefault');
+    }
+  }
+
+  if (!el.heroSpotlightMount) return;
+  const candidates = getHeroSpotlightList();
+  if (!candidates.length) {
     el.heroSpotlightMount.innerHTML = `
       <div class="hero-spotlight-card" role="presentation">
-        <div class="hero-spotlight-icon">${lucideIcon('package', { size: 24 })}</div>
-        <div class="hero-spotlight-info">
-          <div class="hero-spotlight-name">${escapeHTML(t('spotlightDefaultTitle'))}</div>
-          <div class="hero-spotlight-meta">${escapeHTML(t('spotlightDefaultSub'))}</div>
+        <div class="hero-spotlight-head">
+          <div class="hero-spotlight-icon">${lucideIcon('package', { size: 24 })}</div>
+          <div class="hero-spotlight-info">
+            <div class="hero-spotlight-name">${escapeHTML(t('spotlightDefaultTitle'))}</div>
+            <div class="hero-spotlight-meta">${escapeHTML(t('spotlightDefaultSub'))}</div>
+          </div>
         </div>
       </div>
     `;
     return;
   }
 
+  heroSpotlightIndex = ((heroSpotlightIndex % candidates.length) + candidates.length) % candidates.length;
+  const spotlightApp = candidates[heroSpotlightIndex];
   const cat = getCategoryById(spotlightApp.category_id);
   const catLabel = cat ? localizedName(cat) : t('generalCategory');
   const latest = getLatestVersion(spotlightApp);
   const versionText = latest ? `v${latest.version}` : platformLabel(spotlightApp.platform);
+  const sizeText = latest?.file_size_bytes ? formatFileSize(latest.file_size_bytes) : '';
+  const desc = spotlightApp.short_description || spotlightApp.description || t('noDescFallback');
+  const screenshots = getValidScreenshots(spotlightApp.screenshots).slice(0, 3);
+  const hasDownload = Boolean(latest && safeURL(latest.download_url));
+  const prevIcon = currentLang === 'en' ? 'chevron-left' : 'chevron-right';
+  const nextIcon = currentLang === 'en' ? 'chevron-right' : 'chevron-left';
 
   el.heroSpotlightMount.innerHTML = `
     <div class="hero-spotlight-card" data-open-id="${escapeHTML(spotlightApp.id)}" tabindex="0" role="button" aria-label="${escapeHTML(localizedName(spotlightApp))}">
-      <div class="hero-spotlight-icon">${getIconMarkup(spotlightApp, (cat && cat.icon) || '📱')}</div>
-      <div class="hero-spotlight-info">
-        <div class="hero-spotlight-name">${escapeHTML(localizedName(spotlightApp))}</div>
-        <div class="hero-spotlight-meta">${escapeHTML(catLabel)} · ${escapeHTML(platformLabel(spotlightApp.platform))} · <span class="tabular">${escapeHTML(versionText)}</span></div>
+      <div class="hero-spotlight-head">
+        <div class="hero-spotlight-icon">${getIconMarkup(spotlightApp, (cat && cat.icon) || '📱')}</div>
+        <div class="hero-spotlight-info">
+          <div class="hero-spotlight-title-row">
+            <div class="hero-spotlight-name">${escapeHTML(localizedName(spotlightApp))}</div>
+            ${spotlightApp.featured ? `<span class="featured-marker">${lucideIcon('star', { size: 12, fill: 'currentColor' })}</span>` : ''}
+          </div>
+          <div class="hero-spotlight-meta">
+            <span>${escapeHTML(catLabel)}</span>
+            <span class="meta-sep">·</span>
+            <span>${escapeHTML(platformLabel(spotlightApp.platform))}</span>
+            <span class="meta-sep">·</span>
+            <span class="mono hero-spotlight-ver">${escapeHTML(versionText)}</span>
+            ${sizeText ? `<span class="meta-sep">·</span><span class="tabular">${escapeHTML(sizeText)}</span>` : ''}
+          </div>
+        </div>
       </div>
-      <span class="btn btn-gold btn-sm">${escapeHTML(t('spotlightOpen'))}</span>
+
+      <p class="hero-spotlight-desc">${escapeHTML(desc)}</p>
+
+      ${screenshots.length ? `
+        <div class="hero-spotlight-shots" aria-hidden="true">
+          ${screenshots.map((src) => `<span class="hero-spotlight-shot"><img src="${escapeHTML(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`).join('')}
+        </div>
+      ` : ''}
+
+      <div class="hero-spotlight-footer">
+        <div class="hero-spotlight-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-open-id="${escapeHTML(spotlightApp.id)}">${escapeHTML(t('spotlightOpen'))}</button>
+          ${hasDownload
+            ? `<a class="btn btn-primary btn-sm" data-tracked-download="1" data-app-id="${escapeHTML(spotlightApp.id)}" data-version-id="${escapeHTML(latest.id)}" data-download-source="card" href="${escapeHTML(buildTrackedDownloadUrl(spotlightApp.id, latest.id, 'card'))}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 14 })}<span>${escapeHTML(t('downloadBtn'))}</span></a>`
+            : ''}
+        </div>
+        ${candidates.length > 1 ? `
+          <div class="hero-spotlight-switcher" aria-label="Switch spotlight app">
+            <button type="button" class="hero-switcher-btn" data-spotlight-prev="1" aria-label="Previous">${lucideIcon(prevIcon, { size: 15 })}</button>
+            <span class="hero-switcher-count mono">${heroSpotlightIndex + 1}/${candidates.length}</span>
+            <button type="button" class="hero-switcher-btn" data-spotlight-next="1" aria-label="Next">${lucideIcon(nextIcon, { size: 15 })}</button>
+          </div>
+        ` : ''}
+      </div>
     </div>
   `;
 }
 
-function createCardHtml(app, isFeaturedSection = false) {
+function createCardHtml(app, isFeaturedSection = false, index = 0) {
   const cat = getCategoryById(app.category_id);
   const latest = getLatestVersion(app);
   const categoryName = cat ? localizedName(cat) : t('generalCategory');
   const appTitle = localizedName(app);
+  const platformText = platformLabel(app.platform);
   const screenshots = getValidScreenshots(app.screenshots);
   const hasDownload = Boolean(latest && safeURL(latest.download_url));
   const downloadHref = hasDownload ? buildTrackedDownloadUrl(app.id, latest.id, 'card') : '';
   const sizeText = latest ? formatFileSize(latest.file_size_bytes) : '—';
   const versionText = latest ? `v${latest.version}` : t('noPublishYet');
+  const buildText = latest?.build_number ? `${t('specBuildShort')} #${latest.build_number}` : '';
+  const dateText = latest?.published_at ? formatDate(latest.published_at) : '';
+  const rawMinAndroid = String(latest?.min_android_version || '').trim();
+  const minOsText = rawMinAndroid
+    ? `${/^android/i.test(rawMinAndroid) ? rawMinAndroid : `Android ${rawMinAndroid}`}${rawMinAndroid.endsWith('+') ? '' : '+'}`
+    : platformText;
+  const statusText = hasDownload ? t('statusAvailable') : t('statusPending');
   const desc = app.short_description || app.description || t('noDescFallback');
+  const releaseSummary = String(latest?.release_notes || '').trim() || t('noReleaseNotesFallback');
+  const isFlagshipFeatured = isFeaturedSection && index === 0;
+  const arrowName = currentLang === 'en' ? 'arrow-up-right' : 'chevron-left';
+  const iconFallback = (cat && cat.icon) || '📱';
 
   const showcaseMarkup = !isFeaturedSection ? `
     <div class="app-card-showcase">
       ${screenshots.length
-        ? `<img src="${escapeHTML(screenshots[0])}" alt="${escapeHTML(appTitle)}" loading="lazy" referrerpolicy="no-referrer">`
-        : `<div class="app-card-showcase-pattern">
-             <div>
-               <div class="app-card-showcase-sub">${escapeHTML(categoryName)} · ${escapeHTML(platformLabel(app.platform))}</div>
-               <div class="app-card-showcase-title">${escapeHTML(appTitle)}</div>
+        ? `<div class="app-card-showcase-media">
+             <img src="${escapeHTML(screenshots[0])}" alt="${escapeHTML(appTitle)}" loading="lazy" referrerpolicy="no-referrer">
+             <div class="app-card-showcase-overlay">
+               <span class="showcase-label">${escapeHTML(t('previewTag'))}</span>
+               ${screenshots.length > 1 ? `<span class="showcase-count mono">${screenshots.length}</span>` : ''}
              </div>
-             <span class="tabular" style="font-size:12px;color:var(--accent);font-weight:700">${escapeHTML(versionText)}</span>
+           </div>`
+        : `<div class="app-card-showcase-stage">
+             <div class="showcase-stage-top">
+               <div class="showcase-stage-kicker">
+                 ${lucideIcon(hasDownload ? 'shield-check' : 'clock', { size: 14 })}
+                 <span>${escapeHTML(hasDownload ? t('officialReleaseTag') : t('inPrepTag'))}</span>
+               </div>
+               <div class="showcase-stage-release">
+                 <span class="showcase-stage-ver mono">${escapeHTML(versionText)}</span>
+                 ${buildText ? `<span class="meta-sep" aria-hidden="true">·</span><span class="mono">${escapeHTML(buildText)}</span>` : ''}
+               </div>
+             </div>
+             <p class="showcase-stage-notes">${escapeHTML(releaseSummary)}</p>
+             <div class="showcase-stage-compat"><bdi dir="ltr">${escapeHTML(minOsText)}</bdi>${dateText ? ` <span class="meta-sep" aria-hidden="true">·</span> <span>${escapeHTML(dateText)}</span>` : ''}</div>
            </div>`
       }
     </div>
   ` : '';
 
-  const downloadBtnHtml = hasDownload
-    ? `<a class="btn btn-primary btn-sm card-download-btn" data-tracked-download="1" data-app-id="${escapeHTML(app.id)}" data-version-id="${escapeHTML(latest.id)}" data-download-source="card" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 15 })}<span>${escapeHTML(t('downloadBtn'))}</span></a>`
-    : `<button type="button" class="btn btn-disabled btn-sm card-download-btn" disabled>${escapeHTML(t('noReleaseYet'))}</button>`;
+  const flagshipPreviewMarkup = isFlagshipFeatured && screenshots.length ? `
+    <div class="flagship-preview" aria-hidden="true">
+      <img src="${escapeHTML(screenshots[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">
+    </div>
+  ` : '';
+
+  const cardsSpecsMarkup = !isFeaturedSection ? `
+    <div class="app-card-specs">
+      <div class="app-card-spec-cell">
+        <span>${escapeHTML(t('specVersion'))}</span>
+        <strong class="mono">${escapeHTML(versionText)}</strong>
+      </div>
+      <div class="app-card-spec-cell">
+        <span>${escapeHTML(t('specSize'))}</span>
+        <strong class="tabular">${escapeHTML(sizeText)}</strong>
+      </div>
+      <div class="app-card-spec-cell">
+        <span>${escapeHTML(latest?.min_android_version ? t('compatibilityLabel') : t('specDate'))}</span>
+        <strong class="tabular">${latest?.min_android_version ? `<bdi dir="ltr">${escapeHTML(minOsText)}</bdi>` : escapeHTML(dateText || statusText)}</strong>
+      </div>
+    </div>
+  ` : '';
+
+  const cardActionHtml = hasDownload
+    ? `
+      <button type="button" class="btn btn-secondary btn-sm card-details-btn" data-open-id="${escapeHTML(app.id)}">
+        <span>${escapeHTML(t('detailsBtn'))}</span>
+      </button>
+      <a class="btn btn-primary btn-sm card-download-btn" data-tracked-download="1" data-app-id="${escapeHTML(app.id)}" data-version-id="${escapeHTML(latest.id)}" data-download-source="card" href="${escapeHTML(downloadHref)}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 14 })}<span>${escapeHTML(t('downloadBtn'))}</span></a>
+    `
+    : `
+      <button type="button" class="btn btn-secondary btn-sm card-details-btn card-details-only" data-open-id="${escapeHTML(app.id)}">
+        <span>${escapeHTML(t('detailsBtn'))}</span>
+        ${lucideIcon(arrowName, { size: 14 })}
+      </button>
+    `;
 
   return `
-    <article class="app-card ${app.featured ? 'featured-card' : ''}" data-open-id="${escapeHTML(app.id)}" tabindex="0">
+    <article class="app-card ${app.featured ? 'featured-card' : ''} ${isFlagshipFeatured ? 'is-flagship-featured' : ''} ${isFlagshipFeatured && screenshots.length ? 'has-flagship-preview' : ''}" data-open-id="${escapeHTML(app.id)}" tabindex="0">
       ${showcaseMarkup}
-      <div class="app-card-main">
-        <div class="app-card-head">
-          <div class="app-icon-box">${getIconMarkup(app, (cat && cat.icon) || '📱')}</div>
-          <div class="app-title-wrap">
-            <div class="app-title-row">
-              <h3 class="app-title">${escapeHTML(appTitle)}</h3>
-              ${app.featured ? `<span class="featured-marker">${lucideIcon('star', { size: 13, fill: 'currentColor' })}<span>${escapeHTML(t('featuredBadge'))}</span></span>` : ''}
+      <div class="app-card-content">
+        <div class="app-card-main">
+          <div class="app-card-head">
+            <div class="app-icon-box">${getIconMarkup(app, iconFallback)}</div>
+            <div class="app-title-wrap">
+              <div class="app-title-row">
+                <h3 class="app-title">${escapeHTML(appTitle)}</h3>
+                ${app.featured ? `<span class="featured-marker">${lucideIcon('star', { size: 12, fill: 'currentColor' })}<span>${escapeHTML(t('featuredBadge'))}</span></span>` : ''}
+              </div>
+              <div class="app-sub">
+                <span>${escapeHTML(categoryName)}</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>${escapeHTML(platformText)}</span>
+              </div>
             </div>
-            <div class="app-sub">${escapeHTML(categoryName)} · ${escapeHTML(platformLabel(app.platform))}</div>
+          </div>
+          <p class="app-summary">${escapeHTML(desc)}</p>
+        </div>
+
+        ${cardsSpecsMarkup}
+
+        <div class="app-card-side">
+          <div class="app-meta-line">
+            <span class="meta-strong mono">${escapeHTML(versionText)}</span>
+            <span class="meta-sep meta-platform-sep" aria-hidden="true">·</span>
+            <span class="meta-platform-chip">${escapeHTML(platformText)}</span>
+            <span class="meta-sep meta-status-sep" aria-hidden="true">·</span>
+            <span class="meta-status ${hasDownload ? 'is-ready' : 'is-pending'}">${escapeHTML(statusText)}</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span class="tabular">${escapeHTML(sizeText)}</span>
+            ${dateText ? `<span class="meta-sep meta-date-sep" aria-hidden="true">·</span><span class="meta-date tabular">${escapeHTML(dateText)}</span>` : ''}
+          </div>
+          <div class="card-actions ${hasDownload ? 'has-download' : 'no-download'}">
+            ${cardActionHtml}
           </div>
         </div>
-        <p class="app-summary">${escapeHTML(desc)}</p>
       </div>
-
-      <div class="app-card-side">
-        <div class="app-meta-line">
-          <span class="meta-strong tabular">${escapeHTML(versionText)}</span>
-          <span class="meta-sep">·</span>
-          <span class="tabular">${escapeHTML(sizeText)}</span>
-          ${latest?.published_at ? `<span class="meta-sep">·</span><span>${escapeHTML(formatDate(latest.published_at))}</span>` : ''}
-        </div>
-        <div class="card-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-open-id="${escapeHTML(app.id)}">${escapeHTML(t('detailsBtn'))}</button>
-          ${downloadBtnHtml}
-        </div>
-      </div>
+      ${flagshipPreviewMarkup}
     </article>
   `;
 }
@@ -1219,7 +1466,8 @@ function renderFeatured() {
   }
 
   el.featuredSection.classList.remove('hidden');
-  el.featuredGrid.innerHTML = featuredApps.map((app) => createCardHtml(app, true)).join('');
+  el.featuredGrid.classList.toggle('has-flagship', featuredApps.length > 1);
+  el.featuredGrid.innerHTML = featuredApps.map((app, idx) => createCardHtml(app, true, idx)).join('');
 }
 
 function renderShelfRow(app, analyticsStat = null) {
@@ -1314,7 +1562,7 @@ function renderCategoryShowcase() {
       <button type="button" class="category-showcase-card ${isActive ? 'active' : ''}" data-showcase-cat="${escapeHTML(cat.id)}" data-tone="${tone}">
         <span class="category-showcase-icon">${iconHtml}</span>
         <span class="category-showcase-title">${escapeHTML(localizedName(cat))}</span>
-        <span class="category-showcase-count tabular">${count} ${escapeHTML(t('appsUnit'))}</span>
+        <span class="category-showcase-count tabular">${escapeHTML(formatAppsCountLabel(count))}</span>
       </button>
     `;
   }).join('');
@@ -1473,7 +1721,7 @@ function renderApps() {
   renderCategoryShowcase();
 
   if (!list.length) {
-    el.resultCount.textContent = currentLang === 'en' ? '0 apps' : '0 تطبيق';
+    el.resultCount.textContent = t('zeroAppsLabel');
     if (el.catalogPagination) el.catalogPagination.classList.add('hidden');
 
     if (allApps.length > 0 && isFiltered) {
@@ -1498,7 +1746,9 @@ function renderApps() {
   }
 
   const shown = list.slice(0, visibleLimit);
-  el.resultCount.textContent = `${t('showingPrefix')} ${shown.length} ${t('ofWord')} ${list.length} ${t('appsUnit')}`;
+  el.resultCount.textContent = currentLang === 'en'
+    ? `Showing ${shown.length} of ${formatAppsCountLabel(list.length)}`
+    : `${t('showingPrefix')} ${shown.length} ${t('ofWord')} ${formatAppsCountLabel(list.length)}`;
   el.appGrid.innerHTML = shown.map((app) => createCardHtml(app, false)).join('');
 
   if (el.catalogPagination && el.loadMoreAppsBtn) {
@@ -1573,6 +1823,29 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
+/*
+From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/stupid-bullfrog-39
+MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati)
+*/
+function getDevCardSocialSvg(key) {
+  if (key === 'instagram') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 15.999" aria-hidden="true"><path d="M6-582H-2a4,4,0,0,1-4-4v-8a4,4,0,0,1,4-4H6a4,4,0,0,1,4,4v8A4,4,0,0,1,6-582ZM2-594a4,4,0,0,0-4,4,4,4,0,0,0,4,4,4,4,0,0,0,4-4A4.005,4.005,0,0,0,2-594Zm4.5-2a1,1,0,0,0-1,1,1,1,0,0,0,1,1,1,1,0,0,0,1-1A1,1,0,0,0,6.5-596ZM2-587.5A2.5,2.5,0,0,1-.5-590,2.5,2.5,0,0,1,2-592.5,2.5,2.5,0,0,1,4.5-590,2.5,2.5,0,0,1,2-587.5Z" transform="translate(6 598)"></path></svg>';
+  }
+  if (key === 'x') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><path d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"></path></svg>';
+  }
+  if (key === 'github') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512" aria-hidden="true"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"></path></svg>';
+  }
+  if (key === 'linkedin') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>';
+  }
+  if (key === 'telegram') {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/></svg>';
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.81 2h2.95c.32 1.25.78 2.45 1.38 3.56A8.03 8.03 0 0 1 5.07 16zm2.95-8H5.07a8.03 8.03 0 0 1 4.33-3.56C8.8 5.55 8.34 6.75 8.02 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.26 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>';
+}
+
 function renderDeveloperProfile() {
   const profile = { ...DEFAULT_DEV_PROFILE, ...(developerSettings || {}) };
   const displayName = String(profile.display_name || 'Nasser Mokhter').trim();
@@ -1587,14 +1860,25 @@ function renderDeveloperProfile() {
   if (el.devProfileName) el.devProfileName.textContent = displayName;
   if (el.devProfileHeadline) el.devProfileHeadline.textContent = headline;
   if (el.devProfileBio) el.devProfileBio.textContent = bio;
+  if (el.devProfileCard) el.devProfileCard.setAttribute('aria-label', `${t('devRole')} - ${displayName}`);
 
-  if (el.devProfileAvatar) {
+  const avatarImg = el.devProfileAvatarImg || document.getElementById('devProfileAvatarImg');
+  const avatarSvg = el.devProfileAvatarSvg || document.getElementById('devProfileAvatarSvg');
+  if (avatarImg && avatarSvg) {
     const safeAvatar = sanitizeImageURL(profile.avatar_url);
-    const initials = getInitials(displayName);
     if (safeAvatar) {
-      el.devProfileAvatar.innerHTML = `<img src="${escapeHTML(safeAvatar)}" alt="${escapeHTML(displayName)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span hidden>${escapeHTML(initials)}</span>`;
+      avatarImg.alt = displayName;
+      avatarImg.onerror = () => {
+        avatarImg.hidden = true;
+        avatarSvg.removeAttribute('hidden');
+      };
+      avatarImg.src = safeAvatar;
+      avatarImg.hidden = false;
+      avatarSvg.setAttribute('hidden', '');
     } else {
-      el.devProfileAvatar.textContent = initials;
+      avatarImg.hidden = true;
+      avatarImg.removeAttribute('src');
+      avatarSvg.removeAttribute('hidden');
     }
   }
 
@@ -1652,24 +1936,69 @@ function renderDeveloperProfile() {
 
   const linksObj = profile.social_links && typeof profile.social_links === 'object' ? profile.social_links : {};
   const socialDefs = [
+    { key: 'instagram', label: 'Instagram' },
+    { key: 'x', label: 'X' },
     { key: 'github', label: 'GitHub' },
     { key: 'linkedin', label: 'LinkedIn' },
-    { key: 'x', label: 'X' },
     { key: 'telegram', label: 'Telegram' },
     { key: 'website', label: currentLang === 'en' ? 'Website' : 'الموقع الشخصي' }
   ];
 
-  const socialButtons = socialDefs
-    .map((item) => {
-      const href = safeURL(linksObj[item.key]);
-      if (!href) return '';
-      return `<a class="social-link-btn" href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer"><span>${escapeHTML(item.label)}</span>${lucideIcon('arrow-up-right', { size: 14 })}</a>`;
-    })
-    .filter(Boolean);
+  const resolvedSocials = socialDefs
+    .map((item) => ({ ...item, href: safeURL(linksObj[item.key]) }))
+    .filter((item) => Boolean(item.href));
+
+  const socialButtons = resolvedSocials.map((item) => (
+    `<a class="social-link-btn" href="${escapeHTML(item.href)}" target="_blank" rel="noopener noreferrer"><span>${escapeHTML(item.label)}</span>${lucideIcon('arrow-up-right', { size: 14 })}</a>`
+  ));
 
   if (el.devSocialLinks) el.devSocialLinks.innerHTML = socialButtons.join('');
   if (el.devContactEmptyNote) {
     el.devContactEmptyNote.classList.toggle('hidden', contactBtns.length > 0 || socialButtons.length > 0);
+  }
+
+  if (el.devCardSocials) {
+    const cardSocialIcons = resolvedSocials.slice(0, 4).map((item) => (
+      `<a href="${escapeHTML(item.href)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(item.label)}" title="${escapeHTML(item.label)}">${getDevCardSocialSvg(item.key)}</a>`
+    ));
+    if (!cardSocialIcons.length && cleanWhatsapp) {
+      cardSocialIcons.push(`<a href="https://wa.me/${escapeHTML(cleanWhatsapp)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(t('whatsappLabel'))}" title="${escapeHTML(t('whatsappLabel'))}">${getDevCardSocialSvg('telegram')}</a>`);
+    }
+    el.devCardSocials.innerHTML = cardSocialIcons.join('');
+  }
+
+  const mailHref = cleanEmail
+    ? `mailto:${cleanEmail}`
+    : (cleanWhatsapp ? `https://wa.me/${cleanWhatsapp}` : (cleanPhone ? `tel:${cleanPhone}` : '#devContactArea'));
+  const primaryContactHref = cleanEmail
+    ? `mailto:${cleanEmail}`
+    : (cleanWhatsapp ? `https://wa.me/${cleanWhatsapp}` : (cleanPhone ? `tel:${cleanPhone}` : '#devContactArea'));
+  const hasAnyContact = Boolean(cleanEmail || cleanWhatsapp || cleanPhone);
+
+  if (el.devProfileMailBtn) {
+    el.devProfileMailBtn.setAttribute('href', mailHref);
+    el.devProfileMailBtn.setAttribute('aria-label', t('devMailAria'));
+    el.devProfileMailBtn.dataset.noContact = cleanEmail || cleanWhatsapp || cleanPhone ? '0' : '1';
+    if (!cleanEmail && cleanWhatsapp) {
+      el.devProfileMailBtn.setAttribute('target', '_blank');
+      el.devProfileMailBtn.setAttribute('rel', 'noopener noreferrer');
+    } else {
+      el.devProfileMailBtn.removeAttribute('target');
+      el.devProfileMailBtn.removeAttribute('rel');
+    }
+  }
+
+  if (el.devCardContactBtn) {
+    el.devCardContactBtn.setAttribute('href', primaryContactHref);
+    el.devCardContactBtn.textContent = t('devCardContactBtn');
+    el.devCardContactBtn.dataset.noContact = hasAnyContact ? '0' : '1';
+    if (!cleanEmail && cleanWhatsapp) {
+      el.devCardContactBtn.setAttribute('target', '_blank');
+      el.devCardContactBtn.setAttribute('rel', 'noopener noreferrer');
+    } else {
+      el.devCardContactBtn.removeAttribute('target');
+      el.devCardContactBtn.removeAttribute('rel');
+    }
   }
 }
 
@@ -1831,16 +2160,23 @@ function buildAppOverviewSummary(app, latest, cat) {
   const platLabel = platformLabel(app.platform);
   const rawDesc = String(app.short_description || app.description || '').replace(/\s+/g, ' ').trim();
   const excerpt = rawDesc.length > 180 ? `${rawDesc.slice(0, 177)}...` : rawDesc;
-  const verText = latest ? `الإصدار v${latest.version}` : '';
+  const verText = latest ? `v${latest.version}` : '';
   const sizeText = latest?.file_size_bytes ? formatFileSize(latest.file_size_bytes) : '';
   const metaLine = [catLabel, platLabel, verText, sizeText].filter(Boolean).join(' · ');
+  const isEn = currentLang === 'en';
   return {
-    title: `${appTitle} | نظرة عامة وتنزيل — Nasser Apps`,
+    title: isEn
+      ? `${appTitle} | Overview & Download — Nasser Apps`
+      : `${appTitle} | نظرة عامة وتنزيل — Nasser Apps`,
     shareTitle: `${appTitle} — Nasser Apps`,
     metaLine,
-    description: excerpt
-      ? `نظرة عامة عن ${appTitle}: ${excerpt}${metaLine ? ` (${metaLine})` : ''}`
-      : `نظرة عامة عن ${appTitle} (${metaLine}) — تنزيل مباشر عبر متجر Nasser Apps.`,
+    description: isEn
+      ? (excerpt
+          ? `${appTitle} overview: ${excerpt}${metaLine ? ` (${metaLine})` : ''}`
+          : `${appTitle} (${metaLine}) — Direct official download via Nasser Apps.`)
+      : (excerpt
+          ? `نظرة عامة عن ${appTitle}: ${excerpt}${metaLine ? ` (${metaLine})` : ''}`
+          : `نظرة عامة عن ${appTitle} (${metaLine}) — تنزيل مباشر عبر متجر Nasser Apps.`),
     url: buildCanonicalAppUrl(app),
     image: sanitizeImageURL(app.icon_url) || (getValidScreenshots(app.screenshots)[0] || '')
   };
@@ -1916,7 +2252,7 @@ async function shareCurrentApp(app) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
       await navigator.clipboard.writeText(shareText);
-      showToast('تم نسخ رابط التطبيق مع نظرة عامة مختصرة إلى الحافظة.', 'success');
+      showToast(t('shareOverviewCopiedToast'), 'success');
       return;
     } catch {
       // fallback below
@@ -2011,20 +2347,20 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
       ` : ''}
 
       <section class="modal-section">
-        <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>نظرة عامة عن التطبيق</span></h3>
+        <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>${escapeHTML(t('overviewTitle'))}</span></h3>
         <div class="modal-overview-card">
           <div class="modal-overview-facts">
-            <div class="modal-overview-fact"><span>التصنيف</span><strong>${escapeHTML(catLabel)}</strong></div>
-            <div class="modal-overview-fact"><span>المنصة</span><strong>${escapeHTML(platLabel)}</strong></div>
-            <div class="modal-overview-fact"><span>الإصدار الحالي</span><strong class="tabular">${latest ? `v${escapeHTML(latest.version)}` : escapeHTML(t('noPublishYet'))}</strong></div>
-            <div class="modal-overview-fact"><span>الحجم</span><strong class="tabular">${latest ? escapeHTML(formatFileSize(latest.file_size_bytes)) : '—'}</strong></div>
+            <div class="modal-overview-fact"><span>${escapeHTML(t('factCategory'))}</span><strong>${escapeHTML(catLabel)}</strong></div>
+            <div class="modal-overview-fact"><span>${escapeHTML(t('factPlatform'))}</span><strong>${escapeHTML(platLabel)}</strong></div>
+            <div class="modal-overview-fact"><span>${escapeHTML(t('factCurrentVersion'))}</span><strong class="mono">${latest ? `v${escapeHTML(latest.version)}` : escapeHTML(t('noPublishYet'))}</strong></div>
+            <div class="modal-overview-fact"><span>${escapeHTML(t('factSize'))}</span><strong class="tabular">${latest ? escapeHTML(formatFileSize(latest.file_size_bytes)) : '—'}</strong></div>
           </div>
           <p class="modal-description">${escapeHTML(app.description || app.short_description || t('noDescFallback'))}</p>
           <div class="modal-overview-actions">
-            <span style="font-size:12px;color:var(--muted)">رابط مشاركة مباشر يعرض نظرة عامة تلقائياً عند الإرسال.</span>
+            <span class="modal-share-note">${escapeHTML(t('shareOverviewNote'))}</span>
             <button type="button" class="btn btn-secondary btn-sm" data-share-app="1">
               ${lucideIcon('share-2', { size: 15 })}
-              <span>مشاركة نظرة عامة عن التطبيق</span>
+              <span>${escapeHTML(t('shareOverviewBtn'))}</span>
             </button>
           </div>
         </div>
@@ -2264,6 +2600,7 @@ function renderQuickSearchResults() {
   }
 
   const shown = matches.slice(0, 8);
+  const arrowIcon = currentLang === 'en' ? 'chevron-right' : 'chevron-left';
   const rowsHtml = shown.map((app) => {
     const cat = getCategoryById(app.category_id);
     const catLabel = cat ? localizedName(cat) : t('generalCategory');
@@ -2276,7 +2613,7 @@ function renderQuickSearchResults() {
           <span class="quick-result-title">${escapeHTML(localizedName(app))}</span>
           <span class="quick-result-meta">${escapeHTML(catLabel)} · ${escapeHTML(platformLabel(app.platform))} · <span class="tabular">${escapeHTML(verText)}</span></span>
         </span>
-        <span class="quick-result-arrow">${lucideIcon('chevron-left', { size: 17 })}</span>
+        <span class="quick-result-arrow">${lucideIcon(arrowIcon, { size: 17 })}</span>
       </button>
     `;
   }).join('');
@@ -2290,8 +2627,13 @@ function renderQuickSearchResults() {
   `;
 }
 
+let lastQuickSearchTrigger = null;
+
 function openQuickSearchDialog() {
   if (!el.quickSearchDialog) return;
+  if (!el.quickSearchDialog.open && document.activeElement instanceof HTMLElement) {
+    lastQuickSearchTrigger = document.activeElement;
+  }
   if (el.quickDialogSearchInput && el.quickDialogSearchInput.value !== searchTerm) {
     el.quickDialogSearchInput.value = searchTerm;
   }
@@ -2309,13 +2651,36 @@ function openQuickSearchDialog() {
   }, 60);
 }
 
-function closeQuickSearchDialog() {
+function restoreQuickSearchFocus() {
+  const trigger = lastQuickSearchTrigger;
+  lastQuickSearchTrigger = null;
+  if (el.details?.open || el.categoriesSheet?.open || el.lightboxDialog?.open) return;
+  const target =
+    trigger && document.contains(trigger) && trigger.offsetParent !== null && !trigger.disabled
+      ? trigger
+      : el.headerSearchBtn;
+  if (!target || !document.contains(target) || typeof target.focus !== 'function') return;
+  requestAnimationFrame(() => {
+    try {
+      target.focus({ preventScroll: true });
+    } catch {
+      // ignore focus restore failure
+    }
+  });
+}
+
+function closeQuickSearchDialog({ restoreFocus = true } = {}) {
   if (!el.quickSearchDialog) return;
   unbindQuickSearchViewport();
   if (typeof el.quickSearchDialog.close === 'function' && el.quickSearchDialog.open) {
     el.quickSearchDialog.close();
   } else {
     el.quickSearchDialog.removeAttribute('open');
+  }
+  if (restoreFocus) {
+    restoreQuickSearchFocus();
+  } else {
+    lastQuickSearchTrigger = null;
   }
 }
 
@@ -2338,7 +2703,7 @@ function hydrateStoreState(payload, { isCached = false } = {}) {
   renderDeveloperProfile();
 
   if (isCached && payload.savedAt) {
-    setCacheStatusNote(`${currentLang === 'en' ? 'Updated' : 'آخر تحديث'} ${formatDate(new Date(payload.savedAt).toISOString())}`);
+    setCacheStatusNote(`${t('lastUpdatedPrefix')} ${formatDate(new Date(payload.savedAt).toISOString())}`);
   } else {
     setCacheStatusNote('');
   }
@@ -2476,11 +2841,18 @@ function clearAllFilters() {
 function bindEvents() {
   if (el.year) el.year.textContent = String(new Date().getFullYear());
 
-  // Theme toggles
+  // Theme & Language toggles
   [el.themeToggleBtn, el.drawerThemeBtn, el.footerThemeBtn].forEach((btn) => {
     if (!btn) return;
     btn.addEventListener('click', () => {
       applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true);
+    });
+  });
+
+  [el.langToggleBtn, el.drawerLangBtn, el.footerLangBtn].forEach((btn) => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      applyLanguage(currentLang === 'en' ? 'ar' : 'en', { persist: true, rerender: true });
     });
   });
 
@@ -2591,24 +2963,25 @@ function bindEvents() {
     el.headerSearchBtn.addEventListener('click', openQuickSearchDialog);
   }
   if (el.quickSearchCloseBtn) {
-    el.quickSearchCloseBtn.addEventListener('click', closeQuickSearchDialog);
+    el.quickSearchCloseBtn.addEventListener('click', () => closeQuickSearchDialog({ restoreFocus: true }));
   }
   if (el.quickSearchDialog) {
-    el.quickSearchDialog.addEventListener('cancel', () => {
-      unbindQuickSearchViewport();
+    el.quickSearchDialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeQuickSearchDialog({ restoreFocus: true });
     });
     el.quickSearchDialog.addEventListener('close', () => {
       unbindQuickSearchViewport();
     });
     el.quickSearchDialog.addEventListener('click', (event) => {
       if (event.target === el.quickSearchDialog) {
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: true });
         return;
       }
       const appBtn = event.target.closest('[data-quick-app-id]');
       if (appBtn) {
         const appId = appBtn.dataset.quickAppId;
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
         if (appId) showDetails(appId);
         return;
       }
@@ -2624,7 +2997,7 @@ function bindEvents() {
       }
       const jumpAppsBtn = event.target.closest('[data-quick-jump-apps]');
       if (jumpAppsBtn) {
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
         document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
@@ -2634,13 +3007,13 @@ function bindEvents() {
         visibleLimit = PAGE_SIZE;
         renderCategories();
         renderApps();
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
         document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
       const jumpLink = event.target.closest('[data-quick-jump]');
       if (jumpLink) {
-        closeQuickSearchDialog();
+        closeQuickSearchDialog({ restoreFocus: false });
       }
     });
   }
@@ -2694,12 +3067,18 @@ function bindEvents() {
     el.viewModeToggle.addEventListener('click', (event) => {
       const btn = event.target.closest('[data-view-mode]');
       if (!btn) return;
-      if (el.appGrid) el.appGrid.classList.add('is-switching');
-      setPreferredViewMode(btn.dataset.viewMode, true);
+      const nextMode = normalizeViewMode(btn.dataset.viewMode);
+      if (nextMode === currentViewMode) return;
+      setPreferredViewMode(nextMode, true);
+      if (el.appGrid) {
+        el.appGrid.classList.remove('is-switching');
+      }
       renderApps();
-      requestAnimationFrame(() => {
-        setTimeout(() => el.appGrid?.classList.remove('is-switching'), 120);
-      });
+      if (el.appGrid) {
+        void el.appGrid.offsetWidth;
+        el.appGrid.classList.add('is-switching');
+        setTimeout(() => el.appGrid?.classList.remove('is-switching'), 260);
+      }
     });
   }
 
@@ -2797,8 +3176,22 @@ function bindEvents() {
     });
   }
 
-  // Global delegation for opening apps, retries, clearing filters
+  // Global delegation for opening apps, spotlight switching, retries, clearing filters
   document.addEventListener('click', (event) => {
+    const prevSpot = event.target.closest('[data-spotlight-prev]');
+    if (prevSpot) {
+      event.stopPropagation();
+      heroSpotlightIndex -= 1;
+      renderHeroPanel();
+      return;
+    }
+    const nextSpot = event.target.closest('[data-spotlight-next]');
+    if (nextSpot) {
+      event.stopPropagation();
+      heroSpotlightIndex += 1;
+      renderHeroPanel();
+      return;
+    }
     if (event.target.closest('[data-retry]')) {
       loadStoreData({ userInitiated: true });
       return;
@@ -2817,8 +3210,68 @@ function bindEvents() {
     }
   });
 
-  // Keyboard accessibility for card opens & lightbox navigation
+  if (el.devProfileCard) {
+    const toggleDevCard = (forceState) => {
+      const next = typeof forceState === 'boolean'
+        ? forceState
+        : !el.devProfileCard.classList.contains('is-expanded');
+      el.devProfileCard.classList.toggle('is-expanded', next);
+      el.devProfileCard.setAttribute('aria-expanded', next ? 'true' : 'false');
+      if (!next && document.activeElement === el.devProfileCard) {
+        el.devProfileCard.blur();
+      }
+    };
+
+    el.devProfileCard.addEventListener('click', (event) => {
+      const actionLink = event.target.closest('a, button');
+      if (actionLink) {
+        if (actionLink.dataset.noContact === '1') {
+          event.preventDefault();
+          document.getElementById('devContactArea')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          showToast(t('devContactEmpty'), 'info');
+        }
+        return;
+      }
+      toggleDevCard();
+    });
+
+    el.devProfileCard.addEventListener('keydown', (event) => {
+      if (document.activeElement !== el.devProfileCard) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggleDevCard();
+      } else if (event.key === 'Escape') {
+        toggleDevCard(false);
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!el.devProfileCard.classList.contains('is-expanded')) return;
+      if (!el.devProfileCard.contains(event.target)) {
+        toggleDevCard(false);
+      }
+    });
+  }
+
+  // Keyboard accessibility for Cmd/Ctrl+K command palette, Escape close, card opens & lightbox navigation
   document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && (event.key?.toLowerCase() === 'k' || event.code === 'KeyK')) {
+      event.preventDefault();
+      if (el.quickSearchDialog && el.quickSearchDialog.open) {
+        closeQuickSearchDialog({ restoreFocus: true });
+      } else {
+        openQuickSearchDialog();
+      }
+      return;
+    }
+
+    if (el.quickSearchDialog && el.quickSearchDialog.open && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeQuickSearchDialog({ restoreFocus: true });
+      return;
+    }
+
     if (el.lightboxDialog && el.lightboxDialog.open) {
       if (event.key === 'ArrowLeft') openLightbox(lightboxIndex + (currentLang === 'ar' ? 1 : -1));
       if (event.key === 'ArrowRight') openLightbox(lightboxIndex + (currentLang === 'ar' ? -1 : 1));
@@ -2876,6 +3329,7 @@ function bootStore() {
   hydrateLucideIcons(document);
   applyTheme(getInitialTheme(), false);
   applyLanguage(getInitialLang(), { persist: false, rerender: false });
+  setPreferredViewMode(getPreferredViewMode('grid'), false);
   bindEvents();
   renderDeveloperProfile();
   renderHeroPanel();

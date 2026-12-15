@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#080F1E">
+<meta name="theme-color" content="#07090D">
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة الإدارة | Nasser Apps Admin</title>
 <script>
@@ -14,12 +14,14 @@
       theme = 'dark';
     }
     document.documentElement.setAttribute('data-theme', theme);
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#07090D' : '#F8F9FB');
   } catch (e) {}
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
 <link rel="stylesheet" href="./admin.css">
 </head>
@@ -811,6 +813,10 @@
                   <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
                   <span>قائمة</span>
                 </button>
+                <button type="button" class="admin-view-btn" data-admin-view="table" aria-pressed="false" title="عرض جدول">
+                  <span data-lucide-icon="table" data-lucide-size="16"></span>
+                  <span>جدول</span>
+                </button>
               </div>
             </div>
             <div class="toolbar">
@@ -894,6 +900,10 @@
                 <button type="button" class="admin-view-btn" data-admin-view="list" aria-pressed="false" title="عرض قائمة">
                   <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
                   <span>قائمة</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="table" aria-pressed="false" title="عرض جدول">
+                  <span data-lucide-icon="table" data-lucide-size="16"></span>
+                  <span>جدول</span>
                 </button>
               </div>
             </div>
@@ -1041,6 +1051,10 @@
                   <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
                   <span>قائمة</span>
                 </button>
+                <button type="button" class="admin-view-btn" data-admin-view="table" aria-pressed="false" title="عرض جدول">
+                  <span data-lucide-icon="table" data-lucide-size="16"></span>
+                  <span>جدول</span>
+                </button>
               </div>
             </div>
             <div id="versionsListContainer" class="item-list is-grid"></div>
@@ -1078,6 +1092,10 @@
                   <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
                   <span>قائمة</span>
                 </button>
+                <button type="button" class="admin-view-btn" data-admin-view="table" aria-pressed="false" title="عرض جدول">
+                  <span data-lucide-icon="table" data-lucide-size="16"></span>
+                  <span>جدول</span>
+                </button>
               </div>
             </div>
             <div id="updatesPendingList" class="item-list is-grid"></div>
@@ -1097,6 +1115,10 @@
                 <button type="button" class="admin-view-btn" data-admin-view="list" aria-pressed="false" title="عرض قائمة">
                   <span data-lucide-icon="layout-list" data-lucide-size="16"></span>
                   <span>قائمة</span>
+                </button>
+                <button type="button" class="admin-view-btn" data-admin-view="table" aria-pressed="false" title="عرض جدول">
+                  <span data-lucide-icon="table" data-lucide-size="16"></span>
+                  <span>جدول</span>
                 </button>
               </div>
             </div>
