@@ -1151,6 +1151,7 @@ function readPublicCache() {
       apps: parsed.apps,
       recentVersions: Array.isArray(parsed.recentVersions) ? parsed.recentVersions : [],
       developerSettings: parsed.developerSettings && typeof parsed.developerSettings === 'object' ? parsed.developerSettings : null,
+      platformSettings: parsed.platformSettings && typeof parsed.platformSettings === 'object' ? parsed.platformSettings : null,
       savedAt: Number(parsed.savedAt),
       isFresh: age <= CACHE_FRESH_MS
     };
@@ -1166,7 +1167,8 @@ function writePublicCache(data) {
       categories: data.categories || [],
       apps: data.apps || [],
       recentVersions: data.recentVersions || [],
-      developerSettings: data.developerSettings || null
+      developerSettings: data.developerSettings || null,
+      platformSettings: data.platformSettings || readCachedPlatformSettings() || null
     }));
   } catch {
     // ignore quota errors
@@ -2780,7 +2782,10 @@ async function loadStoreData({ userInitiated = false } = {}) {
 
   const cached = readPublicCache();
   if (cached && !allApps.length) {
-    hydrateStoreState(cached, { isCached: true });
+    hydrateStoreState({
+      ...cached,
+      platformSettings: readCachedPlatformSettings() || null
+    }, { isCached: true });
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setCatalogNotice(t('offlineNotice'), true);
       return;
@@ -2794,54 +2799,83 @@ async function loadStoreData({ userInitiated = false } = {}) {
   if (el.refreshCatalogLabel) el.refreshCatalogLabel.textContent = t('refreshingBtn');
 
   try {
-    const [categoriesRes, appsRes, devRes, recentVersionsRes, platformRes] = await Promise.all([
+    // Only the catalog is critical for the first usable paint.
+    const [categoriesRes, appsRes] = await Promise.all([
       fetchPublicRest(
         'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
-        { timeoutMs: 14000, signal: controller.signal, retries: 1 }
+        { timeoutMs: 10000, signal: controller.signal, retries: 0 }
       ),
       fetchPublicRest(
         'apps?select=id,category_id,name,name_en,slug,short_description,description,icon_url,screenshots,platform,status,featured,sort_order,created_at,updated_at,app_versions(id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
-        { timeoutMs: 16000, signal: controller.signal, retries: 1 }
-      ),
-      fetchPublicRest(
-        'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
-        { timeoutMs: 12000, signal: controller.signal, retries: 1 }
-      ).catch(() => []),
-      fetchPublicRest(
-        'app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&is_published=eq.true&order=published_at.desc.nullslast,created_at.desc&limit=12',
         { timeoutMs: 12000, signal: controller.signal, retries: 0 }
-      ).catch(() => []),
-      fetchPublicRest(
-        'platform_settings?select=id,settings,updated_at&id=eq.1&limit=1',
-        { timeoutMs: 8000, signal: controller.signal, retries: 0 }
-      ).catch(() => [])
+      )
     ]);
 
-    if (seq !== loadSeq) return;
+    if (seq !== loadSeq || controller.signal.aborted) return;
 
-    const loadedDesignRaw = Array.isArray(platformRes) && platformRes[0] && platformRes[0].settings
-      ? platformRes[0].settings
-      : null;
-    const normalizedDesign = loadedDesignRaw ? normalizePlatformSettings(loadedDesignRaw) : null;
-    if (normalizedDesign) {
-      writeCachedPlatformSettings(normalizedDesign);
-    }
-
-    const freshPayload = {
+    // Render the catalog immediately, using cached secondary data while refreshes run.
+    const initialPayload = {
       categories: Array.isArray(categoriesRes) ? categoriesRes : [],
       apps: Array.isArray(appsRes) ? appsRes : [],
-      recentVersions: Array.isArray(recentVersionsRes) ? recentVersionsRes : [],
-      developerSettings: Array.isArray(devRes) && devRes[0] ? devRes[0] : null,
-      platformSettings: normalizedDesign
+      recentVersions: Array.isArray(cached?.recentVersions) ? cached.recentVersions : [],
+      developerSettings: cached?.developerSettings || null,
+      platformSettings: readCachedPlatformSettings() || null
     };
-
-    writePublicCache(freshPayload);
+    writePublicCache(initialPayload);
     setCatalogNotice('', false);
-    hydrateStoreState(freshPayload, { isCached: false });
+    hydrateStoreState(initialPayload, { isCached: false });
 
-    if (userInitiated) {
-      showToast(t('updatedText'), 'success');
+    if (userInitiated) showToast(t('updatedText'), 'success');
+
+    // Secondary content must never delay or block the first catalog render.
+    const optionalTasks = await Promise.all([
+      fetchPublicRest(
+        'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
+        { timeoutMs: 7000, signal: controller.signal, retries: 0 }
+      ).catch(() => null),
+      fetchPublicRest(
+        'app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&is_published=eq.true&order=published_at.desc.nullslast,created_at.desc&limit=12',
+        { timeoutMs: 7000, signal: controller.signal, retries: 0 }
+      ).catch(() => null),
+      fetchPublicRest(
+        'platform_settings?select=id,settings,updated_at&id=eq.1&limit=1',
+        { timeoutMs: 7000, signal: controller.signal, retries: 0 }
+      ).catch(() => null)
+    ]);
+
+    if (seq !== loadSeq || controller.signal.aborted) return;
+
+    const [devRes, recentVersionsRes, platformRes] = optionalTasks;
+    const nextDeveloperSettings = Array.isArray(devRes) && devRes[0]
+      ? devRes[0]
+      : initialPayload.developerSettings;
+    const nextRecentVersions = Array.isArray(recentVersionsRes)
+      ? recentVersionsRes
+      : initialPayload.recentVersions;
+    const rawDesign = Array.isArray(platformRes) && platformRes[0]?.settings
+      ? platformRes[0].settings
+      : null;
+    const nextPlatformSettings = rawDesign
+      ? normalizePlatformSettings(rawDesign)
+      : initialPayload.platformSettings;
+
+    if (rawDesign && nextPlatformSettings) {
+      platformDesignSettings = nextPlatformSettings;
+      writeCachedPlatformSettings(nextPlatformSettings);
+      applyCurrentPlatformDesign({ respectVisitorPreference: true });
     }
+
+    writePublicCache({
+      ...initialPayload,
+      recentVersions: nextRecentVersions,
+      developerSettings: nextDeveloperSettings,
+      platformSettings: nextPlatformSettings
+    });
+    allRecentVersions = nextRecentVersions;
+    developerSettings = { ...DEFAULT_DEV_PROFILE, ...(nextDeveloperSettings || {}) };
+    setPreferredViewMode(getPreferredViewMode(developerSettings.default_view_mode), false);
+    renderWhatsNewTimeline();
+    renderDeveloperProfile();
   } catch (err) {
     if (seq !== loadSeq || (err && err.kind === 'abort')) return;
 
@@ -2850,9 +2884,7 @@ async function loadStoreData({ userInitiated = false } = {}) {
         typeof navigator !== 'undefined' && navigator.onLine === false ? t('offlineNotice') : t('cachedFallbackNotice'),
         true
       );
-      if (userInitiated) {
-        showToast(t('updateFailText'), 'warning');
-      }
+      if (userInitiated) showToast(t('updateFailText'), 'warning');
       return;
     }
 
@@ -2867,9 +2899,7 @@ async function loadStoreData({ userInitiated = false } = {}) {
         </div>
       `;
     }
-    if (userInitiated) {
-      showToast(err?.message || t('updateFailText'), 'error');
-    }
+    if (userInitiated) showToast(err?.message || t('updateFailText'), 'error');
   } finally {
     if (seq === loadSeq) {
       isFetchingCatalog = false;
