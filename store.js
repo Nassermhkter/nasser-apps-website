@@ -2751,7 +2751,9 @@ async function loadStoreData({ userInitiated = false } = {}) {
   if (el.refreshCatalogLabel) el.refreshCatalogLabel.textContent = t('refreshingBtn');
 
   try {
-    const [categoriesRes, appsRes, devRes, recentVersionsRes] = await Promise.all([
+    // Load only the data required to render the storefront first.
+    // Profile and timeline data are non-critical and must never hold the catalog hostage.
+    const [categoriesRes, appsRes] = await Promise.all([
       fetchPublicRest(
         'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
         { timeoutMs: 14000, signal: controller.signal, retries: 1 }
@@ -2759,15 +2761,7 @@ async function loadStoreData({ userInitiated = false } = {}) {
       fetchPublicRest(
         'apps?select=id,category_id,name,name_en,slug,short_description,description,icon_url,screenshots,platform,status,featured,sort_order,created_at,updated_at,app_versions(id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
         { timeoutMs: 16000, signal: controller.signal, retries: 1 }
-      ),
-      fetchPublicRest(
-        'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
-        { timeoutMs: 12000, signal: controller.signal, retries: 1 }
-      ).catch(() => []),
-      fetchPublicRest(
-        'app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&is_published=eq.true&order=published_at.desc.nullslast,created_at.desc&limit=12',
-        { timeoutMs: 12000, signal: controller.signal, retries: 0 }
-      ).catch(() => [])
+      )
     ]);
 
     if (seq !== loadSeq) return;
@@ -2775,10 +2769,11 @@ async function loadStoreData({ userInitiated = false } = {}) {
     const freshPayload = {
       categories: Array.isArray(categoriesRes) ? categoriesRes : [],
       apps: Array.isArray(appsRes) ? appsRes : [],
-      recentVersions: Array.isArray(recentVersionsRes) ? recentVersionsRes : [],
-      developerSettings: Array.isArray(devRes) && devRes[0] ? devRes[0] : null
+      recentVersions: Array.isArray(cached?.recentVersions) ? cached.recentVersions : [],
+      developerSettings: cached?.developerSettings || null
     };
 
+    // Paint the usable catalog immediately, without waiting for secondary requests.
     writePublicCache(freshPayload);
     setCatalogNotice('', false);
     hydrateStoreState(freshPayload, { isCached: false });
@@ -2786,6 +2781,46 @@ async function loadStoreData({ userInitiated = false } = {}) {
     if (userInitiated) {
       showToast(t('updatedText'), 'success');
     }
+
+    // Fetch optional profile/timeline data in the background.
+    // A slow optional endpoint can no longer delay the first catalog render.
+    const loadOptionalStoreData = async () => {
+      const [devRes, recentVersionsRes] = await Promise.all([
+        fetchPublicRest(
+          'developer_settings?select=id,display_name,headline,bio,avatar_url,skills,email,phone,whatsapp,social_links,default_view_mode&limit=1',
+          { timeoutMs: 8000, signal: controller.signal, retries: 0 }
+        ).catch(() => []),
+        fetchPublicRest(
+          'app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&is_published=eq.true&order=published_at.desc.nullslast,created_at.desc&limit=12',
+          { timeoutMs: 8000, signal: controller.signal, retries: 0 }
+        ).catch(() => [])
+      ]);
+
+      if (seq !== loadSeq || controller.signal.aborted) return;
+
+      const nextDeveloperSettings = Array.isArray(devRes) && devRes[0]
+        ? devRes[0]
+        : freshPayload.developerSettings;
+      const nextRecentVersions = Array.isArray(recentVersionsRes)
+        ? recentVersionsRes
+        : freshPayload.recentVersions;
+
+      writePublicCache({
+        ...freshPayload,
+        developerSettings: nextDeveloperSettings,
+        recentVersions: nextRecentVersions
+      });
+
+      allRecentVersions = nextRecentVersions;
+      developerSettings = { ...DEFAULT_DEV_PROFILE, ...(nextDeveloperSettings || {}) };
+      setPreferredViewMode(getPreferredViewMode(developerSettings.default_view_mode), false);
+      renderWhatsNewTimeline();
+      renderDeveloperProfile();
+    };
+
+    loadOptionalStoreData().catch(() => {
+      // Optional content must never interfere with the already-rendered catalog.
+    });
   } catch (err) {
     if (seq !== loadSeq || (err && err.kind === 'abort')) return;
 
