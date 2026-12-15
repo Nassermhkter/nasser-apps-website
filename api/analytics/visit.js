@@ -23,13 +23,33 @@ import {
 const MAX_BODY_BYTES = 4096;
 const POPULAR_WINDOW_DAYS = 30;
 const POPULAR_LIMIT = 8;
+const POPULAR_CACHE_TTL_MS = 30 * 1000;
+
+let popularAnalyticsCache = null;
+
+function cachePopularAnalytics(payload) {
+  popularAnalyticsCache = {
+    payload,
+    expiresAt: Date.now() + POPULAR_CACHE_TTL_MS
+  };
+}
+
+function sendHead(res, statusCode = 200) {
+  setNoStoreHeaders(res);
+  res.statusCode = statusCode;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Allow', 'GET, HEAD, POST, OPTIONS');
+  res.end();
+}
 
 function sendUnavailable(res) {
-  sendJson(res, 200, {
+  const payload = {
     ok: true,
     available: false,
     items: []
-  });
+  };
+  cachePopularAnalytics(payload);
+  sendJson(res, 200, payload);
 }
 
 async function handleGetPopular(req, res) {
@@ -77,6 +97,14 @@ async function handleGetPopular(req, res) {
       'Popular analytics rate limit unavailable:',
       err?.message || err
     );
+  }
+
+  if (
+    popularAnalyticsCache &&
+    popularAnalyticsCache.expiresAt > Date.now()
+  ) {
+    sendJson(res, 200, popularAnalyticsCache.payload);
+    return;
   }
 
   try {
@@ -160,12 +188,15 @@ async function handleGetPopular(req, res) {
       )
       .slice(0, POPULAR_LIMIT);
 
-    sendJson(res, 200, {
+    const payload = {
       ok: true,
       available: items.length > 0,
       window_days: POPULAR_WINDOW_DAYS,
       items
-    });
+    };
+
+    cachePopularAnalytics(payload);
+    sendJson(res, 200, payload);
   } catch (err) {
     if (isAuthKeyError(err) || isSchemaNotReadyError(err)) {
       sendUnavailable(res);
@@ -546,8 +577,13 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
-    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    res.setHeader('Allow', 'GET, HEAD, POST, OPTIONS');
     res.end();
+    return;
+  }
+
+  if (req.method === 'HEAD') {
+    sendHead(res, req.query?.popular === '1' ? 200 : 400);
     return;
   }
 
@@ -574,7 +610,7 @@ export default async function handler(req, res) {
         error: 'Method not allowed'
       },
       {
-        Allow: 'GET, POST, OPTIONS'
+        Allow: 'GET, HEAD, POST, OPTIONS'
       }
     );
 
