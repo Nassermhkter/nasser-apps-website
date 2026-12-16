@@ -609,6 +609,7 @@ const els = {
   appDesc: document.getElementById('appDesc'),
   appScreenshots: document.getElementById('appScreenshots'),
   appScreenshotFiles: document.getElementById('appScreenshotFiles'),
+  appScreenshotCameraInput: document.getElementById('appScreenshotCameraInput'),
   appScreenshotGalleryBtn: document.getElementById('appScreenshotGalleryBtn'),
   appScreenshotCameraBtn: document.getElementById('appScreenshotCameraBtn'),
   appScreenshotPreview: document.getElementById('appScreenshotPreview'),
@@ -3366,7 +3367,7 @@ async function uploadPendingAppScreenshots(appId) {
       objectPath,
       fileOrBlob: file,
       fileName: safeName,
-      mimeType: file.type || 'image/jpeg',
+      mimeType: file.type || (/\\.png$/i.test(file.name) ? 'image/png' : (/\\.webp$/i.test(file.name) ? 'image/webp' : 'image/jpeg')),
       accessToken,
       timeoutMs: ICON_UPLOAD_TIMEOUT_MS
     });
@@ -4582,10 +4583,14 @@ els.appIconUrl.addEventListener('input', () => {
 
 // Mobile Logo Uploader & Interactive Square Cropper Events
 els.appScreenshotGalleryBtn.addEventListener('click', () => els.appScreenshotFiles.click());
-els.appScreenshotCameraBtn.addEventListener('click', () => els.appScreenshotFiles.click());
+els.appScreenshotCameraBtn.addEventListener('click', () => els.appScreenshotCameraInput.click());
 els.appScreenshotFiles.addEventListener('change', () => {
   stageAppScreenshotFiles(els.appScreenshotFiles.files);
   els.appScreenshotFiles.value = '';
+});
+els.appScreenshotCameraInput.addEventListener('change', () => {
+  stageAppScreenshotFiles(els.appScreenshotCameraInput.files);
+  els.appScreenshotCameraInput.value = '';
 });
 els.appScreenshotPreview.addEventListener('click', (event) => {
   const removeBtn = event.target.closest('[data-remove-app-screenshot]');
@@ -5122,8 +5127,6 @@ els.appForm.addEventListener('submit', async (e) => {
     const editId = els.appEditId.value;
     const appId = editId || crypto.randomUUID();
     const manualScreenshots = parseScreenshotsInput(els.appScreenshots.value);
-    const uploadedScreenshots = await uploadPendingAppScreenshots(appId);
-    const screenshots = [...manualScreenshots, ...uploadedScreenshots];
     const slugValue = slugify(els.appSlug.value);
     if (!slugValue) {
       throw new Error('المعرف اللطيف (Slug) غير صالح. استخدم حروفاً إنجليزية وأرقاماً وشرطات فقط.');
@@ -5134,6 +5137,8 @@ els.appForm.addEventListener('submit', async (e) => {
       throw new Error('قيمة المنصة غير صالحة.');
     }
 
+    const uploadedScreenshots = await uploadPendingAppScreenshots(appId);
+    const screenshots = [...manualScreenshots, ...uploadedScreenshots];
     const payload = {
       ...(editId ? {} : { id: appId }),
       category_id: els.appCategoryId.value,
@@ -5187,6 +5192,7 @@ function handleEditApp(id) {
   if (!app) return;
 
   clearPendingAppIcon();
+  clearPendingAppScreenshots();
   showAlert(els.appIconUploadStatus, '');
   els.appIconFileInfo.textContent = app.icon_url
     ? 'الشعار الحالي معروض أعلاه. يمكنك استبداله من المعرض أو الكاميرا أو إزالته.'
