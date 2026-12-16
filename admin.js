@@ -3362,7 +3362,7 @@ async function uploadPendingAppScreenshots(appId) {
     const { file } = state.pendingAppScreenshots[index];
     const safeName = sanitizeFileName(file.name);
     const suffix = Math.random().toString(36).slice(2, 9);
-    const objectPath = `${appId}/screenshots/${Date.now()}_${index}_${suffix}_${safeName}`;
+    const objectPath = `icons/${appId}/screenshots/${Date.now()}_${index}_${suffix}_${safeName}`;
     await uploadFormDataWithXHR({
       objectPath,
       fileOrBlob: file,
