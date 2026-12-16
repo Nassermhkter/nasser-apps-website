@@ -2128,14 +2128,25 @@ async function loadAppVersionsHistory(app) {
 
   try {
     const rows = await fetchPublicRest(
-      `app_versions?select=id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&app_id=eq.${encodeURIComponent(app.id)}&is_published=eq.true&order=is_latest.desc,build_number.desc,published_at.desc`,
+      `app_versions?select=id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at,created_at&app_id=eq.${encodeURIComponent(app.id)}&is_published=eq.true&order=build_number.asc,published_at.asc,created_at.asc`,
       { timeoutMs: 12000, retries: 1 }
     );
     const list = Array.isArray(rows) ? rows : [];
+    list.sort((a, b) => {
+      const aBuild = Number(a.build_number);
+      const bBuild = Number(b.build_number);
+      const aHasBuild = a.build_number !== null && a.build_number !== undefined && Number.isFinite(aBuild);
+      const bHasBuild = b.build_number !== null && b.build_number !== undefined && Number.isFinite(bBuild);
+      if (aHasBuild && bHasBuild && aBuild !== bBuild) return aBuild - bBuild;
+      if (aHasBuild !== bHasBuild) return aHasBuild ? -1 : 1;
+      const aDate = new Date(a.published_at || a.created_at || 0).getTime();
+      const bDate = new Date(b.published_at || b.created_at || 0).getTime();
+      return aDate - bDate;
+    });
     versionsCache.set(String(app.id), list);
     if (String(currentModalAppId) === String(app.id)) {
       renderVersionHistoryRows(app.id, list);
-      const latest = list[0];
+      const latest = list.find((version) => version.is_latest) || list[list.length - 1];
       const notesEl = document.getElementById('modalReleaseNotesText');
       if (notesEl && latest && latest.release_notes) {
         notesEl.textContent = latest.release_notes;
@@ -2300,7 +2311,7 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
   if (!app || !el.details || !el.modalContent || !el.modalBottomBar) return;
 
   currentModalAppId = app.id;
-  currentDetailTab = 'overview';
+  currentDetailTab = 'versions';
   if (!skipAnalytics) {
     trackAnalyticsVisit('app_details_view', app);
   }
@@ -2361,12 +2372,12 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
     </div>
 
     <div class="modal-tabs" role="tablist">
-      <button type="button" class="modal-tab-btn active" data-detail-tab="overview" role="tab" aria-selected="true">${escapeHTML(t('tabOverview'))}</button>
+      <button type="button" class="modal-tab-btn" data-detail-tab="overview" role="tab" aria-selected="false">${escapeHTML(t('tabOverview'))}</button>
       <button type="button" class="modal-tab-btn" data-detail-tab="specs" role="tab" aria-selected="false">${escapeHTML(t('tabSpecs'))}</button>
-      <button type="button" class="modal-tab-btn" data-detail-tab="versions" role="tab" aria-selected="false">${escapeHTML(t('tabVersions'))}</button>
+      <button type="button" class="modal-tab-btn active" data-detail-tab="versions" role="tab" aria-selected="true">${escapeHTML(t('tabVersions'))}</button>
     </div>
 
-    <div class="modal-tab-panel" data-tab-panel="overview">
+    <div class="modal-tab-panel hidden" data-tab-panel="overview">
       ${screenshots.length ? `
         <section class="modal-section">
           <h3 class="modal-section-title">${lucideIcon('layers', { size: 16 })}<span>${escapeHTML(t('screenshotsTitle'))}</span></h3>
@@ -2457,7 +2468,7 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
       </section>
     </div>
 
-    <div class="modal-tab-panel hidden" data-tab-panel="versions">
+    <div class="modal-tab-panel" data-tab-panel="versions">
       <section class="modal-section">
         <h3 class="modal-section-title">${lucideIcon('package', { size: 16 })}<span>${escapeHTML(t('versionHistoryTitle'))}</span></h3>
         <div id="modalVersionHistory" class="versions-history">
