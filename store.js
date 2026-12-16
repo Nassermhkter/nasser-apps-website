@@ -162,6 +162,7 @@ const TRANSLATIONS = {
     historyFail: 'تعذر جلب سجل الإصدارات الكامل الآن.',
     relatedAppsTitle: 'تطبيقات ذات صلة',
     latestTag: 'الأحدث',
+    versionReleaseNotesLabel: 'ملاحظات الإصدار',
     emailLabel: 'البريد الإلكتروني',
     phoneLabel: 'اتصال مباشر',
     whatsappLabel: 'تواصل عبر WhatsApp',
@@ -334,6 +335,7 @@ const TRANSLATIONS = {
     historyFail: 'Unable to load full release history right now.',
     relatedAppsTitle: 'Related Applications',
     latestTag: 'Latest',
+    versionReleaseNotesLabel: 'Release notes',
     emailLabel: 'Email Developer',
     phoneLabel: 'Direct Call',
     whatsappLabel: 'WhatsApp Chat',
@@ -2089,7 +2091,8 @@ function renderVersionHistoryRows(appId, versions) {
     const validDownload = safeURL(v.download_url);
     const trackedHref = validDownload ? buildTrackedDownloadUrl(appId, v.id, 'version_history') : '';
     const dateLabel = formatDate(v.published_at || v.created_at) || '—';
-    const metaStr = `${dateLabel} · ${formatFileSize(v.file_size_bytes)}${v.min_android_version ? ` · ${v.min_android_version}` : ''}`;
+    const metaStr = `${dateLabel} · ${formatFileSize(v.file_size_bytes)}${v.build_number ? ` · Build ${v.build_number}` : ''}${v.min_android_version ? ` · ${v.min_android_version}` : ''}`;
+    const releaseNotes = String(v.release_notes || '').trim();
 
     if (trackedHref) {
       return `
@@ -2102,6 +2105,7 @@ function renderVersionHistoryRows(appId, versions) {
                 ${v.is_latest ? `<span style="color:var(--blue);font-size:11.5px;font-weight:700;margin-inline-start:6px">${escapeHTML(t('latestTag'))}</span>` : ''}
               </div>
               <div class="version-history-meta tabular">${escapeHTML(metaStr)}</div>
+              ${releaseNotes ? `<p class="version-release-notes"><strong>${escapeHTML(t('versionReleaseNotesLabel'))}:</strong> ${escapeHTML(releaseNotes)}</p>` : ''}
             </div>
           </div>
           <span class="btn btn-primary btn-sm">${escapeHTML(t('downloadBtn'))}</span>
@@ -2114,6 +2118,7 @@ function renderVersionHistoryRows(appId, versions) {
         <div>
           <strong class="tabular">v${escapeHTML(v.version)}</strong>
           <div class="version-history-meta tabular">${escapeHTML(metaStr)}</div>
+          ${releaseNotes ? `<p class="version-release-notes"><strong>${escapeHTML(t('versionReleaseNotesLabel'))}:</strong> ${escapeHTML(releaseNotes)}</p>` : ''}
         </div>
         <span class="version-history-meta">${escapeHTML(t('noReleaseYet'))}</span>
       </div>
