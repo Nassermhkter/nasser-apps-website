@@ -4330,7 +4330,7 @@ html[dir="rtl"] .hero h1 {
     z-index: 0;
     pointer-events: none;
     background: radial-gradient(520px circle at var(--pointer-x) var(--pointer-y),
-      color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%);
+      color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%);
     opacity: .95;
     transition: opacity .25s ease;
   }
@@ -4569,7 +4569,7 @@ html[dir="rtl"] .hero h1 {
 
 .hero h1 {
   max-width: 17ch;
-  font-size: clamp(2.15rem, 4.15vw, 3.55rem);
+  font-size: clamp(1.95rem, 3.45vw, 3rem);
   line-height: 1.12;
   letter-spacing: -.035em;
   font-weight: 800;
@@ -4578,7 +4578,7 @@ html[dir="rtl"] .hero h1 {
 
 html[dir="rtl"] .hero h1 {
   max-width: 15ch;
-  font-size: clamp(2rem, 3.8vw, 3.25rem);
+  font-size: clamp(1.85rem, 3.25vw, 2.8rem);
   line-height: 1.27;
   letter-spacing: 0;
 }
@@ -4619,7 +4619,7 @@ html[dir="rtl"] .hero h1 {
 }
 
 .hero-panel {
-  max-width: 470px;
+  max-width: 430px;
   padding: 13px;
   gap: 10px;
   border-radius: 17px;
