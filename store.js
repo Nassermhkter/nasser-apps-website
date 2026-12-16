@@ -1077,14 +1077,15 @@ function getRouteIntentFromLocation() {
   return null;
 }
 
-function getIconMarkup(app, fallbackEmoji = '📱') {
+const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
+const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
+function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }
+
+function getIconMarkup(app) {
   const safeIcon = sanitizeImageURL(app?.icon_url);
   if (safeIcon) {
     const alt = escapeHTML(localizedName(app));
-    return `<img src="${escapeHTML(safeIcon)}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span class="app-icon-fallback" hidden>${escapeHTML(fallbackEmoji)}</span>`;
-  }
-  if (fallbackEmoji && fallbackEmoji !== '📱') {
-    return `<span class="app-icon-fallback">${escapeHTML(fallbackEmoji)}</span>`;
+    return `<img src="${escapeHTML(safeIcon)}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span class="app-icon-fallback" hidden>${lucideIcon('smartphone', { size: 24 })}</span>`;
   }
   return `<span class="app-icon-fallback">${lucideIcon('smartphone', { size: 24 })}</span>`;
 }
@@ -1321,7 +1322,7 @@ function renderHeroPanel() {
   el.heroSpotlightMount.innerHTML = `
     <div class="hero-spotlight-card" data-open-id="${escapeHTML(spotlightApp.id)}" tabindex="0" role="button" aria-label="${escapeHTML(localizedName(spotlightApp))}">
       <div class="hero-spotlight-head">
-        <div class="hero-spotlight-icon">${getIconMarkup(spotlightApp, (cat && cat.icon) || '📱')}</div>
+        <div class="hero-spotlight-icon">${getIconMarkup(spotlightApp)}</div>
         <div class="hero-spotlight-info">
           <div class="hero-spotlight-title-row">
             <div class="hero-spotlight-name">${escapeHTML(localizedName(spotlightApp))}</div>
@@ -1387,7 +1388,7 @@ function createCardHtml(app, isFeaturedSection = false, index = 0) {
   const releaseSummary = String(latest?.release_notes || '').trim() || t('noReleaseNotesFallback');
   const isFlagshipFeatured = isFeaturedSection && index === 0;
   const arrowName = currentLang === 'en' ? 'arrow-up-right' : 'chevron-left';
-  const iconFallback = (cat && cat.icon) || '📱';
+  const iconFallback = (cat && cat.icon) || '\u{1F4F1}';
 
   const showcaseMarkup = !isFeaturedSection ? `
     <div class="app-card-showcase">
@@ -1537,7 +1538,7 @@ function renderShelfRow(app, analyticsStat = null) {
   return `
     <div class="shelf-row" data-open-id="${escapeHTML(app.id)}" tabindex="0">
       <div class="shelf-row-main">
-        <div class="shelf-row-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</div>
+        <div class="shelf-row-icon">${getIconMarkup(app)}</div>
         <div style="min-width:0;flex:1">
           <div class="shelf-row-title">${escapeHTML(localizedName(app))}</div>
           <div class="shelf-row-meta">${escapeHTML(catLabel)} · <span class="tabular">${escapeHTML(versionText)}</span>${statSnippet}${!statSnippet && latest?.file_size_bytes ? ` · <span class="tabular">${escapeHTML(formatFileSize(latest.file_size_bytes))}</span>` : ''}</div>
@@ -1599,9 +1600,7 @@ function renderCategoryShowcase() {
     const count = countByCat.get(String(cat.id)) || 0;
     const isActive = String(currentCategory) === String(cat.id);
     const tone = tones[idx % tones.length];
-    const iconHtml = cat.icon
-      ? `<span>${escapeHTML(cat.icon)}</span>`
-      : lucideIcon('layers', { size: 20 });
+    const iconHtml = lucideIcon(resolveCategoryIcon(cat.icon), { size: 20 });
 
     return `
       <button type="button" class="category-showcase-card ${isActive ? 'active' : ''}" data-showcase-cat="${escapeHTML(cat.id)}" data-tone="${tone}">
@@ -1842,7 +1841,7 @@ function renderWhatsNewTimeline() {
       <article class="timeline-item">
         <div class="timeline-top">
           <div class="timeline-app" data-open-id="${escapeHTML(app.id)}" tabindex="0" role="button">
-            <div class="timeline-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</div>
+            <div class="timeline-icon">${getIconMarkup(app)}</div>
             <div style="min-width:0">
               <div class="timeline-title">${escapeHTML(localizedName(app))} · <span class="tabular" style="color:var(--blue)">v${escapeHTML(version.version)}</span></div>
               <div class="timeline-sub">${escapeHTML(platformLabel(app.platform))} · <span class="tabular">${escapeHTML(dateStr)}</span>${version.file_size_bytes ? ` · <span class="tabular">${escapeHTML(formatFileSize(version.file_size_bytes))}</span>` : ''}</div>
@@ -1949,7 +1948,7 @@ function renderDeveloperProfile() {
         return `
           <button type="button" class="dev-project-btn" data-open-id="${escapeHTML(app.id)}">
             <span class="dev-project-main">
-              <span class="dev-project-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</span>
+              <span class="dev-project-icon">${getIconMarkup(app)}</span>
               <span style="min-width:0">
                 <span class="dev-project-name" style="display:block">${escapeHTML(localizedName(app))}</span>
                 <span class="dev-project-meta" style="display:block">${escapeHTML(platformLabel(app.platform))}${latest ? ` · v${escapeHTML(latest.version)}` : ''}</span>
@@ -2348,7 +2347,7 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
 
     <div class="modal-hero">
       <div class="modal-app-id">
-        <div class="app-icon-box modal-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</div>
+        <div class="app-icon-box modal-icon">${getIconMarkup(app)}</div>
         <div>
           <h2 id="modalAppTitle">${escapeHTML(appTitle)}</h2>
           <div class="modal-app-sub">
@@ -2429,7 +2428,7 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
               const relVer = getLatestVersion(rel);
               return `
                 <button type="button" class="related-app-card" data-open-id="${escapeHTML(rel.id)}">
-                  <span class="related-app-icon">${getIconMarkup(rel, (relCat && relCat.icon) || '📱')}</span>
+                  <span class="related-app-icon">${getIconMarkup(rel)}</span>
                   <span style="min-width:0;flex:1">
                     <span class="related-app-name" style="display:block">${escapeHTML(localizedName(rel))}</span>
                     <span class="related-app-meta" style="display:block">${escapeHTML(platformLabel(rel.platform))}${relVer ? ` · v${escapeHTML(relVer.version)}` : ''}</span>
@@ -2648,7 +2647,7 @@ function renderQuickSearchResults() {
     const verText = latest ? `v${latest.version}` : platformLabel(app.platform);
     return `
       <button type="button" class="quick-result-row" data-quick-app-id="${escapeHTML(app.id)}">
-        <span class="quick-result-icon">${getIconMarkup(app, (cat && cat.icon) || '📱')}</span>
+        <span class="quick-result-icon">${getIconMarkup(app)}</span>
         <span class="quick-result-copy">
           <span class="quick-result-title">${escapeHTML(localizedName(app))}</span>
           <span class="quick-result-meta">${escapeHTML(catLabel)} · ${escapeHTML(platformLabel(app.platform))} · <span class="tabular">${escapeHTML(verText)}</span></span>

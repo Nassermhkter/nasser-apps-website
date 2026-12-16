@@ -1034,11 +1034,15 @@ function buildVersionPayload({
   };
 }
 
-function renderIconMarkup(iconUrl, fallbackEmoji = '📱', alt = '') {
+const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
+const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
+function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }
+
+function renderIconMarkup(iconUrl, fallbackIcon = 'smartphone', alt = '') {
   const href = safeURL(iconUrl);
-  const safeFallback = escapeHTML(fallbackEmoji || '📱');
+  const safeFallback = lucideIcon(resolveCategoryIcon(fallbackIcon), { size: 22 });
   if (!href) {
-    return `<span>${safeFallback}</span>`;
+    return `<span class="icon-fallback">${safeFallback}</span>`;
   }
   return `
     <img
@@ -1047,7 +1051,7 @@ function renderIconMarkup(iconUrl, fallbackEmoji = '📱', alt = '') {
       referrerpolicy="no-referrer"
       onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden');"
     >
-    <span class="hidden">${safeFallback}</span>
+    <span class="hidden icon-fallback">${safeFallback}</span>
   `;
 }
 
@@ -2034,7 +2038,7 @@ function renderOverview() {
       return `
         <div class="item-row">
           <div class="item-main">
-            <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+            <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || 'smartphone', a.name)}</div>
             <div>
               <div class="item-title">${escapeHTML(a.name)}</div>
               <div class="item-meta">
@@ -2062,7 +2066,7 @@ function renderOverview() {
       return `
         <div class="item-row">
           <div class="item-main">
-            <div class="item-icon">📦</div>
+            <div class="item-icon">${lucideIcon('package', { size: 22 })}</div>
             <div>
               <div class="item-title">
                 <span>${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</span>
@@ -2165,7 +2169,7 @@ function renderAppsList() {
           <div class="item-main">
             <div class="app-card-top">
               <div class="app-card-head-row">
-                <div class="item-icon" role="button" tabindex="0" data-app-details="${escapeHTML(a.id)}" title="عرض تفاصيل ${escapeHTML(a.name)}">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+                <div class="item-icon" role="button" tabindex="0" data-app-details="${escapeHTML(a.id)}" title="عرض تفاصيل ${escapeHTML(a.name)}">${renderIconMarkup(a.icon_url, (cat && cat.icon) || 'smartphone', a.name)}</div>
                 <button
                   type="button"
                   class="app-card-star ${a.featured ? 'is-active' : ''}"
@@ -2254,7 +2258,7 @@ function renderAppsList() {
         <tr>
           <td>
             <div class="table-app-cell">
-              <div class="table-app-icon" role="button" tabindex="0" data-app-details="${escapeHTML(a.id)}" title="عرض تفاصيل ${escapeHTML(a.name)}">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+              <div class="table-app-icon" role="button" tabindex="0" data-app-details="${escapeHTML(a.id)}" title="عرض تفاصيل ${escapeHTML(a.name)}">${renderIconMarkup(a.icon_url, (cat && cat.icon) || 'smartphone', a.name)}</div>
               <div style="min-width:0">
                 <div class="table-app-title" role="button" tabindex="0" data-app-details="${escapeHTML(a.id)}">${escapeHTML(a.name)}</div>
                 ${subParts ? `<div class="table-app-sub">${escapeHTML(subParts)}</div>` : ''}
@@ -2345,7 +2349,7 @@ function openAppActionsMenu(appId) {
     : 'إتاحة التطبيق للزوار في المتجر العام';
 
   els.appActionsAppHeader.innerHTML = `
-    <div class="app-actions-app-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name)}</div>
+    <div class="app-actions-app-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || 'smartphone', app.name)}</div>
     <div class="app-actions-app-info">
       <h3 id="appActionsTitle">${escapeHTML(app.name)}</h3>
       <div class="app-actions-app-meta">
@@ -2437,7 +2441,7 @@ function openAppDetailsModal(appId) {
 
   els.appDetailsBody.innerHTML = `
     <div class="app-details-hero">
-      <div class="app-details-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name)}</div>
+      <div class="app-details-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || 'smartphone', app.name)}</div>
       <div style="min-width:0;flex:1">
         <div style="font-size:16px;font-weight:800;color:var(--text);overflow-wrap:anywhere">${escapeHTML(app.name)}</div>
         ${app.name_en ? `<div class="ltr-text" style="font-size:12.5px;color:var(--muted)">${escapeHTML(app.name_en)}</div>` : ''}
@@ -2533,7 +2537,7 @@ function renderCategoriesList() {
       return `
         <article class="item-row">
           <div class="item-main">
-            <div class="item-icon">${escapeHTML(c.icon || '📁')}</div>
+            <div class="item-icon">${lucideIcon(resolveCategoryIcon(c.icon), { size: 22 })}</div>
             <div>
               <div class="item-title">
                 <span>${escapeHTML(c.name)}</span>
@@ -2575,7 +2579,7 @@ function renderCategoriesList() {
         <tr>
           <td>
             <div class="table-app-cell">
-              <div class="table-app-icon">${escapeHTML(c.icon || '📁')}</div>
+              <div class="table-app-icon">${lucideIcon(resolveCategoryIcon(c.icon), { size: 22 })}</div>
               <div style="min-width:0">
                 <div class="table-app-title">${escapeHTML(c.name)}</div>
                 <div class="table-app-sub ltr-text">${escapeHTML([c.name_en, c.slug].filter(Boolean).join(' · '))}</div>
@@ -2667,7 +2671,7 @@ function updateVersionUploadState() {
   if (app) {
     const cat = catMap.get(String(app.category_id));
     const statusText = app.status === 'published' ? 'منشور' : app.status === 'draft' ? 'مسودة' : 'مؤرشف';
-    els.selectedAppBannerIcon.innerHTML = renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name);
+    els.selectedAppBannerIcon.innerHTML = renderIconMarkup(app.icon_url, (cat && cat.icon) || 'smartphone', app.name);
     els.selectedAppBannerName.textContent = app.name;
     els.selectedAppBannerMeta.textContent = [
       app.name_en,
@@ -2686,7 +2690,7 @@ function updateVersionUploadState() {
       : 'إلزامي: رقم صحيح موجب وفريد لهذا التطبيق (مثال: 1، 2، 3).';
     showAlert(els.apkNoAppNotice, '');
   } else {
-    els.selectedAppBannerIcon.innerHTML = '<span>📱</span>';
+    els.selectedAppBannerIcon.innerHTML = lucideIcon('smartphone', { size: 24 });
     els.selectedAppBannerName.textContent = hasApps ? 'لم يتم اختيار تطبيق' : 'لا توجد تطبيقات مضافة بعد';
     els.selectedAppBannerMeta.textContent = hasApps
       ? 'اختر التطبيق الأساسي من القائمة لتفعيل إضافة الإصدار ورفع APK'
@@ -2749,7 +2753,7 @@ function renderVersionsList() {
       return `
         <article class="item-row">
           <div class="item-main">
-            <div class="item-icon">📦</div>
+            <div class="item-icon">${lucideIcon('package', { size: 22 })}</div>
             <div style="min-width:0;flex:1">
               <div class="item-title">
                 <span>الإصدار</span>
@@ -2871,7 +2875,7 @@ function renderUpdatesCenter() {
       return `
         <article class="item-row">
           <div class="item-main">
-            <div class="item-icon">${renderIconMarkup(parent && parent.icon_url, (cat && cat.icon) || '📦', parent ? parent.name : '')}</div>
+            <div class="item-icon">${renderIconMarkup(parent && parent.icon_url, (cat && cat.icon) || 'package', parent ? parent.name : '')}</div>
             <div style="min-width:0;flex:1">
               <div class="item-title">
                 <span>${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</span>
@@ -2900,7 +2904,7 @@ function renderUpdatesCenter() {
         <tr>
           <td>
             <div class="table-app-cell">
-              <div class="table-app-icon">${renderIconMarkup(parent && parent.icon_url, (cat && cat.icon) || '📦', parent ? parent.name : '')}</div>
+              <div class="table-app-icon">${renderIconMarkup(parent && parent.icon_url, (cat && cat.icon) || 'package', parent ? parent.name : '')}</div>
               <div>
                 <div class="table-app-title">${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</div>
                 <div class="table-app-sub tabular ltr-text">v${escapeHTML(v.version)}${v.build_number ? ` · Build ${escapeHTML(v.build_number)}` : ''}</div>
@@ -2955,7 +2959,7 @@ function renderUpdatesCenter() {
     return `
       <article class="item-row">
         <div class="item-main">
-          <div class="item-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name)}</div>
+          <div class="item-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || 'smartphone', app.name)}</div>
           <div style="min-width:0;flex:1">
             <div class="item-title">
               <span>${escapeHTML(app.name)}</span>
@@ -2991,7 +2995,7 @@ function renderUpdatesCenter() {
       <tr>
         <td>
           <div class="table-app-cell">
-            <div class="table-app-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || '📱', app.name)}</div>
+            <div class="table-app-icon">${renderIconMarkup(app.icon_url, (cat && cat.icon) || 'smartphone', app.name)}</div>
             <div>
               <div class="table-app-title">${escapeHTML(app.name)}</div>
               <div class="table-app-sub">${escapeHTML(PLATFORM_LABELS[normalizePlatform(app.platform)] || app.platform)}</div>
@@ -3046,7 +3050,7 @@ function updateAppIconPreview() {
   }
 
   const href = safeURL(els.appIconUrl.value);
-  els.appIconPreview.innerHTML = renderIconMarkup(href, '📱', 'معاينة الأيقونة');
+  els.appIconPreview.innerHTML = renderIconMarkup(href, 'smartphone', 'معاينة الأيقونة');
   els.appIconCropBtn.classList.add('hidden');
   els.appIconUploadBtn.classList.add('hidden');
   els.appIconRemoveBtn.classList.toggle('hidden', !href);
@@ -3195,7 +3199,7 @@ function renderFeaturedOrderList() {
     return `
       <article class="item-row">
         <div class="item-main">
-          <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || '📱', a.name)}</div>
+          <div class="item-icon">${renderIconMarkup(a.icon_url, (cat && cat.icon) || 'smartphone', a.name)}</div>
           <div>
             <div class="item-title">
               <span>${escapeHTML(a.name)}</span>
@@ -5475,7 +5479,7 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
     els.catNameEn.value = cat.name_en || '';
     els.catSlug.value = cat.slug || '';
     els.catSlug.dataset.manual = '1';
-    els.catIcon.value = cat.icon || '';
+    els.catIcon.value = resolveCategoryIcon(cat.icon);
     els.catSortOrder.value = String(cat.sort_order ?? 0);
     els.catDesc.value = cat.description || '';
     els.categoryFormTitle.textContent = `تعديل: ${cat.name}`;
@@ -6162,7 +6166,7 @@ function renderWebsiteAppearancePreview() {
             ${cardsList.slice(0, 2).map((app) => `
               <div class="preview-app-card">
                 <div class="preview-app-head">
-                  <div class="preview-app-icon">${app.icon_url ? `<img src="${escapeHTML(app.icon_url)}" alt="">` : '📱'}</div>
+                  <div class="preview-app-icon">${app.icon_url ? `<img src="${escapeHTML(app.icon_url)}" alt="">` : 'smartphone'}</div>
                   <div class="preview-app-title">${escapeHTML(app.name)}</div>
                 </div>
                 <div class="preview-app-meta">

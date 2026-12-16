@@ -46,7 +46,7 @@
         <button id="gateThemeToggleBtn" type="button" class="theme-icon-btn on-dark" aria-label="تبديل المظهر" title="Light / Dark">
           <span data-admin-theme-icon data-lucide-icon="sun" data-lucide-size="16"></span>
         </button>
-        <a class="btn btn-outline-light btn-sm" href="./index.html">العودة للمتجر ↗</a>
+        <a class="btn btn-outline-light btn-sm" href="./index.html">العودة للمتجر <span data-lucide-icon="external-link" data-lucide-size="13"></span></a>
       </div>
     </div>
   </header>
@@ -230,7 +230,7 @@
         <span id="adminEmailDisplay"></span>
       </div>
       <div class="sidebar-actions">
-        <a class="btn btn-outline-light btn-sm" href="./index.html" target="_blank" rel="noopener">المتجر ↗</a>
+        <a class="btn btn-outline-light btn-sm" href="./index.html" target="_blank" rel="noopener">المتجر <span data-lucide-icon="external-link" data-lucide-size="13"></span></a>
         <button id="signOutBtn" type="button" class="btn btn-gold btn-sm hidden">تسجيل الخروج</button>
       </div>
     </div>
@@ -741,7 +741,7 @@
                   <!-- Mobile-Friendly App Logo Picker, Interactive Square Cropper & Uploader -->
                   <div class="logo-uploader-card">
                     <div class="logo-uploader-top">
-                      <div id="appIconPreview" class="logo-preview-stage" aria-label="معاينة شعار التطبيق">📱</div>
+                      <div id="appIconPreview" class="logo-preview-stage" aria-label="معاينة شعار التطبيق"><span data-lucide-icon="smartphone" data-lucide-size="26"></span></div>
                       <div class="logo-uploader-meta">
                         <strong>شعار التطبيق (من المعرض أو الكاميرا)</strong>
                         <small id="appIconFileInfo">PNG أو JPG أو WEBP بحد أقصى 2 MB — مع أداة قص تفاعلية مربعة دون تشويه.</small>
@@ -867,8 +867,8 @@
               </div>
               <div class="form-grid">
                 <div class="field">
-                  <label for="catIcon">الأيقونة (إيموجي)</label>
-                  <input id="catIcon" type="text" placeholder="🕌">
+                  <label for="catIcon">الأيقونة</label>
+                  <select id="catIcon"><option value="layers">التصنيفات</option><option value="file-text">المحتوى</option><option value="code">البرمجة</option><option value="smartphone">تطبيقات الجوال</option><option value="package">الحزم</option><option value="globe">الويب</option><option value="shield-check">الأمان</option><option value="settings">الأدوات</option><option value="zap">الألعاب</option><option value="star">المميزة</option><option value="download">التنزيلات</option></select>
                 </div>
                 <div class="field">
                   <label for="catSortOrder">الترتيب</label>
@@ -916,7 +916,7 @@
       <section id="tab-versions" class="tab-panel hidden" data-mobile-subview="list">
         <div id="selectedVersionAppBanner" class="selected-app-banner">
           <div class="selected-app-info">
-            <div id="selectedAppBannerIcon" class="selected-app-icon">📱</div>
+            <div id="selectedAppBannerIcon" class="selected-app-icon"><span data-lucide-icon="smartphone" data-lucide-size="22"></span></div>
             <div>
               <div class="selected-app-label">التطبيق المحدد لإدارة الإصدارات ورفع APK</div>
               <div id="selectedAppBannerName" class="selected-app-name">لم يتم اختيار تطبيق</div>
