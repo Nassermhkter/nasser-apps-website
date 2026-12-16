@@ -1077,7 +1077,9 @@ function getRouteIntentFromLocation() {
   return null;
 }
 
-const CATEGORY_ICON_MAP = { '🕌': 'layers', '📁': 'layers', '📚': 'file-text', '🎮': 'zap', '💻': 'code', '📱': 'smartphone', '📦': 'package' };\nconst CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);\nfunction resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }\n\nfunction getIconMarkup(app) {
+const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
+const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
+function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }\n\nfunction getIconMarkup(app) {
   const safeIcon = sanitizeImageURL(app?.icon_url);
   if (safeIcon) {
     const alt = escapeHTML(localizedName(app));
@@ -1384,7 +1386,7 @@ function createCardHtml(app, isFeaturedSection = false, index = 0) {
   const releaseSummary = String(latest?.release_notes || '').trim() || t('noReleaseNotesFallback');
   const isFlagshipFeatured = isFeaturedSection && index === 0;
   const arrowName = currentLang === 'en' ? 'arrow-up-right' : 'chevron-left';
-  const iconFallback = (cat && cat.icon) || '📱';
+  const iconFallback = (cat && cat.icon) || '\u{1F4F1}';
 
   const showcaseMarkup = !isFeaturedSection ? `
     <div class="app-card-showcase">
