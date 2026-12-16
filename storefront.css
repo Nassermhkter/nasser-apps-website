@@ -4774,29 +4774,48 @@ html[dir="rtl"] .hero h1 {
 
 
 
-/* Lumora-inspired ambient spotlight: large, blurred, and softly eased */
+/* Organic dual-layer cursor light inspired by Lumora */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .cursor-spotlight {
     position: fixed;
     top: 0;
     left: 0;
-    width: min(760px, 72vw);
-    height: min(760px, 72vw);
-    border-radius: 50%;
+    width: min(820px, 76vw);
+    height: min(520px, 52vw);
     pointer-events: none;
     z-index: 9998;
     opacity: 0;
-    background: radial-gradient(circle,
-      color-mix(in srgb, var(--accent) 17%, transparent) 0%,
-      color-mix(in srgb, var(--accent) 10%, transparent) 27%,
-      color-mix(in srgb, var(--accent) 4%, transparent) 52%,
-      transparent 72%);
-    filter: blur(46px);
-    mix-blend-mode: screen;
     will-change: transform, opacity;
-    transition: opacity .55s ease;
+    transition: opacity .65s ease;
+    mix-blend-mode: screen;
   }
-  .cursor-spotlight.is-active { opacity: .78; }
+  .cursor-spotlight.is-active { opacity: .9; }
+  .cursor-spotlight__warm,
+  .cursor-spotlight__soft {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: 50%;
+    filter: blur(48px);
+    will-change: transform;
+  }
+  .cursor-spotlight__warm {
+    background: radial-gradient(ellipse 48% 42% at 63% 38%,
+      rgba(255, 139, 55, .42) 0%,
+      rgba(242, 165, 82, .30) 34%,
+      rgba(242, 165, 82, .10) 62%,
+      transparent 78%);
+    transform: translate3d(9%, -5%, 0) scale(1.02, .78);
+  }
+  .cursor-spotlight__soft {
+    background: radial-gradient(ellipse 58% 48% at 38% 62%,
+      rgba(255, 224, 166, .30) 0%,
+      rgba(222, 190, 132, .19) 42%,
+      rgba(222, 190, 132, .06) 68%,
+      transparent 82%);
+    transform: translate3d(-7%, 7%, 0) scale(1.08, .9);
+    filter: blur(62px);
+  }
 }
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .cursor-spotlight { display: none !important; }
