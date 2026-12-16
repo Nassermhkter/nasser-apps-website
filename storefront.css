@@ -4827,3 +4827,18 @@ html[dir="rtl"] .hero h1 {
     transition: none !important;
   }
 }
+
+
+/* Keep the hero search field neutral; no amber focus glow or accent border. */
+.hero-search-form,
+.hero-search-form:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: none;
+  outline: none;
+}
+
+.hero-search-form input:focus,
+.hero-search-form input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
