@@ -764,7 +764,18 @@
                     <input id="appIconUrl" type="url" class="ltr-text" placeholder="https://... (يُملأ تلقائياً بعد رفع الشعار)">
                   </div>
                   <div class="field">
-                    <label for="appScreenshots">روابط الصور (screenshots)</label>
+                    <label>لقطات شاشة التطبيق</label>
+                    <div class="app-screenshot-upload-tools">
+                      <input id="appScreenshotFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
+                      <button id="appScreenshotGalleryBtn" type="button" class="btn btn-secondary btn-sm">اختيار من المعرض</button>
+                      <button id="appScreenshotCameraBtn" type="button" class="btn btn-secondary btn-sm">اختيار صور من الهاتف</button>
+                    </div>
+                    <small class="field-hint">PNG أو JPG أو WEBP — حتى 8 MB للصورة، ويمكن اختيار عدة صور دفعة واحدة.</small>
+                    <div id="appScreenshotPreview" class="app-screenshot-preview"></div>
+                    <div id="appScreenshotStatus" class="app-screenshot-status">لم يتم اختيار صور جديدة.</div>
+                  </div>
+                  <div class="field">
+                    <label for="appScreenshots">روابط صور خارجية (اختياري)</label>
                     <textarea id="appScreenshots" rows="2" class="ltr-text" placeholder="رابط في كل سطر أو مفصولة بفاصلة"></textarea>
                   </div>
                 </div>
