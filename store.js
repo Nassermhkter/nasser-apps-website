@@ -2084,44 +2084,35 @@ function renderVersionHistoryRows(appId, versions) {
     return;
   }
 
-  const appObj = getAppByKey(appId);
-  const appName = appObj ? localizedName(appObj) : '';
-
   container.innerHTML = versions.map((v) => {
     const validDownload = safeURL(v.download_url);
     const trackedHref = validDownload ? buildTrackedDownloadUrl(appId, v.id, 'version_history') : '';
     const dateLabel = formatDate(v.published_at || v.created_at) || '—';
     const metaStr = `${dateLabel} · ${formatFileSize(v.file_size_bytes)}${v.build_number ? ` · Build ${v.build_number}` : ''}${v.min_android_version ? ` · ${v.min_android_version}` : ''}`;
     const releaseNotes = String(v.release_notes || '').trim();
-
-    if (trackedHref) {
-      return `
-        <a class="version-download-card" data-tracked-download="1" data-app-id="${escapeHTML(appId)}" data-version-id="${escapeHTML(v.id)}" data-download-source="version_history" href="${escapeHTML(trackedHref)}" target="_blank" rel="noopener noreferrer">
-          <div class="version-download-main">
-            <span class="version-download-icon">${lucideIcon('download', { size: 18 })}</span>
-            <div style="min-width:0">
-              <div class="version-download-title">
-                ${appName ? `${escapeHTML(appName)} · ` : ''}<span class="tabular">v${escapeHTML(v.version)}</span>
-                ${v.is_latest ? `<span style="color:var(--blue);font-size:11.5px;font-weight:700;margin-inline-start:6px">${escapeHTML(t('latestTag'))}</span>` : ''}
-              </div>
-              <div class="version-history-meta tabular">${escapeHTML(metaStr)}</div>
-              ${releaseNotes ? `<p class="version-release-notes"><strong>${escapeHTML(t('versionReleaseNotesLabel'))}:</strong> ${escapeHTML(releaseNotes)}</p>` : ''}
-            </div>
-          </div>
-          <span class="btn btn-primary btn-sm">${escapeHTML(t('downloadBtn'))}</span>
-        </a>
-      `;
-    }
+    const statusLabel = v.is_latest
+      ? t('latestTag')
+      : (currentLang === 'en' ? 'Previous release' : 'إصدار سابق');
 
     return `
-      <div class="version-history-row">
-        <div>
-          <strong class="tabular">v${escapeHTML(v.version)}</strong>
-          <div class="version-history-meta tabular">${escapeHTML(metaStr)}</div>
-          ${releaseNotes ? `<p class="version-release-notes"><strong>${escapeHTML(t('versionReleaseNotesLabel'))}:</strong> ${escapeHTML(releaseNotes)}</p>` : ''}
+      <details class="version-history-item" ${v.is_latest ? 'open' : ''}>
+        <summary class="version-history-summary">
+          <span class="version-history-summary-main">
+            <strong class="version-download-title tabular">v${escapeHTML(v.version)}</strong>
+            <span class="version-history-status ${v.is_latest ? 'is-current' : 'is-previous'}">${escapeHTML(statusLabel)}</span>
+            <span class="version-history-meta tabular">${escapeHTML(metaStr)}</span>
+          </span>
+          <span class="version-history-chevron" aria-hidden="true">${lucideIcon('chevron-down', { size: 17 })}</span>
+        </summary>
+        <div class="version-history-expanded">
+          ${releaseNotes
+            ? `<p class="version-release-notes"><strong>${escapeHTML(t('versionReleaseNotesLabel'))}:</strong> ${escapeHTML(releaseNotes)}</p>`
+            : `<p class="version-release-notes">${escapeHTML(currentLang === 'en' ? 'No release notes provided.' : 'لا توجد ملاحظات لهذا الإصدار.')}</p>`}
+          ${trackedHref
+            ? `<a class="btn btn-primary btn-sm version-history-download" data-tracked-download="1" data-app-id="${escapeHTML(appId)}" data-version-id="${escapeHTML(v.id)}" data-download-source="version_history" href="${escapeHTML(trackedHref)}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 15 })}<span>${escapeHTML(t('downloadBtn'))}</span></a>`
+            : `<span class="version-history-unavailable">${escapeHTML(t('noReleaseYet'))}</span>`}
         </div>
-        <span class="version-history-meta">${escapeHTML(t('noReleaseYet'))}</span>
-      </div>
+      </details>
     `;
   }).join('');
 }
