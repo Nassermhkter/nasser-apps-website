@@ -1034,7 +1034,9 @@ function buildVersionPayload({
   };
 }
 
-const CATEGORY_ICON_MAP = { '🕌': 'layers', '📁': 'layers', '📚': 'file-text', '🎮': 'zap', '💻': 'code', '📱': 'smartphone', '📦': 'package' };\nconst CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);\nfunction resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }\n\nfunction renderIconMarkup(iconUrl, fallbackIcon = 'smartphone', alt = '') {
+const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
+const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
+function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }\n\nfunction renderIconMarkup(iconUrl, fallbackIcon = 'smartphone', alt = '') {
   const href = safeURL(iconUrl);
   const safeFallback = lucideIcon(resolveCategoryIcon(fallbackIcon), { size: 22 });
   if (!href) {
@@ -2062,7 +2064,7 @@ function renderOverview() {
       return `
         <div class="item-row">
           <div class="item-main">
-            <div class="item-icon">📦</div>
+            <div class="item-icon">${lucideIcon('package', { size: 22 })}</div>
             <div>
               <div class="item-title">
                 <span>${escapeHTML(parent ? parent.name : 'تطبيق غير معروف')}</span>
@@ -2749,7 +2751,7 @@ function renderVersionsList() {
       return `
         <article class="item-row">
           <div class="item-main">
-            <div class="item-icon">📦</div>
+            <div class="item-icon">${lucideIcon('package', { size: 22 })}</div>
             <div style="min-width:0;flex:1">
               <div class="item-title">
                 <span>الإصدار</span>
