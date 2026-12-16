@@ -4773,50 +4773,31 @@ html[dir="rtl"] .hero h1 {
 }
 
 
-/* Lumora-inspired soft cursor follower — desktop fine pointers only */
+
+/* Lumora-inspired ambient spotlight: large, blurred, and softly eased */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cursor-follower {
+  .cursor-spotlight {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 9999;
-    width: 42px;
-    height: 42px;
-    opacity: 0;
+    width: min(760px, 72vw);
+    height: min(760px, 72vw);
+    border-radius: 50%;
     pointer-events: none;
-    will-change: transform;
-    transition: opacity .22s ease;
+    z-index: 9998;
+    opacity: 0;
+    background: radial-gradient(circle,
+      color-mix(in srgb, var(--accent) 17%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 27%,
+      color-mix(in srgb, var(--accent) 4%, transparent) 52%,
+      transparent 72%);
+    filter: blur(46px);
+    mix-blend-mode: screen;
+    will-change: transform, opacity;
+    transition: opacity .55s ease;
   }
-  .cursor-follower.is-visible { opacity: 1; }
-  .cursor-follower__ring {
-    position: absolute;
-    inset: 0;
-    border: 1px solid color-mix(in srgb, var(--accent) 78%, white 22%);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-    box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 0 16px color-mix(in srgb, var(--accent) 9%, transparent);
-    backdrop-filter: blur(2px);
-    transform: scale(.82);
-    transition: transform .28s cubic-bezier(.2,.8,.2,1), background .28s ease, border-color .28s ease;
-  }
-  .cursor-follower__dot {
-    position: absolute;
-    width: 4px;
-    height: 4px;
-    top: 50%;
-    left: 50%;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 12px var(--accent);
-    transform: translate(-50%,-50%);
-  }
-  .cursor-follower.is-interactive .cursor-follower__ring {
-    transform: scale(1.28);
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
-    border-color: var(--accent);
-  }
+  .cursor-spotlight.is-active { opacity: .78; }
 }
-
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
-  .cursor-follower { display: none !important; }
+  .cursor-spotlight { display: none !important; }
 }
