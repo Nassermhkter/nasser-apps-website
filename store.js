@@ -497,8 +497,6 @@ const el = {
   drawerThemeBtn: document.getElementById('drawerThemeBtn'),
   drawerThemeIcon: document.getElementById('drawerThemeIcon'),
   drawerThemeLabel: document.getElementById('drawerThemeLabel'),
-  footerLangBtn: document.getElementById('footerLangBtn'),
-  footerLangLabel: document.getElementById('footerLangLabel'),
   footerThemeBtn: document.getElementById('footerThemeBtn'),
   footerThemeIcon: document.getElementById('footerThemeIcon'),
   footerThemeLabel: document.getElementById('footerThemeLabel'),
@@ -808,9 +806,6 @@ function applyLanguage(lang = 'ar', { persist = false, rerender = true } = {}) {
   }
   if (el.drawerLangLabel) {
     el.drawerLangLabel.textContent = nextLang === 'en' ? 'العربية' : 'English';
-  }
-  if (el.footerLangLabel) {
-    el.footerLangLabel.textContent = nextLang === 'en' ? 'العربية' : 'English';
   }
 
   if (el.drawerThemeLabel) {
@@ -2938,7 +2933,7 @@ function bindEvents() {
     });
   });
 
-  [el.langToggleBtn, el.drawerLangBtn, el.footerLangBtn].forEach((btn) => {
+  [el.langToggleBtn, el.drawerLangBtn].forEach((btn) => {
     if (!btn) return;
     btn.addEventListener('click', () => {
       applyLanguage(currentLang === 'en' ? 'ar' : 'en', { persist: true, rerender: true });
