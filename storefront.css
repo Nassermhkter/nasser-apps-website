@@ -4527,3 +4527,247 @@ html[dir="rtl"] .hero h1 {
     gap: 9px;
   }
 }
+
+
+/* ==========================================================================
+   NASSER APPS — LUMORA-INSPIRED COMPACT HERO
+   Calm editorial hierarchy, restrained scale, and a shorter first viewport.
+   Keeps the existing brand, RTL/LTR support, content, and all interactions.
+   ========================================================================== */
+.hero {
+  min-height: 0;
+  padding-block: clamp(28px, 3.2vw, 46px) clamp(26px, 3vw, 40px);
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 82% 12%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 36%),
+    linear-gradient(180deg, color-mix(in srgb, var(--page-bg) 96%, var(--surface)) 0%, var(--page-bg) 100%);
+}
+
+.hero-grid {
+  grid-template-columns: minmax(0, 1.08fr) minmax(280px, .82fr);
+  gap: clamp(24px, 3.6vw, 52px);
+  align-items: center;
+}
+
+.hero-copy {
+  padding-block: 0;
+  max-width: 650px;
+}
+
+.hero-kicker {
+  gap: 8px;
+  margin-bottom: 15px;
+  font-size: 12px;
+  letter-spacing: .01em;
+}
+
+.hero-kicker [data-lucide-icon="sparkles"] {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+}
+
+.hero h1 {
+  max-width: 17ch;
+  font-size: clamp(2.15rem, 4.15vw, 3.55rem);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+html[dir="rtl"] .hero h1 {
+  max-width: 15ch;
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
+  line-height: 1.27;
+  letter-spacing: 0;
+}
+
+.hero-desc {
+  max-width: 49ch;
+  margin-top: 13px;
+  font-size: clamp(13.5px, .98vw, 15px);
+  line-height: 1.8;
+}
+
+.hero-search-form {
+  max-width: 490px;
+  min-height: 49px;
+  margin-top: 19px;
+  padding: 4px;
+  padding-inline-start: 12px;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+.hero-search-form input {
+  padding: 8px 5px;
+  font-size: 13px;
+}
+
+.hero-actions {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn-hero-primary,
+.btn-hero-ghost {
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 9px;
+  font-size: 12.5px;
+}
+
+.hero-panel {
+  max-width: 470px;
+  padding: 13px;
+  gap: 10px;
+  border-radius: 17px;
+  box-shadow: 0 16px 48px rgba(0,0,0,.16), 0 0 0 1px rgba(255,255,255,.02);
+}
+
+.hero-panel-top {
+  padding-bottom: 9px;
+}
+
+.hero-panel-title {
+  font-size: 11.5px;
+}
+
+.hero-spotlight-card {
+  gap: 10px;
+  padding: 11px;
+  border-radius: 12px;
+}
+
+.hero-spotlight-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+}
+
+.hero-spotlight-name {
+  font-size: 14px;
+}
+
+.hero-metrics {
+  border-radius: 12px;
+}
+
+.hero-metric {
+  padding: 10px 7px;
+}
+
+.hero-metric strong {
+  font-size: clamp(19px, 1.65vw, 23px);
+}
+
+.hero-panel-foot {
+  padding-top: 8px;
+}
+
+.section-block {
+  padding-block: clamp(32px, 4vw, 52px);
+}
+
+.section-head {
+  margin-bottom: clamp(17px, 2vw, 25px);
+}
+
+@media (min-width: 1400px) {
+  .hero-grid {
+    max-width: 1180px;
+  }
+}
+
+@media (max-width: 979px) {
+  .hero {
+    padding-block: 32px 28px;
+  }
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .hero-copy {
+    max-width: 720px;
+  }
+  .hero-panel {
+    max-width: 620px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding-block: 25px 23px;
+  }
+  .hero-grid {
+    gap: 19px;
+  }
+  .hero-kicker {
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+  .hero-kicker [data-lucide-icon="sparkles"] {
+    width: 23px;
+    height: 23px;
+  }
+  .hero h1 {
+    max-width: 18ch;
+    font-size: clamp(1.8rem, 7.6vw, 2.35rem);
+    line-height: 1.2;
+  }
+  html[dir="rtl"] .hero h1 {
+    max-width: 16ch;
+    font-size: clamp(1.8rem, 7.3vw, 2.25rem);
+    line-height: 1.32;
+  }
+  .hero-desc {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.75;
+  }
+  .hero-search-form {
+    min-height: 46px;
+    margin-top: 15px;
+  }
+  .hero-actions {
+    margin-top: 12px;
+    gap: 7px;
+  }
+  .btn-hero-primary,
+  .btn-hero-ghost {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .hero-panel {
+    max-width: none;
+    padding: 11px;
+    gap: 9px;
+    border-radius: 14px;
+  }
+  .hero-spotlight-card {
+    padding: 10px;
+    gap: 9px;
+  }
+  .hero-spotlight-icon {
+    width: 42px;
+    height: 42px;
+  }
+  .hero-metric {
+    padding: 9px 6px;
+  }
+  .hero-metric strong {
+    font-size: 19px;
+  }
+  .section-block {
+    padding-block: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-panel,
+  .hero-spotlight-card {
+    transform: none !important;
+  }
+}
