@@ -4311,3 +4311,39 @@ html[dir="rtl"] .hero h1 {
   .featured-card,
   .project-card { transition: none !important; }
 }
+
+
+/* Pointer-reactive hero lighting and gentle 3D depth */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero {
+    --pointer-x: 50%;
+    --pointer-y: 45%;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(520px circle at var(--pointer-x) var(--pointer-y),
+      color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%);
+    opacity: .95;
+    transition: opacity .25s ease;
+  }
+  .hero-panel {
+    transform: perspective(1100px) rotateX(var(--panel-rotate-x, 0deg)) rotateY(var(--panel-rotate-y, 0deg)) translate3d(var(--panel-shift-x, 0px), var(--panel-shift-y, 0px), 0);
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: transform .18s ease-out, box-shadow .3s ease;
+  }
+  .hero-panel:hover {
+    box-shadow: 0 32px 90px rgba(0,0,0,.28), 0 0 35px color-mix(in srgb, var(--accent) 9%, transparent);
+  }
+  .hero-spotlight-card {
+    transform: translate3d(var(--spot-shift-x, 0px), var(--spot-shift-y, 0px), 0);
+    will-change: transform;
+  }
+  .hero-spotlight-card:hover {
+    transform: translate3d(var(--spot-shift-x, 0px), calc(var(--spot-shift-y, 0px) - 3px), 0);
+  }
+}
