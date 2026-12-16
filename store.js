@@ -1079,7 +1079,9 @@ function getRouteIntentFromLocation() {
 
 const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
 const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
-function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }\n\nfunction getIconMarkup(app) {
+function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }
+
+function getIconMarkup(app) {
   const safeIcon = sanitizeImageURL(app?.icon_url);
   if (safeIcon) {
     const alt = escapeHTML(localizedName(app));
