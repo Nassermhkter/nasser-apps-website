@@ -4068,3 +4068,246 @@ dialog#lightboxDialog {
   object-fit: contain;
   border-radius: var(--radius-md);
 }
+
+
+
+/* ==========================================================================
+   NASSER APPS — EDITORIAL STUDIO REFRESH
+   Lumora-inspired composition, preserving Nasser Apps identity and behavior.
+   Presentation layer only: no content, data, routes, or interactions changed.
+   ========================================================================== */
+
+.hero {
+  min-height: min(760px, calc(100svh - 64px));
+  display: flex;
+  align-items: center;
+  padding: clamp(54px, 7vw, 104px) 0 clamp(48px, 6vw, 82px);
+  border-bottom: 1px solid var(--border);
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 82% 12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 38%),
+    radial-gradient(ellipse at 8% 88%, rgba(255,255,255,.035), transparent 42%),
+    var(--page-bg);
+}
+
+.hero-stage-wash {
+  background:
+    linear-gradient(115deg, transparent 12%, color-mix(in srgb, var(--accent) 5%, transparent) 58%, transparent 100%),
+    var(--stage-glow);
+  opacity: .9;
+}
+
+.hero-grid-lines {
+  background-size: 88px 88px;
+  opacity: .18;
+  mask-image: radial-gradient(ellipse 78% 80% at 52% 42%, #000 20%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 80% at 52% 42%, #000 20%, transparent 100%);
+}
+
+.hero-grid {
+  grid-template-columns: minmax(0, 1.12fr) minmax(360px, .88fr);
+  gap: clamp(34px, 6vw, 92px);
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  padding-block: clamp(8px, 2vw, 26px);
+}
+
+.hero-kicker {
+  gap: 9px;
+  margin-bottom: clamp(18px, 2vw, 28px);
+  letter-spacing: .015em;
+}
+
+.hero-kicker [data-lucide-icon="sparkles"] {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.hero h1 {
+  max-width: 15ch;
+  font-size: clamp(2.65rem, 5.6vw, 5.25rem);
+  line-height: 1.06;
+  letter-spacing: -.045em;
+  font-weight: 850;
+  text-wrap: balance;
+}
+
+html[dir="rtl"] .hero h1 {
+  max-width: 14ch;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+.hero-desc {
+  max-width: 52ch;
+  margin-top: clamp(18px, 2vw, 26px);
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.9;
+}
+
+.hero-search-form {
+  max-width: 590px;
+  margin-top: clamp(24px, 3vw, 36px);
+  min-height: 62px;
+  border-radius: 15px;
+  padding: 7px;
+  padding-inline-start: 17px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 12px 34px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.035);
+}
+
+.hero-search-form input {
+  padding: 11px 6px;
+  font-size: 14px;
+}
+
+.hero-actions {
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.btn-hero-primary,
+.btn-hero-ghost {
+  min-height: 52px;
+  padding: 13px 22px;
+  border-radius: 13px;
+}
+
+.hero-panel {
+  position: relative;
+  padding: clamp(16px, 1.8vw, 24px);
+  gap: 17px;
+  border-radius: 24px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 96%, white 4%), var(--surface));
+  box-shadow: 0 26px 80px rgba(0,0,0,.22), 0 0 0 1px rgba(255,255,255,.025);
+  backdrop-filter: blur(18px);
+}
+
+.hero-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, transparent), transparent 38%, rgba(255,255,255,.08));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.hero-panel-top {
+  padding-bottom: 15px;
+}
+
+.hero-spotlight-card {
+  gap: 14px;
+  padding: 16px;
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--surface-subtle) 92%, transparent);
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .25s ease, background .25s ease;
+}
+
+.hero-spotlight-card:hover {
+  transform: translateY(-3px);
+}
+
+.hero-spotlight-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+}
+
+.hero-spotlight-name {
+  font-size: 16px;
+}
+
+.hero-metrics {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.hero-metric {
+  padding: 17px 10px;
+  transition: background .25s ease;
+}
+
+.hero-metric strong {
+  font-size: clamp(23px, 2.2vw, 30px);
+  letter-spacing: -.04em;
+}
+
+.hero-panel-foot {
+  padding-top: 13px;
+}
+
+.section-block {
+  padding-block: clamp(52px, 6.5vw, 88px);
+}
+
+.section-head {
+  margin-bottom: clamp(24px, 3vw, 38px);
+}
+
+.app-card,
+.category-card,
+.featured-card,
+.project-card {
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .25s ease, box-shadow .35s ease;
+}
+
+.app-card:hover,
+.category-card:hover,
+.featured-card:hover,
+.project-card:hover {
+  transform: translateY(-4px);
+}
+
+.site-footer {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (max-width: 979px) {
+  .hero {
+    min-height: auto;
+    padding-block: 54px 48px;
+  }
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .hero-copy { padding-block: 0; }
+  .hero-panel { max-width: 680px; }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding-block: 38px 34px;
+  }
+  .hero-grid { gap: 27px; }
+  .hero h1 { font-size: clamp(2.15rem, 10vw, 3.2rem); }
+  html[dir="rtl"] .hero h1 { line-height: 1.28; }
+  .hero-desc { font-size: 14px; line-height: 1.85; }
+  .hero-search-form { min-height: 56px; margin-top: 20px; }
+  .hero-panel { padding: 14px; border-radius: 19px; }
+  .hero-spotlight-card { padding: 13px; }
+  .section-block { padding-block: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-spotlight-card,
+  .app-card,
+  .category-card,
+  .featured-card,
+  .project-card { transition: none !important; }
+}
