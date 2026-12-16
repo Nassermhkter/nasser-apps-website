@@ -4820,3 +4820,98 @@ html[dir="rtl"] .hero h1 {
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .cursor-spotlight { display: none !important; }
 }
+
+
+/* From Uiverse.io by 0xnihilism - https://uiverse.io/0xnihilism/pretty-fireant-33
+   MIT License, Copyright (c) 0xnihilism (0xNihilist )
+   Adapted for Nasser Apps application icons; original app artwork and card actions remain unchanged. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .app-icon-box {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--accent) 62%, var(--border));
+    border-radius: 14px;
+    background: linear-gradient(145deg,
+      color-mix(in srgb, var(--accent) 18%, var(--surface-subtle)),
+      var(--surface-subtle) 72%);
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--text) 20%, transparent);
+    transform: translate3d(0, 0, 0);
+    transition:
+      transform .32s cubic-bezier(.25,.8,.25,1),
+      border-color .32s ease,
+      background-color .32s ease,
+      box-shadow .32s cubic-bezier(.25,.8,.25,1);
+  }
+
+  .app-icon-box::before,
+  .app-icon-box::after {
+    content: "";
+    position: absolute;
+    inset: -35% auto -35% -75%;
+    z-index: 2;
+    width: 48%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+    transform: skewX(-28deg);
+    opacity: 0;
+  }
+
+  .app-icon-box::after {
+    inset-inline-start: auto;
+    inset-inline-end: -75%;
+  }
+
+  .app-icon-box img {
+    position: relative;
+    z-index: 1;
+    transition: transform .38s cubic-bezier(.25,.8,.25,1), filter .32s ease;
+  }
+
+  .app-card:hover .app-icon-box,
+  .app-card:focus-visible .app-icon-box {
+    transform: translate(-3px, -3px) rotate(1deg);
+    border-color: var(--accent);
+    background: linear-gradient(145deg,
+      color-mix(in srgb, var(--accent) 28%, var(--surface)),
+      color-mix(in srgb, var(--surface-subtle) 88%, var(--accent)));
+    box-shadow:
+      7px 7px 0 color-mix(in srgb, var(--text) 24%, transparent),
+      0 10px 24px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
+  .app-card:hover .app-icon-box img,
+  .app-card:focus-visible .app-icon-box img {
+    transform: scale(.88) rotate(-3deg);
+    filter: saturate(1.08);
+  }
+
+  .app-card:hover .app-icon-box::before,
+  .app-card:focus-visible .app-icon-box::before {
+    opacity: 1;
+    animation: nasser-icon-sheen 1.15s ease-in-out infinite;
+  }
+
+  .app-card:hover .app-icon-box::after,
+  .app-card:focus-visible .app-icon-box::after {
+    opacity: 1;
+    animation: nasser-icon-sheen-reverse 1.15s ease-in-out infinite;
+  }
+
+  @keyframes nasser-icon-sheen {
+    from { transform: translateX(0) skewX(-28deg); }
+    to { transform: translateX(310%) skewX(-28deg); }
+  }
+
+  @keyframes nasser-icon-sheen-reverse {
+    from { transform: translateX(0) skewX(-28deg); }
+    to { transform: translateX(-310%) skewX(-28deg); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-icon-box,
+  .app-icon-box img {
+    transition: none !important;
+  }
+}
