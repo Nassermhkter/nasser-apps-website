@@ -4869,3 +4869,68 @@ html[data-theme="light"] {
   box-shadow: none !important;
   filter: none !important;
 }
+
+
+/* Unified application icon treatment across every storefront placement. */
+.app-icon-box,
+.shelf-row-icon,
+.hero-spotlight-icon,
+.modal-icon,
+.related-app-icon {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--surface-subtle), var(--surface));
+  border: 1px solid var(--border-strong);
+}
+
+.app-icon-box img,
+.shelf-row-icon img,
+.hero-spotlight-icon img,
+.modal-icon img,
+.related-app-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px;
+  object-fit: contain !important;
+  object-position: center;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.app-icon-box .app-icon-fallback:not([hidden]),
+.shelf-row-icon .app-icon-fallback:not([hidden]),
+.hero-spotlight-icon .app-icon-fallback:not([hidden]),
+.modal-icon .app-icon-fallback:not([hidden]),
+.related-app-icon .app-icon-fallback:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Release history: each record stays scoped to its parent app_id. */
+.version-download-card {
+  align-items: flex-start;
+}
+
+.version-download-main > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.version-release-notes {
+  margin: 7px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.version-release-notes strong {
+  color: var(--text);
+  font-weight: 700;
+}
