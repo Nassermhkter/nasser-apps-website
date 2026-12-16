@@ -44,6 +44,7 @@
     window.dispatchEvent(new CustomEvent('nasser:consent-updated', { detail: value }));
   }
   window.NasserConsent.open = () => { const panel=document.getElementById('nasserCookieConsent'); if(panel) panel.hidden=false; };
+  document.addEventListener('click', (event) => { if (event.target.closest('[data-open-consent]')) window.NasserConsent.open(); });
   window.NasserConsent.rejectOptional = () => save(false);
   window.NasserConsent.acceptAll = () => save(true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once:true }); else render();
