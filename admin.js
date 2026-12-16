@@ -27,6 +27,7 @@ import {
 const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_ICON_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 const R2_APK_MIME = 'application/vnd.android.package-archive';
+const TUS_CHUNK_SIZE_BYTES = 6 * 1024 * 1024; // Legacy helper retained; APK flow now uploads to R2.
 const TUS_STALL_TIMEOUT_MS = 45 * 1000;
 const XHR_UPLOAD_TIMEOUT_MS = 15 * 60 * 1000;
 const ICON_UPLOAD_TIMEOUT_MS = 60 * 1000;
