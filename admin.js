@@ -1036,7 +1036,9 @@ function buildVersionPayload({
 
 const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
 const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
-function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }\n\nfunction renderIconMarkup(iconUrl, fallbackIcon = 'smartphone', alt = '') {
+function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }
+
+function renderIconMarkup(iconUrl, fallbackIcon = 'smartphone', alt = '') {
   const href = safeURL(iconUrl);
   const safeFallback = lucideIcon(resolveCategoryIcon(fallbackIcon), { size: 22 });
   if (!href) {
@@ -5477,7 +5479,7 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
     els.catNameEn.value = cat.name_en || '';
     els.catSlug.value = cat.slug || '';
     els.catSlug.dataset.manual = '1';
-    els.catIcon.value = cat.icon || '';
+    els.catIcon.value = resolveCategoryIcon(cat.icon);
     els.catSortOrder.value = String(cat.sort_order ?? 0);
     els.catDesc.value = cat.description || '';
     els.categoryFormTitle.textContent = `تعديل: ${cat.name}`;
