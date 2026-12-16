@@ -4844,3 +4844,28 @@ html[dir="rtl"] .hero h1 {
 }
 
 /* Production redeploy trigger: hero search glow fix is included above. */
+
+
+/* Remove ambient and component glow effects across the storefront. */
+:root,
+html[data-theme="dark"],
+html[data-theme="light"] {
+  --accent-glow: none;
+  --stage-glow: none;
+}
+
+.hero {
+  background: var(--page-bg) !important;
+}
+
+.hero-stage-wash {
+  background: none !important;
+  opacity: 0 !important;
+}
+
+.btn-primary,
+.btn-primary:hover:not(:disabled),
+.btn-hero-primary {
+  box-shadow: none !important;
+  filter: none !important;
+}
