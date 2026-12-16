@@ -75,24 +75,32 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!finePointer || reducedMotion) return;
 
-  // Large, softly blurred spotlight that eases behind the pointer.
+  // Layered organic glow inspired by Lumora's warm, cursor-reactive light.
   const spotlight = document.createElement('div');
   spotlight.className = 'cursor-spotlight';
   spotlight.setAttribute('aria-hidden', 'true');
+  spotlight.innerHTML = '<span class="cursor-spotlight__warm"></span><span class="cursor-spotlight__soft"></span>';
   document.body.appendChild(spotlight);
 
   let targetX = window.innerWidth / 2;
   let targetY = window.innerHeight / 2;
   let currentX = targetX;
   let currentY = targetY;
+  let lastX = targetX;
+  let lastY = targetY;
   let frame = 0;
   let active = false;
 
   const animate = () => {
-    currentX += (targetX - currentX) * 0.105;
-    currentY += (targetY - currentY) * 0.105;
-    spotlight.style.transform = 'translate3d(' + currentX + 'px,' + currentY + 'px,0) translate(-50%,-50%)';
-    if (Math.abs(targetX - currentX) + Math.abs(targetY - currentY) > 0.2 && active) {
+    const dx = targetX - currentX;
+    const dy = targetY - currentY;
+    currentX += dx * 0.075;
+    currentY += dy * 0.075;
+    const angle = Math.max(-12, Math.min(12, (targetX - lastX) * 0.12));
+    lastX += (targetX - lastX) * 0.18;
+    lastY += (targetY - lastY) * 0.18;
+    spotlight.style.transform = 'translate3d(' + currentX + 'px,' + currentY + 'px,0) translate(-50%,-50%) rotate(' + angle.toFixed(2) + 'deg)';
+    if (Math.abs(dx) + Math.abs(dy) > 0.35 && active) {
       frame = requestAnimationFrame(animate);
     } else {
       frame = 0;
