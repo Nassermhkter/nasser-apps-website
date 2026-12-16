@@ -4827,3 +4827,107 @@ html[dir="rtl"] .hero h1 {
     transition: none !important;
   }
 }
+
+
+
+/*
+From Uiverse.io by Pankaj-Meharchandani - https://uiverse.io/Pankaj-Meharchandani/tiny-puma-82
+MIT License, Copyright (c) Lakshay-art (Lakshay Gupta), Pankaj-Meharchandani (Pankaj Meharchandani)
+Adapted for Nasser Apps search fields. Existing form IDs, inputs, submit actions and search logic are preserved.
+*/
+.uiverse-search {
+  --uv-search-radius: 13px;
+  --uv-search-border: color-mix(in srgb, var(--accent) 54%, var(--border-strong));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border: 1px solid var(--uv-search-border) !important;
+  border-radius: var(--uv-search-radius) !important;
+  padding: 5px 7px !important;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(from 0deg, transparent 0 18%, color-mix(in srgb, var(--accent) 82%, white) 27%, transparent 38% 55%, color-mix(in srgb, var(--accent) 58%, #d7a66e) 67%, transparent 78% 100%) border-box !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  box-shadow: 0 5px 22px color-mix(in srgb, var(--accent) 8%, transparent), inset 0 1px 0 rgba(255,255,255,.035);
+  transition: box-shadow .35s ease, border-color .35s ease, transform .35s ease;
+}
+.uiverse-search::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border-radius: calc(var(--uv-search-radius) + 5px);
+  background: conic-gradient(from 0deg, transparent 0 18%, color-mix(in srgb, var(--accent) 32%, transparent) 28%, transparent 42% 60%, color-mix(in srgb, #d7a66e 25%, transparent) 72%, transparent 86% 100%);
+  filter: blur(13px);
+  opacity: .48;
+  animation: uv-search-orbit 7s linear infinite;
+  pointer-events: none;
+}
+.uiverse-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 78%, white) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent), 0 8px 28px color-mix(in srgb, var(--accent) 15%, transparent), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.uiverse-search:focus-within::before { opacity: .82; }
+.uiverse-search > [data-lucide-icon],
+.uiverse-search > svg {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  color: var(--accent);
+  opacity: .9;
+}
+.uiverse-search input,
+.uiverse-search input[type="search"] {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 8px !important;
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+  font: inherit;
+}
+.uiverse-search input::placeholder { color: var(--text-3); opacity: .9; }
+.uiverse-search input:focus { outline: none !important; box-shadow: none !important; }
+.uiverse-search .hero-search-submit {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+.uiverse-search .quick-search-clear {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+.uiverse-search.drawer-search {
+  width: 100%;
+  min-height: 48px;
+}
+.uiverse-search.hero-search-form {
+  min-height: 48px;
+}
+.uiverse-search.search-box {
+  min-height: 48px;
+  width: 100%;
+}
+.uiverse-search.quick-search-input-wrap {
+  min-height: 54px;
+  width: 100%;
+}
+@keyframes uv-search-orbit {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uiverse-search::before { animation: none; }
+  .uiverse-search { transition: none; }
+}
