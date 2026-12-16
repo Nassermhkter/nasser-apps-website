@@ -3,6 +3,51 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!finePointer || reducedMotion) return;
 
+  // A soft cursor follower inspired by the Lumora reference.
+  const follower = document.createElement('div');
+  follower.className = 'cursor-follower';
+  follower.setAttribute('aria-hidden', 'true');
+  follower.innerHTML = '<span class="cursor-follower__ring"></span><span class="cursor-follower__dot"></span>';
+  document.body.appendChild(follower);
+  let cursorX = window.innerWidth / 2;
+  let cursorY = window.innerHeight / 2;
+  let followerX = cursorX;
+  let followerY = cursorY;
+  let cursorVisible = false;
+  let cursorFrame = 0;
+
+  const animateFollower = () => {
+    followerX += (cursorX - followerX) * 0.16;
+    followerY += (cursorY - followerY) * 0.16;
+    follower.style.transform = 'translate3d(' + followerX + 'px,' + followerY + 'px,0) translate(-50%,-50%)';
+    if (Math.abs(cursorX - followerX) + Math.abs(cursorY - followerY) > 0.15 || cursorVisible) {
+      cursorFrame = requestAnimationFrame(animateFollower);
+    } else {
+      cursorFrame = 0;
+    }
+  };
+
+  document.addEventListener('pointermove', event => {
+    cursorX = event.clientX;
+    cursorY = event.clientY;
+    cursorVisible = true;
+    follower.classList.add('is-visible');
+    if (!cursorFrame) cursorFrame = requestAnimationFrame(animateFollower);
+    const target = event.target instanceof Element ? event.target.closest('a, button, [role="button"], input, select, textarea') : null;
+    follower.classList.toggle('is-interactive', Boolean(target));
+  }, { passive: true });
+
+  document.addEventListener('pointerleave', () => {
+    cursorVisible = false;
+    follower.classList.remove('is-visible', 'is-interactive');
+  }, { passive: true });
+
+  document.addEventListener('pointerenter', () => {
+    cursorVisible = true;
+    follower.classList.add('is-visible');
+    if (!cursorFrame) cursorFrame = requestAnimationFrame(animateFollower);
+  }, { passive: true });
+
   const hero = document.querySelector('.hero');
   const panel = document.querySelector('.hero-panel');
   const spotlight = document.querySelector('.hero-spotlight-card');
