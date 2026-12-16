@@ -27,6 +27,7 @@ const CACHE_FRESH_MS = 3 * 60 * 1000;
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 const ANALYTICS_VISITOR_STORAGE_KEY = 'nasser_apps_visitor_id';
+const hasAnalyticsConsent = () => window.NasserConsent?.allowsAnalytics?.() === true;
 const ANALYTICS_SESSION_STORAGE_KEY = 'nasser_apps_session_id';
 const UUID_V4_CHECK = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -911,6 +912,7 @@ function getAnalyticsSessionId() {
 
 function trackAnalyticsVisit(eventType, appOrId = null) {
   try {
+    if (!hasAnalyticsConsent()) return;
     if (typeof fetch !== 'function') return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
@@ -969,6 +971,7 @@ function trackAnalyticsVisit(eventType, appOrId = null) {
 
 async function loadPopularAnalytics() {
   try {
+    if (!hasAnalyticsConsent()) return;
     if (typeof fetch !== 'function') return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const controller = new AbortController();
@@ -992,6 +995,7 @@ async function loadPopularAnalytics() {
 
 function buildTrackedDownloadUrl(appId, versionId, source = 'direct') {
   if (!appId || !versionId) return '';
+  if (!hasAnalyticsConsent()) return `/api/download?${new URLSearchParams({ app_id: String(appId), version_id: String(versionId), source: String(source || 'direct') }).toString()}`;
   const params = new URLSearchParams({
     app_id: String(appId),
     version_id: String(versionId),
@@ -1665,7 +1669,7 @@ function renderCategories() {
 
   const allTabHtml = `
     <button type="button" class="category-btn ${currentCategory === 'all' ? 'active' : ''}" data-cat="all" role="tab" aria-selected="${currentCategory === 'all'}">
-      <span class="cat-icon">❖</span>
+      <span class="cat-icon">${lucideIcon('layers', { size: 15 })}</span>
       <span>${escapeHTML(t('allLabel'))}</span>
       <span class="cat-count tabular">(${allApps.length})</span>
     </button>
@@ -1676,7 +1680,7 @@ function renderCategories() {
     const isActive = String(currentCategory) === String(cat.id);
     return `
       <button type="button" class="category-btn ${isActive ? 'active' : ''}" data-cat="${escapeHTML(cat.id)}" role="tab" aria-selected="${isActive}">
-        ${cat.icon ? `<span class="cat-icon">${escapeHTML(cat.icon)}</span>` : ''}
+        <span class="cat-icon">${lucideIcon(resolveCategoryIcon(cat.icon), { size: 15 })}</span>
         <span>${escapeHTML(localizedName(cat))}</span>
         <span class="cat-count tabular">(${count})</span>
       </button>
@@ -1699,7 +1703,7 @@ function renderCategories() {
       const isActive = String(currentCategory) === String(cat.id);
       return `
         <button type="button" class="sheet-option-btn ${isActive ? 'active' : ''}" data-sheet-cat="${escapeHTML(cat.id)}">
-          <span>${cat.icon ? `${escapeHTML(cat.icon)} ` : ''}${escapeHTML(localizedName(cat))}</span>
+          <span>${lucideIcon(resolveCategoryIcon(cat.icon), { size: 15 })} ${escapeHTML(localizedName(cat))}</span>
           <span class="tabular">${count}</span>
         </button>
       `;
