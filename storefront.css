@@ -4313,46 +4313,6 @@ html[dir="rtl"] .hero h1 {
 }
 
 
-/* Pointer-reactive hero lighting and gentle 3D depth */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .hero {
-    --pointer-x: 50%;
-    --pointer-y: 45%;
-  }
-  .hero-grid {
-    position: relative;
-    z-index: 1;
-  }
-  .hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(520px circle at var(--pointer-x) var(--pointer-y),
-      color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%);
-    opacity: .95;
-    transition: opacity .25s ease;
-  }
-  .hero-panel {
-    transform: perspective(1100px) rotateX(var(--panel-rotate-x, 0deg)) rotateY(var(--panel-rotate-y, 0deg)) translate3d(var(--panel-shift-x, 0px), var(--panel-shift-y, 0px), 0);
-    transform-style: preserve-3d;
-    will-change: transform;
-    transition: transform .18s ease-out, box-shadow .3s ease;
-  }
-  .hero-panel:hover {
-    box-shadow: 0 32px 90px rgba(0,0,0,.28), 0 0 35px color-mix(in srgb, var(--accent) 9%, transparent);
-  }
-  .hero-spotlight-card {
-    transform: translate3d(var(--spot-shift-x, 0px), var(--spot-shift-y, 0px), 0);
-    will-change: transform;
-  }
-  .hero-spotlight-card:hover {
-    transform: translate3d(var(--spot-shift-x, 0px), calc(var(--spot-shift-y, 0px) - 3px), 0);
-  }
-}
-
-
 /* ==========================================================================
    NASSER APPS — COMPACT EDITORIAL SCALE
    Refines oversized hero and section spacing while preserving layout behavior.
@@ -4773,91 +4733,6 @@ html[dir="rtl"] .hero h1 {
 }
 
 
-
-/* Lumora-inspired organic cursor lighting: three independently moving color fields */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cursor-spotlight {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: min(1040px, 92vw);
-    height: min(700px, 68vw);
-    pointer-events: none;
-    z-index: 9998;
-    opacity: 0;
-    overflow: visible;
-    will-change: transform, opacity;
-    transition: opacity .8s cubic-bezier(.2,.7,.2,1);
-    mix-blend-mode: screen;
-    contain: layout style;
-  }
-  .cursor-spotlight.is-active { opacity: .92; }
-  .cursor-spotlight__blob {
-    position: absolute;
-    display: block;
-    border-radius: 48% 52% 58% 42% / 48% 42% 58% 52%;
-    will-change: transform, border-radius;
-    filter: blur(66px);
-    transform-origin: center;
-  }
-  .cursor-spotlight__blob--amber {
-    width: 78%;
-    height: 66%;
-    left: 14%;
-    top: 4%;
-    background: radial-gradient(ellipse at 56% 48%,
-      rgba(255, 143, 62, .48) 0%,
-      rgba(244, 155, 78, .34) 30%,
-      rgba(221, 139, 72, .16) 57%,
-      transparent 78%);
-    transform: rotate(calc(var(--flow-angle, 0deg) * .10)) scaleX(calc(1 + var(--flow-speed, 0) * .12));
-    animation: aden-glow-morph 13s ease-in-out infinite alternate;
-  }
-  .cursor-spotlight__blob--coral {
-    width: 68%;
-    height: 58%;
-    left: 24%;
-    top: 20%;
-    background: radial-gradient(ellipse at 44% 46%,
-      rgba(255, 183, 116, .30) 0%,
-      rgba(239, 158, 105, .22) 38%,
-      rgba(224, 145, 96, .08) 66%,
-      transparent 80%);
-    transform: translate3d(var(--layer-two-x, 0px), var(--layer-two-y, 0px), 0) rotate(calc(var(--flow-angle, 0deg) * -.14)) scaleX(calc(1 + var(--flow-speed, 0) * .08));
-    animation: aden-glow-morph-two 16s ease-in-out infinite alternate;
-    filter: blur(78px);
-  }
-  .cursor-spotlight__blob--champagne {
-    width: 82%;
-    height: 62%;
-    left: -2%;
-    top: 30%;
-    background: radial-gradient(ellipse at 52% 50%,
-      rgba(255, 225, 174, .29) 0%,
-      rgba(220, 194, 151, .19) 38%,
-      rgba(204, 176, 130, .07) 66%,
-      transparent 82%);
-    transform: translate3d(var(--layer-three-x, 0px), var(--layer-three-y, 0px), 0) rotate(calc(var(--flow-angle, 0deg) * .07));
-    animation: aden-glow-morph-three 19s ease-in-out infinite alternate;
-    filter: blur(88px);
-  }
-  @keyframes aden-glow-morph {
-    0% { border-radius: 48% 52% 58% 42% / 48% 42% 58% 52%; }
-    50% { border-radius: 61% 39% 43% 57% / 42% 58% 40% 60%; }
-    100% { border-radius: 42% 58% 52% 48% / 58% 40% 60% 42%; }
-  }
-  @keyframes aden-glow-morph-two {
-    0% { border-radius: 58% 42% 49% 51% / 55% 45% 55% 45%; }
-    100% { border-radius: 40% 60% 58% 42% / 43% 57% 42% 58%; }
-  }
-  @keyframes aden-glow-morph-three {
-    0% { border-radius: 42% 58% 54% 46% / 47% 53% 44% 56%; }
-    100% { border-radius: 59% 41% 42% 58% / 56% 44% 59% 41%; }
-  }
-}
-@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
-  .cursor-spotlight { display: none !important; }
-}
 
 /* From Uiverse.io by 0xnihilism - https://uiverse.io/0xnihilism/pretty-fireant-33
    MIT License, Copyright (c) 0xnihilism (0xNihilist )
