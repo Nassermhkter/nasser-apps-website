@@ -4901,11 +4901,11 @@ html[data-theme="light"] {
   background: transparent;
 }
 
-.app-icon-box .app-icon-fallback,
-.shelf-row-icon .app-icon-fallback,
-.hero-spotlight-icon .app-icon-fallback,
-.modal-icon .app-icon-fallback,
-.related-app-icon .app-icon-fallback {
+.app-icon-box .app-icon-fallback:not([hidden]),
+.shelf-row-icon .app-icon-fallback:not([hidden]),
+.hero-spotlight-icon .app-icon-fallback:not([hidden]),
+.modal-icon .app-icon-fallback:not([hidden]),
+.related-app-icon .app-icon-fallback:not([hidden]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
