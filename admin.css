@@ -3567,3 +3567,13 @@ html[data-theme="light"] .app-action-menu-icon {
   border-top: 1px solid var(--border);
 }
 
+
+
+/* App screenshot multi-image uploader */
+.app-screenshot-upload-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.app-screenshot-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;margin-top:12px}
+.app-screenshot-preview-item{position:relative;min-width:0;border:1px solid var(--border);border-radius:12px;padding:6px;background:var(--surface-2)}
+.app-screenshot-preview-item img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;background:var(--surface)}
+.app-screenshot-preview-item button{position:absolute;top:10px;inset-inline-end:10px;width:26px;height:26px;border:0;border-radius:50%;background:#dc3545;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.app-screenshot-preview-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 2px 1px;color:var(--text-2);font-size:10px}
+.app-screenshot-status{margin-top:8px;color:var(--text-2);font-size:12px}
