@@ -4842,3 +4842,5 @@ html[dir="rtl"] .hero h1 {
   outline: none;
   box-shadow: none;
 }
+
+/* Production redeploy trigger: hero search glow fix is included above. */
