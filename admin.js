@@ -519,6 +519,7 @@ const state = {
   cropTarget: 'app',      // 'app' | 'avatar'
   pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
   pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
+  pendingAppScreenshots: [], // { file, previewUrl }
   pendingIconSource: null, // { file, img, mimeType, srcW, srcH, zoom, offsetX, offsetY }
   pendingAvatar: null,
   pendingAvatarSource: null,
@@ -607,6 +608,11 @@ const els = {
   appShortDesc: document.getElementById('appShortDesc'),
   appDesc: document.getElementById('appDesc'),
   appScreenshots: document.getElementById('appScreenshots'),
+  appScreenshotFiles: document.getElementById('appScreenshotFiles'),
+  appScreenshotGalleryBtn: document.getElementById('appScreenshotGalleryBtn'),
+  appScreenshotCameraBtn: document.getElementById('appScreenshotCameraBtn'),
+  appScreenshotPreview: document.getElementById('appScreenshotPreview'),
+  appScreenshotStatus: document.getElementById('appScreenshotStatus'),
   appFeatured: document.getElementById('appFeatured'),
   appSaveBtn: document.getElementById('appSaveBtn'),
   appsSearchInput: document.getElementById('appsSearchInput'),
@@ -3257,6 +3263,8 @@ function resetAppForm() {
   if (els.appMediaSection) els.appMediaSection.open = true;
   if (els.appDescSection) els.appDescSection.open = false;
   clearPendingAppIcon();
+  clearPendingAppScreenshots();
+  if (els.appScreenshots) els.appScreenshots.value = '';
   els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
   showAlert(els.appIconUploadStatus, '');
   updateAppIconPreview();
@@ -3291,6 +3299,84 @@ function resetVersionForm() {
   showAlert(els.apkUploadStatus, '');
   updateVersionFileHelpers();
   updateVersionUploadState();
+}
+
+const MAX_APP_SCREENSHOT_SIZE_BYTES = 8 * 1024 * 1024;
+const MAX_PENDING_APP_SCREENSHOTS = 10;
+
+function clearPendingAppScreenshots() {
+  state.pendingAppScreenshots.forEach((item) => {
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+  });
+  state.pendingAppScreenshots = [];
+  renderPendingAppScreenshots();
+}
+
+function renderPendingAppScreenshots() {
+  if (!els.appScreenshotPreview) return;
+  els.appScreenshotPreview.innerHTML = state.pendingAppScreenshots.map((item, index) => `
+    <div class="app-screenshot-preview-item">
+      <img src="${escapeHTML(item.previewUrl)}" alt="معاينة لقطة الشاشة ${index + 1}">
+      <button type="button" data-remove-app-screenshot="${index}" aria-label="إزالة الصورة ${index + 1}">×</button>
+      <small>${escapeHTML(item.file.name)}</small>
+    </div>
+  `).join('');
+  if (els.appScreenshotStatus) {
+    els.appScreenshotStatus.textContent = state.pendingAppScreenshots.length
+      ? `تم اختيار ${state.pendingAppScreenshots.length} صورة، وسيتم رفعها عند حفظ التطبيق.`
+      : 'لم يتم اختيار صور جديدة.';
+  }
+}
+
+function stageAppScreenshotFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const remaining = MAX_PENDING_APP_SCREENSHOTS - state.pendingAppScreenshots.length;
+  if (files.length > remaining) {
+    showGlobalAlert(`يمكن إضافة ${MAX_PENDING_APP_SCREENSHOTS} لقطات جديدة كحد أقصى في المرة الواحدة.`, 'warning');
+  }
+  for (const file of files.slice(0, Math.max(0, remaining))) {
+    const mime = String(file.type || '').toLowerCase();
+    const extOk = /\\.(png|jpe?g|webp)$/i.test(file.name || '');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime) && !extOk) {
+      showGlobalAlert(`صيغة الصورة غير مدعومة: ${file.name}. استخدم PNG أو JPG أو WEBP.`, 'error');
+      continue;
+    }
+    if (!file.size || file.size > MAX_APP_SCREENSHOT_SIZE_BYTES) {
+      showGlobalAlert(`حجم الصورة ${file.name} فارغ أو يتجاوز 8 MB.`, 'error');
+      continue;
+    }
+    state.pendingAppScreenshots.push({ file, previewUrl: URL.createObjectURL(file) });
+  }
+  renderPendingAppScreenshots();
+}
+
+async function uploadPendingAppScreenshots(appId) {
+  if (!state.pendingAppScreenshots.length) return [];
+  await ensurePreUploadConditions();
+  const accessToken = await getFreshAdminAccessToken();
+  const uploadedUrls = [];
+  showGlobalAlert('جاري رفع لقطات الشاشة...', 'info');
+  for (let index = 0; index < state.pendingAppScreenshots.length; index += 1) {
+    const { file } = state.pendingAppScreenshots[index];
+    const safeName = sanitizeFileName(file.name);
+    const suffix = Math.random().toString(36).slice(2, 9);
+    const objectPath = `${appId}/screenshots/${Date.now()}_${index}_${suffix}_${safeName}`;
+    await uploadFormDataWithXHR({
+      objectPath,
+      fileOrBlob: file,
+      fileName: safeName,
+      mimeType: file.type || 'image/jpeg',
+      accessToken,
+      timeoutMs: ICON_UPLOAD_TIMEOUT_MS
+    });
+    const { data } = supabase.storage.from('apks').getPublicUrl(objectPath);
+    if (!data?.publicUrl || !safeURL(data.publicUrl)) {
+      throw new Error('تم رفع لقطة الشاشة لكن تعذر إنشاء رابطها العام.');
+    }
+    uploadedUrls.push(data.publicUrl);
+  }
+  return uploadedUrls;
 }
 
 function parseScreenshotsInput(raw) {
@@ -4495,6 +4581,22 @@ els.appIconUrl.addEventListener('input', () => {
 });
 
 // Mobile Logo Uploader & Interactive Square Cropper Events
+els.appScreenshotGalleryBtn.addEventListener('click', () => els.appScreenshotFiles.click());
+els.appScreenshotCameraBtn.addEventListener('click', () => els.appScreenshotFiles.click());
+els.appScreenshotFiles.addEventListener('change', () => {
+  stageAppScreenshotFiles(els.appScreenshotFiles.files);
+  els.appScreenshotFiles.value = '';
+});
+els.appScreenshotPreview.addEventListener('click', (event) => {
+  const removeBtn = event.target.closest('[data-remove-app-screenshot]');
+  if (!removeBtn) return;
+  const index = Number(removeBtn.dataset.removeAppScreenshot);
+  const item = state.pendingAppScreenshots[index];
+  if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+  state.pendingAppScreenshots.splice(index, 1);
+  renderPendingAppScreenshots();
+});
+
 els.appIconGalleryBtn.addEventListener('click', () => els.appIconFileInput.click());
 els.appIconCameraBtn.addEventListener('click', () => els.appIconCameraInput.click());
 els.appIconFileInput.addEventListener('change', () => {
@@ -5017,7 +5119,11 @@ els.appForm.addEventListener('submit', async (e) => {
       throw new Error('رابط الأيقونة يجب أن يبدأ بـ https:// أو http://');
     }
 
-    const screenshots = parseScreenshotsInput(els.appScreenshots.value);
+    const editId = els.appEditId.value;
+    const appId = editId || crypto.randomUUID();
+    const manualScreenshots = parseScreenshotsInput(els.appScreenshots.value);
+    const uploadedScreenshots = await uploadPendingAppScreenshots(appId);
+    const screenshots = [...manualScreenshots, ...uploadedScreenshots];
     const slugValue = slugify(els.appSlug.value);
     if (!slugValue) {
       throw new Error('المعرف اللطيف (Slug) غير صالح. استخدم حروفاً إنجليزية وأرقاماً وشرطات فقط.');
@@ -5029,6 +5135,7 @@ els.appForm.addEventListener('submit', async (e) => {
     }
 
     const payload = {
+      ...(editId ? {} : { id: appId }),
       category_id: els.appCategoryId.value,
       name: els.appName.value.trim(),
       name_en: els.appNameEn.value.trim() || null,
@@ -5044,7 +5151,6 @@ els.appForm.addEventListener('submit', async (e) => {
       updated_at: new Date().toISOString()
     };
 
-    const editId = els.appEditId.value;
     if (editId) {
       const { error } = await supabase.from('apps').update(payload).eq('id', editId);
       if (error) throw error;
