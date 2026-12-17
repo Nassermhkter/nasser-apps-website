@@ -263,6 +263,10 @@ export function createDefaultPlatformSettings() {
   const basePreset = THEME_PRESETS[0];
   return {
     version: 1,
+    branding: {
+      logoUrl: typeof raw.branding?.logoUrl === 'string' && /^https:\/\//i.test(raw.branding.logoUrl) ? raw.branding.logoUrl.slice(0, 2048) : '',
+      logoAlt: typeof raw.branding?.logoAlt === 'string' ? raw.branding.logoAlt.trim().slice(0, 120) : 'Nasser Apps'
+    },
     theme: {
       defaultTheme: 'dark',
       allowPublicThemeSwitch: true,
