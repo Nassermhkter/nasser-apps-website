@@ -104,7 +104,7 @@ function buildAppHtml(template, app, category, canonical) {
     html = replacePropertyMeta(html, 'og:image', image);
     html = setMeta(html, 'twitter:image', image);
   }
-  html = html.replace(/<link\\s+rel=["\\']canonical["\\'][^>]*>/i, '<link rel="canonical" href="' + escapeHtml(canonical) + '">');
+  html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, '<link rel="canonical" href="' + escapeHtml(canonical) + '">');
   const schema = '<script id="storeSchemaJsonLd" type="application/ld+json">' + JSON.stringify(jsonLd) + '</script>';
   if (/<script id="storeSchemaJsonLd" type="application\/ld\+json">[\s\S]*?<\/script>/i.test(html)) {
     html = html.replace(/<script id="storeSchemaJsonLd" type="application\/ld\+json">[\s\S]*?<\/script>/i, schema);
