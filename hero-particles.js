@@ -96,6 +96,99 @@
     kick();
   });
 
+
+  // Magnetic headline: move whole Arabic words so connected letter shaping stays intact.
+  const headline = hero.querySelector('.hero-copy h1');
+  if (headline) {
+    const desktopWords = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)');
+    if (desktopWords.matches && !reducedMotion.matches) {
+      let words = [];
+      let pointerX = -10000, pointerY = -10000;
+      let wordFrame = 0, wordRunning = false, rebuilding = false;
+      const WORD_RADIUS = 155, WORD_FORCE = 17, WORD_SPRING = 0.16, WORD_FRICTION = 0.72;
+
+      function prepareHeadline() {
+        const original = headline.textContent || '';
+        if (!original.trim()) return;
+        rebuilding = true;
+        headline.setAttribute('aria-label', original);
+        const parts = original.match(/\\s+|[^\\s]+/gu) || [];
+        headline.replaceChildren();
+        words = [];
+        for (const part of parts) {
+          if (/^\\s+$/u.test(part)) {
+            headline.appendChild(document.createTextNode(part));
+          } else {
+            const span = document.createElement('span');
+            span.className = 'hero-magnetic-word';
+            span.setAttribute('aria-hidden', 'true');
+            span.textContent = part;
+            headline.appendChild(span);
+            words.push({ el: span, x: 0, y: 0, vx: 0, vy: 0 });
+          }
+        }
+        rebuilding = false;
+      }
+
+      function animateWords() {
+        let moving = false;
+        const bounds = headline.getBoundingClientRect();
+        for (const word of words) {
+          const rect = word.el.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2 - bounds.left;
+          const cy = rect.top + rect.height / 2 - bounds.top;
+          const dx = cx - pointerX, dy = cy - pointerY;
+          const distance = Math.hypot(dx, dy);
+          let targetX = 0, targetY = 0;
+          if (distance < WORD_RADIUS && distance > 0) {
+            const strength = Math.pow(1 - distance / WORD_RADIUS, 1.35) * WORD_FORCE;
+            targetX = (dx / distance) * strength;
+            targetY = (dy / distance) * strength;
+          }
+          word.vx = (word.vx + (targetX - word.x) * WORD_SPRING) * WORD_FRICTION;
+          word.vy = (word.vy + (targetY - word.y) * WORD_SPRING) * WORD_FRICTION;
+          word.x += word.vx;
+          word.y += word.vy;
+          word.el.style.transform = `translate3d(${word.x.toFixed(2)}px, ${word.y.toFixed(2)}px, 0)`;
+          if (Math.abs(word.vx) + Math.abs(word.vy) > 0.025 ||
+              Math.abs(word.x - targetX) + Math.abs(word.y - targetY) > 0.08) moving = true;
+        }
+        if (moving || pointerX > -9999) {
+          wordFrame = requestAnimationFrame(animateWords);
+        } else {
+          wordRunning = false;
+          wordFrame = 0;
+        }
+      }
+
+      function kickWords() {
+        if (!wordRunning) {
+          wordRunning = true;
+          wordFrame = requestAnimationFrame(animateWords);
+        }
+      }
+
+      prepareHeadline();
+      headline.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        const rect = headline.getBoundingClientRect();
+        pointerX = event.clientX - rect.left;
+        pointerY = event.clientY - rect.top;
+        kickWords();
+      }, { passive: true });
+      headline.addEventListener('pointerleave', () => {
+        pointerX = -10000;
+        pointerY = -10000;
+        kickWords();
+      });
+      const textObserver = new MutationObserver(() => {
+        if (rebuilding) return;
+        prepareHeadline();
+      });
+      textObserver.observe(headline, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
   const observer = new ResizeObserver(build);
   observer.observe(hero);
   build();
