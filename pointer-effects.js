@@ -26,6 +26,7 @@
       will-change: transform, opacity;
     }
     .app-hover-preview.is-visible { opacity: 1; }
+    .app-hover-preview img[hidden] { display: none; }
     .app-hover-preview img {
       display: block;
       width: 100%;
