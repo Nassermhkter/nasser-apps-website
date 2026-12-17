@@ -197,6 +197,32 @@
     }
   }
 
+
+  // Subtle 3D tilt for the hero showcase card and search bar.
+  const tiltTargets = hero.querySelectorAll('.hero-panel, .hero-search-form');
+  if (!reducedMotion.matches && window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)').matches) {
+    tiltTargets.forEach((target) => {
+      target.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        const rect = target.getBoundingClientRect();
+        const nx = (event.clientX - rect.left) / rect.width - 0.5;
+        const ny = (event.clientY - rect.top) / rect.height - 0.5;
+        const maxTilt = target.classList.contains('hero-panel') ? 3.2 : 2.1;
+        const rotateY = nx * maxTilt * 2;
+        const rotateX = -ny * maxTilt * 2;
+        target.style.setProperty('--hero-tilt-x', rotateX.toFixed(2) + 'deg');
+        target.style.setProperty('--hero-tilt-y', rotateY.toFixed(2) + 'deg');
+        target.classList.add('hero-tilt-active');
+      }, { passive: true });
+
+      target.addEventListener('pointerleave', () => {
+        target.classList.remove('hero-tilt-active');
+        target.style.setProperty('--hero-tilt-x', '0deg');
+        target.style.setProperty('--hero-tilt-y', '0deg');
+      });
+    });
+  }
+
   const observer = new ResizeObserver(build);
   observer.observe(hero);
   build();
