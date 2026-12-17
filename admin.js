@@ -21,7 +21,8 @@ import {
   normalizePlatformSettings,
   buildCssVarsForSettings,
   ensureFontLoaded,
-  writeCachedPlatformSettings
+  writeCachedPlatformSettings,
+  applyPlatformDesignToElement
 } from './platform-theme.js';
 
 const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -516,6 +517,7 @@ const state = {
   isUploading: false,
   isIconUploading: false,
   isAvatarUploading: false,
+  platformLogoFile: null,
   cropTarget: 'app',      // 'app' | 'avatar'
   pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
   pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
@@ -742,6 +744,10 @@ const els = {
   platformDefaultViewSelect: document.getElementById('platformDefaultViewSelect'),
   platformViewSaveBtn: document.getElementById('platformViewSaveBtn'),
   platformDesignCard: document.getElementById('platformDesignCard'),
+  platformLogoInput: document.getElementById('platformLogoInput'),
+  platformLogoPreview: document.getElementById('platformLogoPreview'),
+  platformLogoUploadBtn: document.getElementById('platformLogoUploadBtn'),
+  platformLogoStatus: document.getElementById('platformLogoStatus'),
   designControlTabs: document.getElementById('designControlTabs'),
   designCustomizeColors: document.getElementById('designCustomizeColors'),
   designPaletteModeSwitch: document.getElementById('designPaletteModeSwitch'),
@@ -1474,6 +1480,8 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
 }
 
 function renderAll() {
+  const adminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  applyPlatformDesignToElement(document.documentElement, state.platformSettings, adminTheme, { lang: 'ar', doc: document });
   renderStats();
   renderOverview();
   renderCategorySelects();
@@ -1487,6 +1495,7 @@ function renderAll() {
   updateVersionFileHelpers();
   populateDeveloperProfileForm();
   renderDesignControlCenter();
+  renderPlatformLogoSettings();
   renderWebsiteAppearancePreview();
   renderFeaturedOrderList();
   applyAdminListViewMode(state.listViewMode, false);
@@ -6159,6 +6168,14 @@ function renderDesignControlCenter() {
   if (els.designImagePresentation) els.designImagePresentation.value = draft.components.imagePresentation;
 }
 
+function renderPlatformLogoSettings() {
+  const url = state.draftPlatformSettings?.branding?.logoUrl || '';
+  if (els.platformLogoPreview) {
+    els.platformLogoPreview.innerHTML = url
+      ? `<img src="${escapeHTML(url)}" alt="شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`
+      : '<span class="muted">لم يتم رفع شعار مخصص بعد</span>';
+  }
+}
 function renderWebsiteAppearancePreview() {
   if (!els.websiteAppearancePreviewHost) return;
   const draft = normalizePlatformSettings(state.draftPlatformSettings);
@@ -6549,6 +6566,30 @@ if (els.previewPlatformDesignBtn) {
   });
 }
 
+if (els.platformLogoInput) {
+  els.platformLogoInput.addEventListener('change', () => {
+    const file = els.platformLogoInput.files?.[0] || null;
+    state.platformLogoFile = file;
+    if (!file) return renderPlatformLogoSettings();
+    if (!ALLOWED_ICON_MIMES.includes(file.type) || file.size > MAX_ICON_SIZE_BYTES) {
+      state.platformLogoFile = null;
+      els.platformLogoInput.value = '';
+      showAlert(els.platformLogoStatus, 'اختر PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.', 'error');
+      return;
+    }
+    const localUrl = URL.createObjectURL(file);
+    els.platformLogoPreview.innerHTML = `<img src="${localUrl}" alt="معاينة شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`;
+    showAlert(els.platformLogoStatus, 'معاينة محلية فقط؛ اضغط حفظ التصميم لرفع الشعار ونشره.', 'info');
+  });
+}
+function renderPlatformLogoSettings() {
+  const url = state.draftPlatformSettings?.branding?.logoUrl || '';
+  if (els.platformLogoPreview && !state.platformLogoFile) {
+    els.platformLogoPreview.innerHTML = url
+      ? `<img src="${escapeHTML(url)}" alt="شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`
+      : '<span class="muted">لم يتم رفع شعار مخصص بعد</span>';
+  }
+}
 if (els.savePlatformDesignBtn) {
   els.savePlatformDesignBtn.addEventListener('click', async () => {
     showAlert(els.platformDesignAlert, '');
@@ -6567,6 +6608,17 @@ if (els.savePlatformDesignBtn) {
     const cleanSettings = normalizePlatformSettings(state.draftPlatformSettings);
     els.savePlatformDesignBtn.disabled = true;
     try {
+      if (state.platformLogoFile) {
+        await ensurePreUploadConditions();
+        const token = await getFreshAdminAccessToken();
+        const file = state.platformLogoFile;
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+        const objectPath = `icons/platform/brand-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+        await uploadFormDataWithXHR({ objectPath, fileOrBlob: file, fileName: objectPath.split('/').pop(), mimeType: file.type, accessToken: token, timeoutMs: ICON_UPLOAD_TIMEOUT_MS });
+        const { data: publicData } = supabase.storage.from('apks').getPublicUrl(objectPath);
+        if (!publicData?.publicUrl || !safeURL(publicData.publicUrl)) throw new Error('تم رفع الشعار لكن تعذر إنشاء رابطه العام.');
+        cleanSettings.branding = { ...(cleanSettings.branding || {}), logoUrl: publicData.publicUrl, logoAlt: 'Nasser Apps' };
+      }
       const payload = {
         id: 1,
         settings: cleanSettings,
@@ -6589,6 +6641,9 @@ if (els.savePlatformDesignBtn) {
       if (els.platformDesignSchemaNotice) els.platformDesignSchemaNotice.classList.add('hidden');
       state.platformSettings = cleanSettings;
       state.draftPlatformSettings = normalizePlatformSettings(cleanSettings);
+      state.platformLogoFile = null;
+      if (els.platformLogoInput) els.platformLogoInput.value = '';
+      renderPlatformLogoSettings();
       writeCachedPlatformSettings(cleanSettings);
       renderDesignControlCenter();
       renderWebsiteAppearancePreview();
