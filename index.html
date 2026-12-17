@@ -201,34 +201,6 @@
   <div class="hero-grid-lines" aria-hidden="true"></div>
   <canvas class="ml-pf-canvas" aria-hidden="true"></canvas>
   <div class="container hero-grid">
-    <div class="hero-device-stage" data-hero-device-stage aria-label="Nasser Apps interactive phone showcase">
-      <div class="hero-device-glow" aria-hidden="true"></div>
-      <div class="hero-device-orbit hero-device-orbit-one" aria-hidden="true"></div>
-      <div class="hero-device-orbit hero-device-orbit-two" aria-hidden="true"></div>
-      <div class="hero-device" data-hero-device>
-        <div class="hero-device-frame">
-          <div class="hero-device-island"></div>
-          <div class="hero-device-screen">
-            <div class="hero-device-status"><span>9:41</span><span>● ● ●</span></div>
-            <div class="hero-device-logo">N</div>
-            <strong>Nasser Apps</strong>
-            <span class="hero-device-subtitle" data-i18n="heroDeviceSubtitle">منصة تطبيقات الأندرويد</span>
-            <div class="hero-device-apps">
-              <span class="hero-device-app app-blue"><span data-lucide-icon="gamepad-2" data-lucide-size="19"></span></span>
-              <span class="hero-device-app app-green"><span data-lucide-icon="shield-check" data-lucide-size="19"></span></span>
-              <span class="hero-device-app app-violet"><span data-lucide-icon="play" data-lucide-size="19"></span></span>
-              <span class="hero-device-app app-cyan"><span data-lucide-icon="grid-2x2" data-lucide-size="19"></span></span>
-            </div>
-            <span class="hero-device-caption" data-i18n="heroDeviceCaption">اكتشف تطبيقاتك المفضلة</span>
-          </div>
-        </div>
-      </div>
-      <div class="hero-float-icon hero-float-game" data-float-depth="1" data-rotate="rotate(-13deg)"><span data-lucide-icon="gamepad-2" data-lucide-size="25"></span></div>
-      <div class="hero-float-icon hero-float-android" data-float-depth="2" data-rotate="rotate(8deg)"><span data-lucide-icon="bot" data-lucide-size="24"></span></div>
-      <div class="hero-float-icon hero-float-secure" data-float-depth="1.5" data-rotate="rotate(-5deg)"><span data-lucide-icon="shield-check" data-lucide-size="25"></span></div>
-      <div class="hero-float-icon hero-float-grid" data-float-depth="2.5" data-rotate="rotate(9deg)"><span data-lucide-icon="layout-grid" data-lucide-size="24"></span></div>
-      <div class="hero-device-orbit-line" aria-hidden="true"></div>
-    </div>
     <div class="hero-copy">
       <div class="hero-kicker">
         <span data-lucide-icon="sparkles" data-lucide-size="14"></span>
@@ -260,9 +232,8 @@
         </a>
       </div>
     </div>
-  </div>
 
-  <aside class="hero-panel container" aria-label="Ecosystem overview">
+    <aside class="hero-panel" aria-label="Ecosystem overview">
       <div class="hero-panel-top">
         <span class="hero-panel-title" data-i18n="heroPanelTitle">المتجر الرسمي للمطور</span>
         <span class="hero-panel-tag">
@@ -292,7 +263,8 @@
         <span class="hero-panel-foot-label" data-i18n="heroLatestPulseLabel">آخر تحديث موثق</span>
         <span id="heroLatestReleaseNote" class="hero-panel-foot-val mono" data-i18n="heroLatestPulseDefault">مزامنة مباشرة مع الكتالوج</span>
       </div>
-  </aside>
+    </aside>
+  </div>
 </section>
 
 <main class="container main-content">
@@ -1185,7 +1157,6 @@
 
 <script type="module" src="/store.js"></script>
 <script src="/hero-particles.js" defer></script>
-<script src="/pointer-effects.js" defer></script>
 <script>
 setTimeout(function () {
   if (window.__nasserStoreBooted) return;
