@@ -5068,3 +5068,20 @@ html[data-theme="light"] {
     will-change: auto;
   }
 }
+
+
+/* Per-grapheme movement while keeping glyphs in the same Arabic inline shaping run. */
+.hero-copy h1 .hero-magnetic-glyph {
+  position: relative;
+  display: inline;
+  left: 0;
+  top: 0;
+  will-change: left, top;
+}
+@media (max-width: 979px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .hero-copy h1 .hero-magnetic-glyph {
+    left: 0 !important;
+    top: 0 !important;
+    will-change: auto;
+  }
+}
