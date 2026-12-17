@@ -5033,3 +5033,23 @@ html[data-theme="light"] {
   .modal-icon,
   .related-app-icon { transition: none !important; }
 }
+
+
+/* Interactive particle field in the main hero (desktop pointer devices only). */
+.hero > .ml-pf-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .9;
+}
+.hero > .hero-grid {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 979px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .hero > .ml-pf-canvas { display: none; }
+}
