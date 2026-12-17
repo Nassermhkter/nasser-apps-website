@@ -5279,3 +5279,93 @@ html[data-theme="light"] {
   .header-nav a, .hero-search-form { transition: none !important; }
   .app-card:hover, .category-showcase-card:hover { transform: none; }
 }
+
+
+/* ==========================================================================
+   ART DIRECTION REFINEMENT — HUMAN-CRAFTED, QUIETLY PREMIUM
+   Reduce synthetic visual cues; prioritize real product content and hierarchy.
+   ========================================================================== */
+:root {
+  --modern-glow: none;
+  --modern-card-radius: 14px;
+}
+.site-header {
+  box-shadow: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.brand-mark {
+  border-radius: 9px;
+  box-shadow: none;
+}
+.header-nav a { border-radius: 8px; }
+.header-cta, .btn-primary {
+  border-radius: 9px;
+  box-shadow: none;
+}
+.hero {
+  padding-block: clamp(42px, 6vw, 72px) clamp(34px, 4vw, 52px);
+}
+.hero-stage-wash {
+  background: radial-gradient(ellipse at 78% 18%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%);
+}
+.hero-grid-lines { opacity: .08; }
+.hero-kicker {
+  border-radius: 7px;
+  background: transparent;
+  padding: 4px 0;
+  border: 0;
+  letter-spacing: 0;
+}
+.hero h1 {
+  letter-spacing: -.025em;
+  line-height: 1.22;
+}
+.hero-desc { line-height: 1.8; }
+.hero-search-form {
+  border-radius: 10px;
+  box-shadow: none;
+  backdrop-filter: none;
+  background: var(--surface);
+}
+.hero-search-form:focus-within {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.hero-panel {
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+  background: var(--surface);
+}
+.section-head h2 { letter-spacing: -.02em; }
+.category-showcase-card {
+  border-radius: 12px;
+  box-shadow: none;
+}
+.category-showcase-card:hover,
+.category-showcase-card.active {
+  transform: translateY(-2px);
+  box-shadow: none;
+}
+.app-card {
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.app-card::before { display: none; }
+.app-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+.app-icon-box {
+  border-radius: 12px;
+  box-shadow: none;
+}
+.app-card-showcase-media,
+.app-card-showcase-stage { border-radius: 10px; }
+.app-card .btn, .app-card button { border-radius: 8px; }
+.shelf-card { border-radius: 14px; background: var(--surface); }
+.timeline-item, .timeline-card { border-radius: 12px; }
+.site-footer { background: var(--bg); }
+@media (max-width: 720px) {
+  .app-card { border-radius: 12px; }
+}
