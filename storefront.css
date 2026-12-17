@@ -5085,3 +5085,27 @@ html[data-theme="light"] {
     will-change: auto;
   }
 }
+
+
+/* Gentle perspective tilt for the hero preview card and search field. */
+.hero-panel,
+.hero-search-form {
+  transform: perspective(900px) rotateX(var(--hero-tilt-x, 0deg)) rotateY(var(--hero-tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 220ms cubic-bezier(.2, .7, .2, 1), box-shadow 220ms ease;
+  will-change: transform;
+}
+.hero-panel.hero-tilt-active {
+  box-shadow: 0 28px 76px rgba(0,0,0,.24), 0 0 0 1px rgba(255,255,255,.035);
+}
+.hero-search-form.hero-tilt-active {
+  box-shadow: 0 14px 36px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.04);
+}
+@media (max-width: 979px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .hero-panel,
+  .hero-search-form {
+    transform: none !important;
+    transition: none;
+    will-change: auto;
+  }
+}
