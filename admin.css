@@ -3577,20 +3577,3 @@ html[data-theme="light"] .app-action-menu-icon {
 .app-screenshot-preview-item button{position:absolute;top:10px;inset-inline-end:10px;width:26px;height:26px;border:0;border-radius:50%;background:#dc3545;color:#fff;font-size:20px;line-height:1;cursor:pointer}
 .app-screenshot-preview-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 2px 1px;color:var(--text-2);font-size:10px}
 .app-screenshot-status{margin-top:8px;color:var(--text-2);font-size:12px}
-
-/* Nasser Apps Admin — matching signature teal system */
-html[data-theme="dark"] {
- --accent:#12D6D0;--accent-hover:#0CB9B5;--accent-bright:#31F2E8;
- --accent-soft:rgba(18,214,208,.10);--accent-border:rgba(18,214,208,.34);
- --bg:#070D12;--bg-subtle:#0C151D;--surface:#101B25;--surface-subtle:#14232E;
- --surface-hover:#192C38;--text:#F4FAFC;--text-2:#A9BBC5;--muted:#82949F;
- --border:rgba(142,180,194,.15);--border-strong:rgba(142,180,194,.25);
- --header-bg:rgba(6,12,17,.94);--header-border:rgba(135,176,190,.17);
-}
-html[data-theme="light"] {
- --accent:#079E9A;--accent-hover:#087F7D;--accent-bright:#11BEB7;
- --accent-soft:rgba(7,158,154,.09);--accent-border:rgba(7,158,154,.25);
-}
-.auth-card,.admin-card,.admin-panel,.sidebar-panel { border-radius:14px; }
-.admin-sidebar,.admin-topbar { backdrop-filter:blur(14px); }
-.admin-nav-item.active,.admin-nav-item[aria-current="page"] { box-shadow:none; }
