@@ -12,8 +12,8 @@
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
-  const GAP = 22, RADIUS = 110, FORCE = 5, SPRING = 0.08, FRICTION = 0.82;
-  const DOT = '#0F3B2E', HOT = '#EE6A30';
+  const GAP = 19, RADIUS = 126, FORCE = 6.5, SPRING = 0.075, FRICTION = 0.84;
+  const DOT = '#82918D', HOT = '#EE6A30';
   let dots = [], width = 0, height = 0, mouseX = -9999, mouseY = -9999;
   let running = false, frame = 0, dpr = 1;
 
@@ -22,9 +22,9 @@
     for (const dot of dots) {
       const travel = Math.min(Math.hypot(dot.x - dot.homeX, dot.y - dot.homeY) / 16, 1);
       ctx.fillStyle = travel > 0.2 ? HOT : DOT;
-      ctx.globalAlpha = 0.42 + travel * 0.58;
+      ctx.globalAlpha = 0.34 + travel * 0.66;
       ctx.beginPath();
-      ctx.arc(dot.x, dot.y, 1.45 + travel * 1.5, 0, Math.PI * 2);
+      ctx.arc(dot.x, dot.y, 1.35 + travel * 1.85, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
