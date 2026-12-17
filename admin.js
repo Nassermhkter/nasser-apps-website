@@ -1482,6 +1482,12 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
 function renderAll() {
   const adminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
   applyPlatformDesignToElement(document.documentElement, state.platformSettings, adminTheme, { lang: 'ar', doc: document });
+  const adminLogo = state.platformSettings?.branding?.logoUrl || '';
+  document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
+    if (adminLogo && /^https:\/\//i.test(adminLogo)) {
+      node.innerHTML = `<img src="${adminLogo}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
+    }
+  });
   renderStats();
   renderOverview();
   renderCategorySelects();
