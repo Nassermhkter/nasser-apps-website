@@ -5053,3 +5053,18 @@ html[data-theme="light"] {
 @media (max-width: 979px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .hero > .ml-pf-canvas { display: none; }
 }
+
+
+/* Magnetic hero headline words: preserve Arabic shaping while reacting to the pointer. */
+.hero-copy h1 .hero-magnetic-word {
+  display: inline-block;
+  position: relative;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+@media (max-width: 979px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .hero-copy h1 .hero-magnetic-word {
+    transform: none !important;
+    will-change: auto;
+  }
+}
