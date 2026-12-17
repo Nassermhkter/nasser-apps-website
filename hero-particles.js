@@ -97,93 +97,101 @@
   });
 
 
-  // Magnetic headline: move whole Arabic words so connected letter shaping stays intact.
+  // Character-level magnetic interaction. Grapheme spans remain inline so Arabic shaping stays connected.
   const headline = hero.querySelector('.hero-copy h1');
   if (headline) {
     const desktopWords = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)');
-    if (desktopWords.matches && !reducedMotion.matches) {
-      let words = [];
+    if (desktopWords.matches && !reducedMotion.matches && typeof Intl.Segmenter === 'function') {
+      let glyphs = [];
       let pointerX = -10000, pointerY = -10000;
-      let wordFrame = 0, wordRunning = false, rebuilding = false;
-      const WORD_RADIUS = 155, WORD_FORCE = 17, WORD_SPRING = 0.16, WORD_FRICTION = 0.72;
+      let wordRunning = false;
+      let sourceText = '';
 
-      function prepareHeadline() {
-        const original = headline.textContent || '';
-        if (!original.trim()) return;
-        rebuilding = true;
-        headline.setAttribute('aria-label', original);
-        const parts = original.match(/\\s+|[^\\s]+/gu) || [];
+      const segmenter = new Intl.Segmenter('ar', { granularity: 'grapheme' });
+      const GLYPH_RADIUS = 72, GLYPH_FORCE = 10, GLYPH_SPRING = 0.19, GLYPH_FRICTION = 0.68;
+
+      function prepareGlyphs() {
+        const nextText = headline.textContent || '';
+        if (!nextText.trim() || nextText === sourceText) return;
+        sourceText = nextText;
+        headline.setAttribute('aria-label', sourceText);
         headline.replaceChildren();
-        words = [];
-        for (const part of parts) {
-          if (/^\\s+$/u.test(part)) {
-            headline.appendChild(document.createTextNode(part));
-          } else {
-            const span = document.createElement('span');
-            span.className = 'hero-magnetic-word';
-            span.setAttribute('aria-hidden', 'true');
-            span.textContent = part;
-            headline.appendChild(span);
-            words.push({ el: span, x: 0, y: 0, vx: 0, vy: 0 });
+        glyphs = [];
+
+        for (const part of segmenter.segment(sourceText)) {
+          const character = part.segment;
+          if (/^\\s+$/u.test(character)) {
+            headline.appendChild(document.createTextNode(character));
+            continue;
           }
+          const span = document.createElement('span');
+          span.className = 'hero-magnetic-glyph';
+          span.setAttribute('aria-hidden', 'true');
+          span.textContent = character;
+          headline.appendChild(span);
+          glyphs.push({ el: span, x: 0, y: 0, vx: 0, vy: 0 });
         }
-        rebuilding = false;
       }
 
-      function animateWords() {
+      function animateGlyphs() {
         let moving = false;
         const bounds = headline.getBoundingClientRect();
-        for (const word of words) {
-          const rect = word.el.getBoundingClientRect();
+        for (const glyph of glyphs) {
+          const rect = glyph.el.getBoundingClientRect();
           const cx = rect.left + rect.width / 2 - bounds.left;
           const cy = rect.top + rect.height / 2 - bounds.top;
           const dx = cx - pointerX, dy = cy - pointerY;
           const distance = Math.hypot(dx, dy);
           let targetX = 0, targetY = 0;
-          if (distance < WORD_RADIUS && distance > 0) {
-            const strength = Math.pow(1 - distance / WORD_RADIUS, 1.35) * WORD_FORCE;
+          if (distance < GLYPH_RADIUS && distance > 0) {
+            const strength = Math.pow(1 - distance / GLYPH_RADIUS, 1.45) * GLYPH_FORCE;
             targetX = (dx / distance) * strength;
             targetY = (dy / distance) * strength;
           }
-          word.vx = (word.vx + (targetX - word.x) * WORD_SPRING) * WORD_FRICTION;
-          word.vy = (word.vy + (targetY - word.y) * WORD_SPRING) * WORD_FRICTION;
-          word.x += word.vx;
-          word.y += word.vy;
-          word.el.style.transform = `translate3d(${word.x.toFixed(2)}px, ${word.y.toFixed(2)}px, 0)`;
-          if (Math.abs(word.vx) + Math.abs(word.vy) > 0.025 ||
-              Math.abs(word.x - targetX) + Math.abs(word.y - targetY) > 0.08) moving = true;
+          glyph.vx = (glyph.vx + (targetX - glyph.x) * GLYPH_SPRING) * GLYPH_FRICTION;
+          glyph.vy = (glyph.vy + (targetY - glyph.y) * GLYPH_SPRING) * GLYPH_FRICTION;
+          glyph.x += glyph.vx;
+          glyph.y += glyph.vy;
+          glyph.el.style.left = glyph.x.toFixed(2) + 'px';
+          glyph.el.style.top = glyph.y.toFixed(2) + 'px';
+          if (Math.abs(glyph.vx) + Math.abs(glyph.vy) > 0.025 ||
+              Math.abs(glyph.x - targetX) + Math.abs(glyph.y - targetY) > 0.08) moving = true;
         }
         if (moving || pointerX > -9999) {
-          wordFrame = requestAnimationFrame(animateWords);
+          requestAnimationFrame(animateGlyphs);
         } else {
           wordRunning = false;
-          wordFrame = 0;
         }
       }
 
-      function kickWords() {
+      function kickGlyphs() {
         if (!wordRunning) {
           wordRunning = true;
-          wordFrame = requestAnimationFrame(animateWords);
+          requestAnimationFrame(animateGlyphs);
         }
       }
 
-      prepareHeadline();
+      prepareGlyphs();
       headline.addEventListener('pointermove', (event) => {
         if (event.pointerType !== 'mouse') return;
         const rect = headline.getBoundingClientRect();
         pointerX = event.clientX - rect.left;
         pointerY = event.clientY - rect.top;
-        kickWords();
+        kickGlyphs();
       }, { passive: true });
       headline.addEventListener('pointerleave', () => {
         pointerX = -10000;
         pointerY = -10000;
-        kickWords();
+        kickGlyphs();
       });
+
       const textObserver = new MutationObserver(() => {
-        if (rebuilding) return;
-        prepareHeadline();
+        const currentText = headline.textContent || '';
+        if (currentText !== sourceText) {
+          prepareGlyphs();
+          pointerX = -10000;
+          pointerY = -10000;
+        }
       });
       textObserver.observe(headline, { childList: true, characterData: true, subtree: true });
     }
