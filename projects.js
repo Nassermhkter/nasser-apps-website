@@ -4,7 +4,7 @@ import { applyPlatformDesignToElement, normalizePlatformSettings, readCachedPlat
 
 const $ = (id) => document.getElementById(id);
 const cachedSettings = readCachedPlatformSettings();
-const state = { projects: [], category: 'all', query: '', sort: 'featured', lang: localStorage.getItem('nasser_apps_lang_v1') || 'ar', allowThemeSwitch: cachedSettings?.theme?.allowPublicThemeSwitch !== false, platformSettings: cachedSettings, loading: false, lastSync: 0 };
+const state = { projects: [], category: 'all', query: '', sort: 'featured', view: (localStorage.getItem('nasser_projects_view_v1') === 'list' ? 'list' : 'grid'), lang: localStorage.getItem('nasser_apps_lang_v1') || 'ar', allowThemeSwitch: cachedSettings?.theme?.allowPublicThemeSwitch !== false, platformSettings: cachedSettings, loading: false, lastSync: 0 };
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeHttp = (value) => { try { const u = new URL(String(value || '')); return ['http:','https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
 const imageMarkup = (url, alt, cls='') => { const src=safeHttp(url); return src ? `<img class="${cls}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="project-placeholder">${lucideIcon('code-xml',{size:26})}</span>`; };
@@ -50,6 +50,13 @@ function render() {
   $('projectCategoryList').innerHTML=categoryButtons;
   $('heroCategoryFilters').innerHTML=categoryButtons;
   const rows=filteredProjects();
+  const libraryGrid=$('projectLibraryGrid');
+  libraryGrid.classList.toggle('is-list-view',state.view==='list');
+  libraryGrid.dataset.view=state.view;
+  $('projectViewGridBtn')?.classList.toggle('active',state.view==='grid');
+  $('projectViewListBtn')?.classList.toggle('active',state.view==='list');
+  $('projectViewGridBtn')?.setAttribute('aria-pressed',String(state.view==='grid'));
+  $('projectViewListBtn')?.setAttribute('aria-pressed',String(state.view==='list'));
   $('projectLibraryGrid').innerHTML=rows.map(p=>projectCard(p)).join('');
   $('projectResultCount').textContent=`${rows.length} مشروع`;
   $('projectEmptyState').classList.toggle('hidden',rows.length>0);
@@ -82,6 +89,7 @@ async function loadProjects({quiet=false}={}){
 
 $('projectSearch').addEventListener('input',e=>{state.query=e.target.value.trim();render();});
 $('projectSort').addEventListener('change',e=>{state.sort=e.target.value;render();});
+document.querySelectorAll('[data-project-view]').forEach(btn=>btn.addEventListener('click',()=>{const next=btn.dataset.projectView;if(!['grid','list'].includes(next)||next===state.view)return;state.view=next;localStorage.setItem('nasser_projects_view_v1',next);render();}));
 document.addEventListener('click',e=>{
   const cat=e.target.closest('[data-project-category]');if(cat){state.category=cat.dataset.projectCategory;render();return;}
   const detail=e.target.closest('[data-project-details]');if(detail){const panel=$('projectDetails-'+detail.dataset.projectDetails);panel?.classList.toggle('hidden');return;}
