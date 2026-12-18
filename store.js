@@ -707,7 +707,7 @@ function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
   const platformLogo = platformDesignSettings?.branding?.logoUrl || '';
   document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
     if (platformLogo && /^https:\/\//i.test(platformLogo)) {
-      node.innerHTML = `<img src="${String(platformLogo).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" alt="Nasser Apps" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:inherit">`;
+      node.innerHTML = `<img src="${platformLogo}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
     }
   });
 }
@@ -2377,6 +2377,19 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
       </div>
     </div>
 
+    ${screenshots.length ? `
+      <section class="modal-section modal-screenshots-featured">
+        <h3 class="modal-section-title">${lucideIcon('layers', { size: 16 })}<span>${escapeHTML(t('screenshotsTitle'))}</span></h3>
+        <div class="screenshots-strip">
+          ${screenshots.map((src, idx) => `
+            <button type="button" class="screenshot-thumb-btn" data-shot-index="${idx}" aria-label="${escapeHTML(appTitle)} ${idx + 1}">
+              <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy" referrerpolicy="no-referrer">
+            </button>
+          `).join('')}
+        </div>
+      </section>
+    ` : ''}
+
     <div class="modal-tabs" role="tablist">
       <button type="button" class="modal-tab-btn" data-detail-tab="overview" role="tab" aria-selected="false">${escapeHTML(t('tabOverview'))}</button>
       <button type="button" class="modal-tab-btn" data-detail-tab="specs" role="tab" aria-selected="false">${escapeHTML(t('tabSpecs'))}</button>
@@ -2384,19 +2397,6 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
     </div>
 
     <div class="modal-tab-panel hidden" data-tab-panel="overview">
-      ${screenshots.length ? `
-        <section class="modal-section">
-          <h3 class="modal-section-title">${lucideIcon('layers', { size: 16 })}<span>${escapeHTML(t('screenshotsTitle'))}</span></h3>
-          <div class="screenshots-strip">
-            ${screenshots.map((src, idx) => `
-              <button type="button" class="screenshot-thumb-btn" data-shot-index="${idx}" aria-label="${escapeHTML(appTitle)} ${idx + 1}">
-                <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy" referrerpolicy="no-referrer">
-              </button>
-            `).join('')}
-          </div>
-        </section>
-      ` : ''}
-
       <section class="modal-section">
         <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>${escapeHTML(t('overviewTitle'))}</span></h3>
         <div class="modal-overview-card">
@@ -2811,16 +2811,61 @@ async function loadStoreData({ userInitiated = false } = {}) {
 
   try {
     // Only the catalog is critical for the first usable paint.
-    const [categoriesRes, appsRes] = await Promise.all([
-      fetchPublicRest(
-        'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
-        { timeoutMs: 10000, signal: controller.signal, retries: 0 }
-      ),
-      fetchPublicRest(
-        'apps?select=id,category_id,name,name_en,slug,short_description,description,icon_url,screenshots,platform,status,featured,sort_order,created_at,updated_at,app_versions(id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
-        { timeoutMs: 12000, signal: controller.signal, retries: 0 }
-      )
-    ]);
+    let categoriesRes = [];
+    let appsRes = [];
+
+    try {
+      // Fast path: fetch the catalog with the latest published version embedded.
+      [categoriesRes, appsRes] = await Promise.all([
+        fetchPublicRest(
+          'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
+          { timeoutMs: 20000, signal: controller.signal, retries: 1 }
+        ),
+        fetchPublicRest(
+          'apps?select=id,category_id,name,name_en,slug,short_description,description,icon_url,screenshots,platform,status,featured,sort_order,created_at,updated_at,app_versions(id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at)&status=eq.published&app_versions.is_published=eq.true&app_versions.order=is_latest.desc,published_at.desc&app_versions.limit=1&order=featured.desc,sort_order.asc,created_at.desc',
+          { timeoutMs: 25000, signal: controller.signal, retries: 1 }
+        )
+      ]);
+    } catch (primaryError) {
+      if (controller.signal.aborted) throw primaryError;
+
+      // Resilient fallback: an embedded PostgREST relationship can fail or time out
+      // independently of the underlying tables. Fetch the base catalog and versions
+      // separately so a slow version relationship cannot blank the entire storefront.
+      const [categoriesResult, appsResult, versionsResult] = await Promise.allSettled([
+        fetchPublicRest(
+          'categories?select=id,name,name_en,slug,icon,sort_order&order=sort_order.asc,name.asc',
+          { timeoutMs: 20000, signal: controller.signal, retries: 1 }
+        ),
+        fetchPublicRest(
+          'apps?select=id,category_id,name,name_en,slug,short_description,description,icon_url,screenshots,platform,status,featured,sort_order,created_at,updated_at&status=eq.published&order=featured.desc,sort_order.asc,created_at.desc',
+          { timeoutMs: 20000, signal: controller.signal, retries: 1 }
+        ),
+        fetchPublicRest(
+          'app_versions?select=id,app_id,version,build_number,release_notes,download_url,file_size_bytes,min_android_version,is_latest,is_published,published_at&is_published=eq.true&order=is_latest.desc,published_at.desc,created_at.desc',
+          { timeoutMs: 20000, signal: controller.signal, retries: 1 }
+        )
+      ]);
+
+      if (appsResult.status !== 'fulfilled') throw primaryError;
+
+      categoriesRes = categoriesResult.status === 'fulfilled' ? categoriesResult.value : [];
+      const versions = versionsResult.status === 'fulfilled' && Array.isArray(versionsResult.value)
+        ? versionsResult.value
+        : [];
+      appsRes = (Array.isArray(appsResult.value) ? appsResult.value : []).map((app) => ({
+        ...app,
+        app_versions: versions
+          .filter((version) => String(version.app_id) === String(app.id))
+          .slice(0, 1)
+      }));
+
+      console.warn('Storefront catalog used the separated-query fallback.', {
+        primaryError: primaryError?.kind || primaryError?.status || 'unknown',
+        categoriesAvailable: categoriesResult.status === 'fulfilled',
+        versionsAvailable: versionsResult.status === 'fulfilled'
+      });
+    }
 
     if (seq !== loadSeq || controller.signal.aborted) return;
 

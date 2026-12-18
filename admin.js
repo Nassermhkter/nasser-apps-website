@@ -21,7 +21,8 @@ import {
   normalizePlatformSettings,
   buildCssVarsForSettings,
   ensureFontLoaded,
-  writeCachedPlatformSettings
+  writeCachedPlatformSettings,
+  applyPlatformDesignToElement
 } from './platform-theme.js';
 
 const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -517,6 +518,7 @@ const state = {
   isUploading: false,
   isIconUploading: false,
   isAvatarUploading: false,
+  platformLogoFile: null,
   cropTarget: 'app',      // 'app' | 'avatar'
   pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
   pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
@@ -743,6 +745,10 @@ const els = {
   platformDefaultViewSelect: document.getElementById('platformDefaultViewSelect'),
   platformViewSaveBtn: document.getElementById('platformViewSaveBtn'),
   platformDesignCard: document.getElementById('platformDesignCard'),
+  platformLogoInput: document.getElementById('platformLogoInput'),
+  platformLogoPreview: document.getElementById('platformLogoPreview'),
+  platformLogoUploadBtn: document.getElementById('platformLogoUploadBtn'),
+  platformLogoStatus: document.getElementById('platformLogoStatus'),
   designControlTabs: document.getElementById('designControlTabs'),
   designCustomizeColors: document.getElementById('designCustomizeColors'),
   designPaletteModeSwitch: document.getElementById('designPaletteModeSwitch'),
@@ -1482,7 +1488,7 @@ function applyAdminPlatformBranding(settings = state.platformSettings) {
   const logoUrl = settings?.branding?.logoUrl || '';
   document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
     if (logoUrl && /^https:\/\//i.test(logoUrl)) {
-      node.innerHTML = `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(settings?.branding?.logoAlt || 'Nasser Apps')}" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:inherit">`;
+      node.innerHTML = `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(settings?.branding?.logoAlt || 'Nasser Apps')}" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
     } else {
       node.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
@@ -1490,6 +1496,9 @@ function applyAdminPlatformBranding(settings = state.platformSettings) {
 }
 
 function renderAll() {
+  const adminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  applyPlatformDesignToElement(document.documentElement, state.platformSettings, adminTheme, { lang: 'ar', doc: document });
+  applyAdminPlatformBranding();
   renderStats();
   renderOverview();
   renderCategorySelects();
@@ -1503,6 +1512,7 @@ function renderAll() {
   updateVersionFileHelpers();
   populateDeveloperProfileForm();
   renderDesignControlCenter();
+  renderPlatformLogoSettings();
   renderWebsiteAppearancePreview();
   renderFeaturedOrderList();
   applyAdminListViewMode(state.listViewMode, false);
@@ -4546,7 +4556,7 @@ els.loginForm.addEventListener('submit', async (e) => {
   els.loginSubmitBtn.textContent = 'جاري التحقق...';
 
   try {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: els.loginEmail.value.trim(),
       password: els.loginPassword.value
     });
@@ -4554,8 +4564,22 @@ els.loginForm.addEventListener('submit', async (e) => {
     if (error) {
       throw error;
     }
+
+    if (!data?.session?.user) {
+      throw new Error('تم قبول الطلب لكن لم يتم استلام جلسة دخول صالحة. حاول مرة أخرى.');
+    }
+
+    // Verify the returned session directly after signInWithPassword resolves.
+    // Do not depend on onAuthStateChange for the login hand-off: Supabase invokes
+    // that callback while its auth lock is held, so database work must happen here,
+    // outside the callback.
+    await verifyAdminAndBoot(data.session);
   } catch (err) {
-    showAlert(els.loginMessage, `فشل تسجيل الدخول: ${err.message || 'تحقق من البيانات'}`, 'error');
+    console.error('Admin sign-in/verification failed:', err);
+    showAlert(els.loginMessage, `تعذر إكمال تسجيل الدخول: ${err.message || 'تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى'}`, 'error');
+    if (!state.profile || state.profile.role !== 'admin') {
+      showView('auth');
+    }
   } finally {
     els.loginSubmitBtn.disabled = false;
     els.loginSubmitBtn.textContent = 'دخول إلى لوحة الإدارة';
@@ -6179,6 +6203,14 @@ function renderDesignControlCenter() {
   if (els.designImagePresentation) els.designImagePresentation.value = draft.components.imagePresentation;
 }
 
+function renderPlatformLogoSettings() {
+  const url = state.draftPlatformSettings?.branding?.logoUrl || '';
+  if (els.platformLogoPreview) {
+    els.platformLogoPreview.innerHTML = url
+      ? `<img src="${escapeHTML(url)}" alt="شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`
+      : '<span class="muted">لم يتم رفع شعار مخصص بعد</span>';
+  }
+}
 function renderWebsiteAppearancePreview() {
   if (!els.websiteAppearancePreviewHost) return;
   const draft = normalizePlatformSettings(state.draftPlatformSettings);
@@ -6569,6 +6601,30 @@ if (els.previewPlatformDesignBtn) {
   });
 }
 
+if (els.platformLogoInput) {
+  els.platformLogoInput.addEventListener('change', () => {
+    const file = els.platformLogoInput.files?.[0] || null;
+    state.platformLogoFile = file;
+    if (!file) return renderPlatformLogoSettings();
+    if (!ALLOWED_ICON_MIMES.includes(file.type) || file.size > MAX_ICON_SIZE_BYTES) {
+      state.platformLogoFile = null;
+      els.platformLogoInput.value = '';
+      showAlert(els.platformLogoStatus, 'اختر PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.', 'error');
+      return;
+    }
+    const localUrl = URL.createObjectURL(file);
+    els.platformLogoPreview.innerHTML = `<img src="${localUrl}" alt="معاينة شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`;
+    showAlert(els.platformLogoStatus, 'معاينة محلية فقط؛ اضغط حفظ التصميم لرفع الشعار ونشره.', 'info');
+  });
+}
+function renderPlatformLogoSettings() {
+  const url = state.draftPlatformSettings?.branding?.logoUrl || '';
+  if (els.platformLogoPreview && !state.platformLogoFile) {
+    els.platformLogoPreview.innerHTML = url
+      ? `<img src="${escapeHTML(url)}" alt="شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`
+      : '<span class="muted">لم يتم رفع شعار مخصص بعد</span>';
+  }
+}
 if (els.savePlatformDesignBtn) {
   els.savePlatformDesignBtn.addEventListener('click', async () => {
     showAlert(els.platformDesignAlert, '');
@@ -6588,20 +6644,16 @@ if (els.savePlatformDesignBtn) {
     els.savePlatformDesignBtn.disabled = true;
     try {
       if (state.platformLogoFile) {
+        await ensurePreUploadConditions();
+        const token = await getFreshAdminAccessToken();
         const file = state.platformLogoFile;
-        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
-        const objectPath = `icons/platform/logo-${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage.from('apks').upload(objectPath, file, {
-          cacheControl: '3600',
-          upsert: true,
-          contentType: file.type
-        });
-        if (uploadError) throw uploadError;
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+        const objectPath = `icons/platform/brand-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+        await uploadFormDataWithXHR({ objectPath, fileOrBlob: file, fileName: objectPath.split('/').pop(), mimeType: file.type, accessToken: token, timeoutMs: ICON_UPLOAD_TIMEOUT_MS });
         const { data: publicData } = supabase.storage.from('apks').getPublicUrl(objectPath);
         if (!publicData?.publicUrl || !safeURL(publicData.publicUrl)) throw new Error('تم رفع الشعار لكن تعذر إنشاء رابطه العام.');
         cleanSettings.branding = { ...(cleanSettings.branding || {}), logoUrl: publicData.publicUrl, logoAlt: 'Nasser Apps' };
       }
-
       const payload = {
         id: 1,
         settings: cleanSettings,
@@ -6624,10 +6676,12 @@ if (els.savePlatformDesignBtn) {
       if (els.platformDesignSchemaNotice) els.platformDesignSchemaNotice.classList.add('hidden');
       state.platformSettings = cleanSettings;
       state.draftPlatformSettings = normalizePlatformSettings(cleanSettings);
+      const activeAdminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyPlatformDesignToElement(document.documentElement, cleanSettings, activeAdminTheme, { lang: 'ar', doc: document });
+      applyAdminPlatformBranding(cleanSettings);
       state.platformLogoFile = null;
       if (els.platformLogoInput) els.platformLogoInput.value = '';
-      if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'تم حفظ إعدادات الهوية بنجاح.';
-      applyAdminPlatformBranding(cleanSettings);
+      renderPlatformLogoSettings();
       writeCachedPlatformSettings(cleanSettings);
       renderDesignControlCenter();
       renderWebsiteAppearancePreview();
@@ -6710,7 +6764,9 @@ const { data: initialAuth } = await supabase.auth.getSession();
 await verifyAdminAndBoot(initialAuth ? initialAuth.session : null);
 
 supabase.auth.onAuthStateChange((event, session) => {
-  if (event === 'INITIAL_SESSION') {
+  if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+    // Initial session is handled by the bootstrap below; fresh password sign-ins
+    // are verified explicitly by the login form after signInWithPassword resolves.
     return;
   }
 
