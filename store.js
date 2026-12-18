@@ -736,13 +736,23 @@ function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
   applySectionLayoutToDocument(platformDesignSettings, document);
   const platformLogo = sanitizeImageURL(platformDesignSettings?.branding?.logoUrl || '');
   document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
-    if (!node.dataset.defaultBrandSvg) {
-      node.dataset.defaultBrandSvg = node.innerHTML;
-    }
+    if (!node.dataset.defaultBrandMarkup) node.dataset.defaultBrandMarkup = node.innerHTML;
     if (platformLogo) {
-      node.innerHTML = `<img src="${escapeHTML(platformLogo)}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
-    } else if (node.dataset.defaultBrandSvg) {
-      node.innerHTML = node.dataset.defaultBrandSvg;
+      node.replaceChildren();
+      const image = document.createElement('img');
+      image.src = platformLogo;
+      image.alt = platformDesignSettings?.branding?.logoAlt || 'Nasser Apps';
+      image.decoding = 'async';
+      image.loading = 'eager';
+      image.style.cssText = 'display:block;width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain;border-radius:inherit';
+      image.onerror = () => {
+        if (node.dataset.defaultBrandMarkup) node.innerHTML = node.dataset.defaultBrandMarkup;
+      };
+      node.appendChild(image);
+      node.classList.add('has-platform-logo');
+    } else if (node.dataset.defaultBrandMarkup) {
+      node.classList.remove('has-platform-logo');
+      node.innerHTML = node.dataset.defaultBrandMarkup;
     }
   });
   renderHeroPhoneScreen();
