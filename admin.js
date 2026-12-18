@@ -1233,9 +1233,23 @@ function fillWebProjectForm(project) {
   const fields = {webProjectEditId:'id',webProjectName:'name',webProjectNameEn:'name_en',webProjectSlug:'slug',webProjectCategory:'category',webProjectShortDescription:'short_description',webProjectDescription:'description',webProjectWebsite:'website_url',webProjectGithub:'github_url',webProjectLogo:'logo_url',webProjectCover:'cover_url',webProjectTechnologies:'technologies',webProjectLicense:'license',webProjectLicenseUrl:'license_url',webProjectSortOrder:'sort_order',webProjectStatus:'status',webProjectInstallGuide:'install_guide'};
   Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=key==='technologies'?(project[key]||[]).join(', '):(project[key]??'');});
   document.getElementById('webProjectFeatured').checked=Boolean(project.featured);
+  document.getElementById('webProjectLogoFile').value='';document.getElementById('webProjectCoverFile').value='';
   document.getElementById('webProjectFormTitle').textContent='تعديل المشروع';
   document.getElementById('webProjectSaveBtn').textContent='حفظ التعديلات';
   document.getElementById('webProjectForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function uploadWebProjectImage(file, kind) {
+  if (!file) return null;
+  const allowed=['image/png','image/jpeg','image/webp'];
+  if (!allowed.includes(file.type) || file.size<=0 || file.size>2*1024*1024) throw new Error('اختر صورة PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.');
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=`project-assets/${crypto.randomUUID()}/${kind}.${ext}`;
+  const {error}=await supabase.storage.from('apks').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
+  if(error)throw error;
+  const {data}=supabase.storage.from('apks').getPublicUrl(path);
+  if(!data?.publicUrl)throw new Error('تعذر إنشاء رابط الصورة بعد رفعها.');
+  return data.publicUrl;
 }
 
 async function saveWebProject(event) {
@@ -1247,7 +1261,11 @@ async function saveWebProject(event) {
     const payload={name:val('webProjectName'),name_en:val('webProjectNameEn')||null,slug:slugify(val('webProjectSlug')),category:val('webProjectCategory'),short_description:val('webProjectShortDescription')||null,description:val('webProjectDescription')||null,website_url:safeLink(val('webProjectWebsite')),github_url:safeLink(val('webProjectGithub')),logo_url:safeLink(val('webProjectLogo')),cover_url:safeLink(val('webProjectCover')),technologies:val('webProjectTechnologies').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20),license:val('webProjectLicense'),license_url:safeLink(val('webProjectLicenseUrl')),sort_order:Number(val('webProjectSortOrder'))||0,status:val('webProjectStatus'),install_guide:val('webProjectInstallGuide')||null,featured:document.getElementById('webProjectFeatured').checked,updated_at:new Date().toISOString()};
     if(!payload.name||!payload.slug||!payload.category)throw new Error('أكمل اسم المشروع والرابط المختصر والتصنيف.');
     const id=val('webProjectEditId');
-    save.disabled=true;status.textContent='جارٍ الحفظ...';
+    save.disabled=true;status.textContent='جارٍ حفظ المشروع ورفع الصور...';
+    const logoFile=document.getElementById('webProjectLogoFile')?.files?.[0];
+    const coverFile=document.getElementById('webProjectCoverFile')?.files?.[0];
+    if(logoFile)payload.logo_url=await uploadWebProjectImage(logoFile,'logo');
+    if(coverFile)payload.cover_url=await uploadWebProjectImage(coverFile,'cover');
     const result=id?await supabase.from('web_projects').update(payload).eq('id',id).select().single():await supabase.from('web_projects').insert(payload).select().single();
     if(result.error)throw result.error;
     status.textContent='تم حفظ المشروع بنجاح.';
