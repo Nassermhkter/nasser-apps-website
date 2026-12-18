@@ -33,7 +33,7 @@
         const distance = Math.hypot(dx, dy);
         const radius = 150;
         if (distance < radius && distance > 0) {
-          const force = (1 - distance / radius) * 4.1;
+          const force = (1 - distance / radius) * 3.2;
           word.style.transform = 'translate3d(' + (dx / distance * force).toFixed(2) + 'px,' + (dy / distance * force).toFixed(2) + 'px,0)';
         } else word.style.transform = 'translate3d(0,0,0)';
       });
@@ -110,8 +110,8 @@
   if (!ctx) return;
 
   const GAP = 22;
-  const RADIUS = 96;
-  const FORCE = 2.5;
+  const RADIUS = 88;
+  const FORCE = 2.35;
   const SPRING = 0.105;
   const FRICTION = 0.86;
 
@@ -137,9 +137,9 @@
     for (const dot of dots) {
       const travel = Math.min(Math.hypot(dot.x - dot.homeX, dot.y - dot.homeY) / 12, 1);
       ctx.fillStyle = travel > 0.2 ? accent : muted;
-      ctx.globalAlpha = 0.18 + travel * 0.34;
+      ctx.globalAlpha = 0.14 + travel * 0.32;
       ctx.beginPath();
-      ctx.arc(dot.x, dot.y, 1.35 + travel * 0.8, 0, Math.PI * 2);
+      ctx.arc(dot.x, dot.y, 1.05 + travel * 0.75, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
