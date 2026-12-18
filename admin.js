@@ -771,6 +771,10 @@ const els = {
   previewThemeToggleButtons: document.getElementById('previewThemeToggleButtons'),
   websiteAppearancePreviewHost: document.getElementById('websiteAppearancePreviewHost'),
   platformDesignAlert: document.getElementById('platformDesignAlert'),
+  platformLogoInput: document.getElementById('platformLogoInput'),
+  platformLogoPreview: document.getElementById('platformLogoPreview'),
+  platformLogoStatus: document.getElementById('platformLogoStatus'),
+  removePlatformLogoBtn: document.getElementById('removePlatformLogoBtn'),
   previewPlatformDesignBtn: document.getElementById('previewPlatformDesignBtn'),
   savePlatformDesignBtn: document.getElementById('savePlatformDesignBtn'),
   resetPlatformDesignBtn: document.getElementById('resetPlatformDesignBtn'),
@@ -1471,6 +1475,17 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
     console.error('Admin data load failed:', err);
     showGlobalAlert(`تعذر تحميل بيانات الإدارة: ${err.message || 'خطأ غير معروف'}`, 'error');
   }
+}
+
+function applyAdminPlatformBranding(settings = state.platformSettings) {
+  const logoUrl = settings?.branding?.logoUrl || '';
+  document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
+    if (logoUrl && /^https:\/\//i.test(logoUrl)) {
+      node.innerHTML = `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(settings?.branding?.logoAlt || 'Nasser Apps')}" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:inherit">`;
+    } else {
+      node.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+  });
 }
 
 function renderAll() {
@@ -6033,6 +6048,10 @@ function renderDesignControlCenter() {
 
   const draft = normalizePlatformSettings(state.draftPlatformSettings);
   state.draftPlatformSettings = draft;
+  if (els.platformLogoPreview && !state.platformLogoFile) {
+    const currentLogo = draft.branding?.logoUrl || '';
+    els.platformLogoPreview.innerHTML = currentLogo ? `<img src="${escapeHTML(currentLogo)}" alt="شعار المنصة الحالي" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">` : 'N';
+  }
 
   // Subtabs state
   if (els.designControlTabs) {
@@ -6042,7 +6061,7 @@ function renderDesignControlCenter() {
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
   }
-  ['colors', 'theme', 'fonts', 'sections', 'components'].forEach((panelKey) => {
+  ['colors', 'theme', 'branding', 'fonts', 'sections', 'components'].forEach((panelKey) => {
     const panel = document.getElementById(`designPanel-${panelKey}`);
     if (panel) panel.classList.toggle('hidden', state.designTab !== panelKey);
   });
@@ -6567,6 +6586,21 @@ if (els.savePlatformDesignBtn) {
     const cleanSettings = normalizePlatformSettings(state.draftPlatformSettings);
     els.savePlatformDesignBtn.disabled = true;
     try {
+      if (state.platformLogoFile) {
+        const file = state.platformLogoFile;
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+        const objectPath = `icons/platform/logo-${Date.now()}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from('apks').upload(objectPath, file, {
+          cacheControl: '3600',
+          upsert: true,
+          contentType: file.type
+        });
+        if (uploadError) throw uploadError;
+        const { data: publicData } = supabase.storage.from('apks').getPublicUrl(objectPath);
+        if (!publicData?.publicUrl || !safeURL(publicData.publicUrl)) throw new Error('تم رفع الشعار لكن تعذر إنشاء رابطه العام.');
+        cleanSettings.branding = { ...(cleanSettings.branding || {}), logoUrl: publicData.publicUrl, logoAlt: 'Nasser Apps' };
+      }
+
       const payload = {
         id: 1,
         settings: cleanSettings,
@@ -6589,6 +6623,10 @@ if (els.savePlatformDesignBtn) {
       if (els.platformDesignSchemaNotice) els.platformDesignSchemaNotice.classList.add('hidden');
       state.platformSettings = cleanSettings;
       state.draftPlatformSettings = normalizePlatformSettings(cleanSettings);
+      state.platformLogoFile = null;
+      if (els.platformLogoInput) els.platformLogoInput.value = '';
+      if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'تم حفظ إعدادات الهوية بنجاح.';
+      applyAdminPlatformBranding(cleanSettings);
       writeCachedPlatformSettings(cleanSettings);
       renderDesignControlCenter();
       renderWebsiteAppearancePreview();
@@ -6599,6 +6637,33 @@ if (els.savePlatformDesignBtn) {
     } finally {
       els.savePlatformDesignBtn.disabled = false;
     }
+  });
+}
+
+if (els.platformLogoInput) {
+  els.platformLogoInput.addEventListener('change', () => {
+    const file = els.platformLogoInput.files?.[0] || null;
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      els.platformLogoInput.value = '';
+      state.platformLogoFile = null;
+      showAlert(els.platformDesignAlert, 'اختر PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.', 'error');
+      return;
+    }
+    state.platformLogoFile = file;
+    const previewUrl = URL.createObjectURL(file);
+    if (els.platformLogoPreview) els.platformLogoPreview.innerHTML = `<img src="${previewUrl}" alt="معاينة شعار المنصة" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">`;
+    if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'تم اختيار الشعار. اضغط حفظ التغييرات لرفعه واعتماده.';
+  });
+}
+if (els.removePlatformLogoBtn) {
+  els.removePlatformLogoBtn.addEventListener('click', () => {
+    state.platformLogoFile = null;
+    state.draftPlatformSettings.branding = { ...(state.draftPlatformSettings.branding || {}), logoUrl: '', logoAlt: 'Nasser Apps' };
+    if (els.platformLogoInput) els.platformLogoInput.value = '';
+    if (els.platformLogoPreview) els.platformLogoPreview.textContent = 'N';
+    if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'سيتم إزالة الشعار عند حفظ التغييرات.';
+    applyAdminPlatformBranding(state.draftPlatformSettings);
   });
 }
 
