@@ -28,14 +28,14 @@ function replaceMeta(html, selector, replacement) {
 function replacePropertyMeta(html, property, content) {
   const safeProperty = escapeHtml(property);
   const replacement = '<meta property="' + safeProperty + '" content="' + escapeHtml(content) + '">';
-  const pattern = new RegExp('<meta\\s+property=["\\']' + safeProperty + '["\\'][^>]*>', 'i');
+  const pattern = new RegExp("<meta\\\\s+property=[\"']" + safeProperty + "[\"'][^>]*>", 'i');
   return pattern.test(html) ? html.replace(pattern, replacement) : html.replace('</head>', replacement + '\n</head>');
 }
 
 function setMeta(html, name, content) {
   const safeName = escapeHtml(name);
   const replacement = '<meta name="' + safeName + '" content="' + escapeHtml(content) + '">';
-  const pattern = new RegExp('<meta\\s+name=["\\']' + safeName + '["\\'][^>]*>', 'i');
+  const pattern = new RegExp("<meta\\\\s+name=[\"']" + safeName + "[\"'][^>]*>", 'i');
   return pattern.test(html) ? html.replace(pattern, replacement) : html.replace('</head>', replacement + '\n</head>');
 }
 
