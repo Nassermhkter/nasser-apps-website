@@ -3737,3 +3737,92 @@ html[data-theme="light"] .app-action-menu-icon {
   font-size: 8.5px;
   color: #94a3b8;
 }
+
+.hero-phone-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.hero-phone-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.hero-phone-mode-btn strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.hero-phone-mode-btn small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.hero-phone-mode-btn:hover {
+  border-color: var(--accent-border);
+}
+
+.hero-phone-mode-btn.active,
+.hero-phone-mode-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+.hero-phone-mode-btn.active strong,
+.hero-phone-mode-btn[aria-pressed="true"] strong {
+  color: var(--accent);
+}
+
+.hero-phone-mode-panel.hidden {
+  display: none !important;
+}
+
+.hero-phone-mini-logo-only {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(45, 212, 191, 0.28), transparent 64%),
+    linear-gradient(170deg, #0d1926, #070a10);
+}
+
+.hero-phone-mini-logo-only .hero-phone-mini-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 20px;
+  overflow: hidden;
+}
+
+.hero-phone-mini-logo-only .hero-phone-mini-mark img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+
+.hero-phone-mini-screen img.is-contain {
+  object-fit: contain;
+  background: #070b11;
+}
+
+@media (max-width: 680px) {
+  .hero-phone-mode-switch {
+    grid-template-columns: 1fr;
+  }
+}
+

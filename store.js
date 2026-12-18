@@ -1,5 +1,5 @@
 import { fetchPublicRest, createNetworkError } from './supabase-public.js?v=20261218-2';
-import { lucideIcon, hydrateLucideIcons } from './icons.js?v=20261218-2';
+import { lucideIcon, hydrateLucideIcons } from './icons.js?v=20261218-3';
 import {
   normalizeSocialLinksData,
   getSocialDisplayLabel,
@@ -714,6 +714,7 @@ function applyHeroCopySettings() {
   if (accent) accent.textContent = branding[currentLang === 'en' ? 'heroTitleAccentEn' : 'heroTitleAccentAr'] || t('heroHeadlineAccent');
   if (suffix) suffix.textContent = branding[currentLang === 'en' ? 'heroTitleSuffixEn' : 'heroTitleSuffixAr'] || t('heroHeadlineSuffix');
   if (description) description.textContent = branding[currentLang === 'en' ? 'heroDescriptionEn' : 'heroDescriptionAr'] || t('heroDesc');
+  window.dispatchEvent(new CustomEvent('nasser:hero-copy-updated'));
 }
 
 function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
@@ -1121,9 +1122,54 @@ function getRouteIntentFromLocation() {
   return null;
 }
 
-const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
-const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
-function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }
+const CATEGORY_ICON_MAP = {
+  '\u{1F54C}': 'mosque',
+  '\u{262A}': 'crescent-star',
+  '\u{262A}\u{FE0F}': 'crescent-star',
+  '\u{1F4C1}': 'layers',
+  '\u{1F4DA}': 'graduation-cap',
+  '\u{1F393}': 'graduation-cap',
+  '\u{1F4D6}': 'book-open',
+  '\u{1F3AE}': 'gamepad-2',
+  '\u{1F4BB}': 'code',
+  '\u{1F4F1}': 'smartphone',
+  '\u{1F4E6}': 'package',
+  '\u{1F4BC}': 'briefcase',
+  '\u{1F4C8}': 'trending-up',
+  '\u{1F3E2}': 'building-2',
+  '\u{26BD}': 'trophy',
+  '\u{1F3C6}': 'trophy',
+  '\u{1F3CB}': 'dumbbell',
+  '\u{1F3CB}\u{FE0F}': 'dumbbell'
+};
+const CATEGORY_ICON_NAMES = new Set([
+  'layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3',
+  'trophy','football','dumbbell','briefcase','trending-up','building-2','graduation-cap','book-open','mosque','crescent-star','gamepad-2'
+]);
+const CATEGORY_ICON_KEYWORDS = [
+  { icon: 'mosque', pattern: /إسلام|اسلام|مسلم|دين|قرآن|قران|أذان|اذان|صلاة|صلاه|مسجد|أذكار|اذكار|دعاء|فقه|سيرة|حديث|رمضان|حج|islam|muslim|quran|athan|adhan|azan|prayer|mosque|dua|athkar|azkar|dhikr|deen|ramadan/i },
+  { icon: 'trophy', pattern: /رياض|كرة|كوره|قدم|مبار|بطول|لياق|نادي|تمارين|sport|sports|soccer|football|fitness|gym|workout|athlet|match/i },
+  { icon: 'briefcase', pattern: /أعمال|اعمال|إدارة|ادارة|ادار|مالي|محاسب|تجار|مبيعات|شرك|مؤسس|مشروع|مشاريع|وظائف|فواتير|business|manage|management|finance|account|erp|crm|commerce|office|enterprise|sales|invoice/i },
+  { icon: 'graduation-cap', pattern: /تعليم|تعلّم|تعلم|دراس|مدرس|جامع|طالب|طلاب|دور[ةه]|دورات|كورس|مناهج|اختبار|أكاديم|اكاديم|edu|education|educational|learn|learning|study|school|course|academy|university|quiz|exam/i },
+  { icon: 'book-open', pattern: /كتب|كتاب|قراء|مكتبة|مقال|book|books|reading|library/i },
+  { icon: 'gamepad-2', pattern: /ألعاب|العاب|لعبة|لعب|game|games|gaming/i }
+];
+function inferCategoryIconFromMeta(meta) {
+  if (!meta) return '';
+  const text = `${meta.name || ''} ${meta.name_en || ''} ${meta.slug || ''} ${meta.description || ''}`;
+  for (const rule of CATEGORY_ICON_KEYWORDS) {
+    if (rule.pattern.test(text)) return rule.icon;
+  }
+  return '';
+}
+function resolveCategoryIcon(value, categoryMeta = null) {
+  const key = String(value || '').trim();
+  if (CATEGORY_ICON_MAP[key]) return CATEGORY_ICON_MAP[key];
+  if (CATEGORY_ICON_NAMES.has(key) && key !== 'layers') return key;
+  const inferred = inferCategoryIconFromMeta(categoryMeta);
+  if (inferred) return inferred;
+  return CATEGORY_ICON_NAMES.has(key) ? key : 'layers';
+}
 
 function getIconMarkup(app) {
   const safeIcon = sanitizeImageURL(app?.icon_url);
@@ -1320,21 +1366,53 @@ function getHeroSpotlightList() {
 function renderHeroPhoneDefaultScreen(viewport) {
   if (!viewport) return;
   const branding = platformDesignSettings?.branding || {};
-  const logoUrl = sanitizeImageURL(platformDesignSettings?.branding?.logoUrl || '');
+  const logoUrl = sanitizeImageURL(branding.heroPhoneLogoUrl || branding.logoUrl || '');
   const logoMarkup = logoUrl
-    ? `<img src="${escapeHTML(logoUrl)}" alt="Nasser Apps">`
+    ? `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(branding.logoAlt || 'Nasser Apps')}">`
     : `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
        </svg>`;
+  const phoneTitle = currentLang === 'en'
+    ? (branding.heroPhoneTitleEn || 'Nasser Apps')
+    : (branding.heroPhoneTitleAr || 'Nasser Apps');
+  const phoneTagline = currentLang === 'en'
+    ? (branding.heroPhoneTaglineEn || t('heroPhoneDefaultTagline'))
+    : (branding.heroPhoneTaglineAr || t('heroPhoneDefaultTagline'));
+  const phoneVerified = currentLang === 'en'
+    ? (branding.heroPhoneVerifiedEn || t('heroPhoneVerifiedPill'))
+    : (branding.heroPhoneVerifiedAr || t('heroPhoneVerifiedPill'));
+  const phoneBadge = currentLang === 'en'
+    ? (branding.heroPhoneBadgeEn || t('heroPhoneBadge'))
+    : (branding.heroPhoneBadgeAr || t('heroPhoneBadge'));
+
+  const badgeEl = document.querySelector('.hero-phone-signal-badge');
+  if (badgeEl) badgeEl.textContent = phoneBadge;
+
   viewport.innerHTML = `
     <div class="hero-phone-default-ui">
       <div class="hero-phone-default-emblem">${logoMarkup}</div>
-      <div class="hero-phone-default-title">Nasser Apps</div>
-      <div class="hero-phone-default-sub">${escapeHTML(branding.heroPhoneTaglineAr || t('heroPhoneDefaultTagline'))}</div>
+      <div class="hero-phone-default-title">${escapeHTML(phoneTitle)}</div>
+      <div class="hero-phone-default-sub">${escapeHTML(phoneTagline)}</div>
       <div class="hero-phone-default-pill">
         ${lucideIcon('shield-check', { size: 13 })}
-        <span>${escapeHTML(branding.heroPhoneVerifiedAr || t('heroPhoneVerifiedPill'))}</span>
+        <span>${escapeHTML(phoneVerified)}</span>
       </div>
+    </div>
+  `;
+}
+
+function renderHeroPhoneLogoOnlyScreen(viewport) {
+  if (!viewport) return;
+  const branding = platformDesignSettings?.branding || {};
+  const logoUrl = sanitizeImageURL(branding.heroPhoneLogoUrl || branding.logoUrl || '');
+  const logoMarkup = logoUrl
+    ? `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(branding.logoAlt || 'Nasser Apps')}">`
+    : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+         <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+       </svg>`;
+  viewport.innerHTML = `
+    <div class="hero-phone-logo-only">
+      <div class="hero-phone-logo-only-emblem">${logoMarkup}</div>
     </div>
   `;
 }
@@ -1344,10 +1422,27 @@ function renderHeroPhoneScreen() {
   if (!viewport) return;
 
   const branding = platformDesignSettings?.branding || {};
+  const phoneScreenEl = viewport.closest('.hero-phone-screen');
   const screenUrl = sanitizeImageURL(branding.heroPhoneImageUrl || '');
   const screenAlt = String(branding.heroPhoneImageAlt || 'Nasser Apps Preview').trim() || 'Nasser Apps Preview';
+  const imageFit = branding.heroPhoneImageFit === 'contain' ? 'contain' : 'cover';
 
-  if (!screenUrl) {
+  const rawMode = branding.heroPhoneDisplayMode;
+  const mode = (rawMode === 'image' || rawMode === 'logo' || rawMode === 'data')
+    ? rawMode
+    : (screenUrl ? 'image' : 'data');
+
+  if (phoneScreenEl) {
+    phoneScreenEl.classList.remove('is-mode-data', 'is-mode-logo', 'is-mode-image');
+    phoneScreenEl.classList.add(`is-mode-${mode}`);
+  }
+
+  if (mode === 'logo') {
+    renderHeroPhoneLogoOnlyScreen(viewport);
+    return;
+  }
+
+  if (mode === 'data' || !screenUrl) {
     renderHeroPhoneDefaultScreen(viewport);
     return;
   }
@@ -1355,18 +1450,23 @@ function renderHeroPhoneScreen() {
   const existingImg = viewport.querySelector('img.hero-phone-screen-img');
   if (existingImg && existingImg.dataset.srcUrl === screenUrl) {
     existingImg.alt = screenAlt;
+    existingImg.classList.toggle('is-contain', imageFit === 'contain');
     return;
   }
 
   viewport.innerHTML = '';
   const img = document.createElement('img');
-  img.className = 'hero-phone-screen-img';
+  img.className = `hero-phone-screen-img${imageFit === 'contain' ? ' is-contain' : ''}`;
   img.dataset.srcUrl = screenUrl;
   img.src = screenUrl;
   img.alt = screenAlt;
   img.decoding = 'async';
   img.referrerPolicy = 'no-referrer';
   img.addEventListener('error', () => {
+    if (phoneScreenEl) {
+      phoneScreenEl.classList.remove('is-mode-image');
+      phoneScreenEl.classList.add('is-mode-data');
+    }
     renderHeroPhoneDefaultScreen(viewport);
   }, { once: true });
   viewport.appendChild(img);
@@ -1472,7 +1572,7 @@ function renderHeroCategoryFilters() {
         role="tab"
         aria-selected="${isActive ? 'true' : 'false'}"
       >
-        <span class="hero-cat-chip-icon">${lucideIcon(resolveCategoryIcon(cat.icon), { size: 14 })}</span>
+        <span class="hero-cat-chip-icon">${lucideIcon(resolveCategoryIcon(cat.icon, cat), { size: 14 })}</span>
         <span>${escapeHTML(localizedName(cat))}</span>
       </button>
     `;
@@ -1736,7 +1836,7 @@ function renderCategoryShowcase() {
     const count = countByCat.get(String(cat.id)) || 0;
     const isActive = String(currentCategory) === String(cat.id);
     const tone = tones[idx % tones.length];
-    const iconHtml = lucideIcon(resolveCategoryIcon(cat.icon), { size: 20 });
+    const iconHtml = lucideIcon(resolveCategoryIcon(cat.icon, cat), { size: 20 });
 
     return `
       <button type="button" class="category-showcase-card ${isActive ? 'active' : ''}" data-showcase-cat="${escapeHTML(cat.id)}" data-tone="${tone}">
@@ -1812,7 +1912,7 @@ function renderCategories() {
     const isActive = String(currentCategory) === String(cat.id);
     return `
       <button type="button" class="category-btn ${isActive ? 'active' : ''}" data-cat="${escapeHTML(cat.id)}" role="tab" aria-selected="${isActive}">
-        <span class="cat-icon">${lucideIcon(resolveCategoryIcon(cat.icon), { size: 15 })}</span>
+        <span class="cat-icon">${lucideIcon(resolveCategoryIcon(cat.icon, cat), { size: 15 })}</span>
         <span>${escapeHTML(localizedName(cat))}</span>
         <span class="cat-count tabular">(${count})</span>
       </button>
@@ -1835,7 +1935,7 @@ function renderCategories() {
       const isActive = String(currentCategory) === String(cat.id);
       return `
         <button type="button" class="sheet-option-btn ${isActive ? 'active' : ''}" data-sheet-cat="${escapeHTML(cat.id)}">
-          <span>${lucideIcon(resolveCategoryIcon(cat.icon), { size: 15 })} ${escapeHTML(localizedName(cat))}</span>
+          <span>${lucideIcon(resolveCategoryIcon(cat.icon, cat), { size: 15 })} ${escapeHTML(localizedName(cat))}</span>
           <span class="tabular">${count}</span>
         </button>
       `;

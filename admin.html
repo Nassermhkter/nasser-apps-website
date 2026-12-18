@@ -880,7 +880,33 @@
               <div class="form-grid">
                 <div class="field">
                   <label for="catIcon">الأيقونة</label>
-                  <select id="catIcon"><option value="layers">التصنيفات</option><option value="file-text">المحتوى</option><option value="code">البرمجة</option><option value="smartphone">تطبيقات الجوال</option><option value="package">الحزم</option><option value="globe">الويب</option><option value="shield-check">الأمان</option><option value="settings">الأدوات</option><option value="zap">الألعاب</option><option value="star">المميزة</option><option value="download">التنزيلات</option></select>
+                  <select id="catIcon">
+                    <option value="layers">التصنيفات (عام)</option>
+                    <option value="trophy">الرياضة (كأس)</option>
+                    <option value="football">الرياضة (كرة قدم)</option>
+                    <option value="dumbbell">الرياضة واللياقة</option>
+                    <option value="briefcase">إدارة الأعمال</option>
+                    <option value="trending-up">المالية والنمو</option>
+                    <option value="building-2">الشركات والمؤسسات</option>
+                    <option value="graduation-cap">تعليمي</option>
+                    <option value="book-open">الكتب والقراءة</option>
+                    <option value="mosque">إسلامي (مسجد)</option>
+                    <option value="crescent-star">إسلامي (هلال ونجمة)</option>
+                    <option value="gamepad-2">الألعاب</option>
+                    <option value="file-text">المحتوى</option>
+                    <option value="code">البرمجة</option>
+                    <option value="smartphone">تطبيقات الجوال</option>
+                    <option value="package">الحزم</option>
+                    <option value="globe">الويب</option>
+                    <option value="shield-check">الأمان</option>
+                    <option value="settings">الأدوات</option>
+                    <option value="zap">الأداء السريع</option>
+                    <option value="star">المميزة</option>
+                    <option value="download">التنزيلات</option>
+                    <option value="calendar">المواعيد والتقويم</option>
+                    <option value="clock">الوقت</option>
+                    <option value="bar-chart-3">الإحصائيات</option>
+                  </select>
                 </div>
                 <div class="field">
                   <label for="catSortOrder">الترتيب</label>
@@ -1420,26 +1446,81 @@
                       <div id="platformLogoStatus" class="alert hidden" role="status" style="margin-top:10px;margin-bottom:0"></div>
                     </div>
 
-                    <div class="branding-admin-card hero-phone-admin-card">
+                    <div class="branding-admin-card hero-phone-admin-card" style="grid-column:1/-1">
                       <div class="branding-admin-head">
-                        <strong>صورة شاشة الهاتف في الواجهة الرئيسية (Hero Screen)</strong>
-                        <small>تحكم مباشر بالصورة المعروضة داخل الهاتف ثلاثي الأبعاد في القسم الرئيسي لسطح المكتب.</small>
+                        <strong>تخصيص شاشة الهاتف في الواجهة الرئيسية (Hero Phone)</strong>
+                        <small>اختر ما يظهر داخل الهاتف ثلاثي الأبعاد: بيانات ومعلومات الهاتف، أو الشعار فقط، أو صورة كاملة تغطي الشاشة.</small>
                       </div>
+
+                      <div class="hero-phone-mode-switch" id="heroPhoneModeSwitch" role="radiogroup" aria-label="وضع عرض شاشة الهاتف">
+                        <button type="button" class="hero-phone-mode-btn" data-hero-phone-mode="data" aria-pressed="true">
+                          <strong>بيانات الهاتف</strong>
+                          <small>شعار + عنوان + وصف + شارة</small>
+                        </button>
+                        <button type="button" class="hero-phone-mode-btn" data-hero-phone-mode="logo" aria-pressed="false">
+                          <strong>الشعار فقط</strong>
+                          <small>عرض الشعار المتوهج في المنتصف</small>
+                        </button>
+                        <button type="button" class="hero-phone-mode-btn" data-hero-phone-mode="image" aria-pressed="false">
+                          <strong>صورة كاملة</strong>
+                          <small>صورة تملأ شاشة الهاتف بالكامل</small>
+                        </button>
+                      </div>
+
                       <div class="hero-phone-admin-stage">
                         <div class="hero-phone-mini-frame" aria-label="معاينة شاشة الهاتف في الواجهة الرئيسية">
                           <div class="hero-phone-mini-notch" aria-hidden="true"></div>
                           <div id="heroPhoneImagePreview" class="hero-phone-mini-screen"></div>
                         </div>
+
                         <div class="branding-admin-controls">
-                          <input id="heroPhoneImageInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
-                          <div class="branding-admin-actions">
-                            <button id="heroPhoneSelectBtn" type="button" class="btn btn-secondary btn-sm">اختيار / استبدال الصورة</button>
-                            <button id="removeHeroPhoneImageBtn" type="button" class="btn btn-danger btn-sm">استعادة الشاشة الافتراضية</button>
+                          <!-- Mode: Data -->
+                          <div id="heroPhonePanelData" class="hero-phone-mode-panel">
+                            <div class="form-grid">
+                              <div class="field"><label for="heroPhoneTitleArInput">العنوان داخل الهاتف – عربي</label><input id="heroPhoneTitleArInput" maxlength="60" placeholder="Nasser Apps"></div>
+                              <div class="field"><label for="heroPhoneTitleEnInput">Phone Title – English</label><input id="heroPhoneTitleEnInput" maxlength="60" dir="ltr" placeholder="Nasser Apps"></div>
+                              <div class="field"><label for="heroPhoneBadgeArInput">الشارة العلوية – عربي</label><input id="heroPhoneBadgeArInput" maxlength="24" placeholder="رسمي"></div>
+                              <div class="field"><label for="heroPhoneBadgeEnInput">Top Badge – English</label><input id="heroPhoneBadgeEnInput" maxlength="24" dir="ltr" placeholder="Official"></div>
+                              <div class="field"><label for="heroPhoneTaglineEnInput">Tagline – English</label><input id="heroPhoneTaglineEnInput" maxlength="100" dir="ltr" placeholder="Verified & updated Android apps"></div>
+                              <div class="field"><label for="heroPhoneVerifiedEnInput">Verified Pill – English</label><input id="heroPhoneVerifiedEnInput" maxlength="80" dir="ltr" placeholder="Direct Official Builds"></div>
+                            </div>
+                            <p class="form-hint" style="margin:6px 0 0">النص الصغير العربي وشارة الاعتماد العربية أعلاه يُستخدمان أيضاً في هذا الوضع.</p>
                           </div>
-                          <small class="form-hint">PNG أو JPG أو WEBP حتى 5MB — يتم ضغطها وتحسينها تلقائياً (WebP حتى 900×1800) لضمان سرعة التحميل.</small>
-                          <div class="field" style="margin-top:10px;margin-bottom:0">
-                            <label for="heroPhoneImageAltInput" style="font-size:12px">وصف الصورة (Alt Text)</label>
-                            <input id="heroPhoneImageAltInput" type="text" maxlength="120" placeholder="معاينة تطبيقات Nasser Apps">
+
+                          <!-- Mode: Logo only -->
+                          <div id="heroPhonePanelLogo" class="hero-phone-mode-panel hidden">
+                            <div class="field" style="margin-bottom:8px">
+                              <label for="heroPhoneLogoUrlInput">رابط شعار مخصص للهاتف فقط (اختياري — HTTPS)</label>
+                              <input id="heroPhoneLogoUrlInput" type="url" dir="ltr" maxlength="2048" placeholder="https://example.com/logo.png">
+                            </div>
+                            <p class="form-hint" style="margin:0">إذا تُرك فارغاً سيُعرض شعار المنصة الرئيسي تلقائياً (أو شعار N الافتراضي) في منتصف الهاتف بدون أي نصوص إضافية.</p>
+                          </div>
+
+                          <!-- Mode: Full image -->
+                          <div id="heroPhonePanelImage" class="hero-phone-mode-panel hidden">
+                            <input id="heroPhoneImageInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
+                            <div class="branding-admin-actions">
+                              <button id="heroPhoneSelectBtn" type="button" class="btn btn-secondary btn-sm">رفع / استبدال الصورة</button>
+                              <button id="removeHeroPhoneImageBtn" type="button" class="btn btn-danger btn-sm">حذف الصورة</button>
+                            </div>
+                            <small class="form-hint">PNG أو JPG أو WEBP حتى 5MB — يتم ضغطها وتحسينها تلقائياً (WebP حتى 900×1800).</small>
+                            <div class="form-grid" style="margin-top:8px">
+                              <div class="field" style="margin-bottom:0">
+                                <label for="heroPhoneImageUrlInput" style="font-size:12px">أو رابط صورة مباشر (HTTPS)</label>
+                                <input id="heroPhoneImageUrlInput" type="url" dir="ltr" maxlength="2048" placeholder="https://example.com/screen.webp">
+                              </div>
+                              <div class="field" style="margin-bottom:0">
+                                <label for="heroPhoneImageFitSelect" style="font-size:12px">طريقة ملاءمة الصورة</label>
+                                <select id="heroPhoneImageFitSelect">
+                                  <option value="cover">ملء كامل (Cover)</option>
+                                  <option value="contain">احتواء كامل دون قص (Contain)</option>
+                                </select>
+                              </div>
+                              <div class="field" style="grid-column:1/-1;margin-bottom:0">
+                                <label for="heroPhoneImageAltInput" style="font-size:12px">وصف الصورة (Alt Text)</label>
+                                <input id="heroPhoneImageAltInput" type="text" maxlength="120" placeholder="معاينة تطبيقات Nasser Apps">
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>

@@ -1,5 +1,5 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=20261218-2';
-import { lucideIcon, hydrateLucideIcons } from './icons.js?v=20261218-2';
+import { lucideIcon, hydrateLucideIcons } from './icons.js?v=20261218-3';
 import {
   SOCIAL_PLATFORMS,
   normalizePlatformKey,
@@ -784,6 +784,19 @@ const els = {
   heroPhoneImageStatus: document.getElementById('heroPhoneImageStatus'),
   removeHeroPhoneImageBtn: document.getElementById('removeHeroPhoneImageBtn'),
   heroPhoneImageAltInput: document.getElementById('heroPhoneImageAltInput'),
+  heroPhoneModeSwitch: document.getElementById('heroPhoneModeSwitch'),
+  heroPhonePanelData: document.getElementById('heroPhonePanelData'),
+  heroPhonePanelLogo: document.getElementById('heroPhonePanelLogo'),
+  heroPhonePanelImage: document.getElementById('heroPhonePanelImage'),
+  heroPhoneTitleArInput: document.getElementById('heroPhoneTitleArInput'),
+  heroPhoneTitleEnInput: document.getElementById('heroPhoneTitleEnInput'),
+  heroPhoneBadgeArInput: document.getElementById('heroPhoneBadgeArInput'),
+  heroPhoneBadgeEnInput: document.getElementById('heroPhoneBadgeEnInput'),
+  heroPhoneTaglineEnInput: document.getElementById('heroPhoneTaglineEnInput'),
+  heroPhoneVerifiedEnInput: document.getElementById('heroPhoneVerifiedEnInput'),
+  heroPhoneLogoUrlInput: document.getElementById('heroPhoneLogoUrlInput'),
+  heroPhoneImageUrlInput: document.getElementById('heroPhoneImageUrlInput'),
+  heroPhoneImageFitSelect: document.getElementById('heroPhoneImageFitSelect'),
   heroTitlePrefixArInput: document.getElementById('heroTitlePrefixArInput'),
   heroTitleAccentArInput: document.getElementById('heroTitleAccentArInput'),
   heroTitleSuffixArInput: document.getElementById('heroTitleSuffixArInput'),
@@ -1064,9 +1077,54 @@ function buildVersionPayload({
   };
 }
 
-const CATEGORY_ICON_MAP = { '\u{1F54C}': 'layers', '\u{1F4C1}': 'layers', '\u{1F4DA}': 'file-text', '\u{1F3AE}': 'zap', '\u{1F4BB}': 'code', '\u{1F4F1}': 'smartphone', '\u{1F4E6}': 'package' };
-const CATEGORY_ICON_NAMES = new Set(['layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3']);
-function resolveCategoryIcon(value) { const key = String(value || '').trim(); return CATEGORY_ICON_MAP[key] || (CATEGORY_ICON_NAMES.has(key) ? key : 'layers'); }
+const CATEGORY_ICON_MAP = {
+  '\u{1F54C}': 'mosque',
+  '\u{262A}': 'crescent-star',
+  '\u{262A}\u{FE0F}': 'crescent-star',
+  '\u{1F4C1}': 'layers',
+  '\u{1F4DA}': 'graduation-cap',
+  '\u{1F393}': 'graduation-cap',
+  '\u{1F4D6}': 'book-open',
+  '\u{1F3AE}': 'gamepad-2',
+  '\u{1F4BB}': 'code',
+  '\u{1F4F1}': 'smartphone',
+  '\u{1F4E6}': 'package',
+  '\u{1F4BC}': 'briefcase',
+  '\u{1F4C8}': 'trending-up',
+  '\u{1F3E2}': 'building-2',
+  '\u{26BD}': 'trophy',
+  '\u{1F3C6}': 'trophy',
+  '\u{1F3CB}': 'dumbbell',
+  '\u{1F3CB}\u{FE0F}': 'dumbbell'
+};
+const CATEGORY_ICON_NAMES = new Set([
+  'layers','file-text','zap','code','smartphone','package','globe','shield-check','settings','star','download','home','user','calendar','clock','bar-chart-3',
+  'trophy','football','dumbbell','briefcase','trending-up','building-2','graduation-cap','book-open','mosque','crescent-star','gamepad-2'
+]);
+const CATEGORY_ICON_KEYWORDS = [
+  { icon: 'mosque', pattern: /إسلام|اسلام|مسلم|دين|قرآن|قران|أذان|اذان|صلاة|صلاه|مسجد|أذكار|اذكار|دعاء|فقه|سيرة|حديث|رمضان|حج|islam|muslim|quran|athan|adhan|azan|prayer|mosque|dua|athkar|azkar|dhikr|deen|ramadan/i },
+  { icon: 'trophy', pattern: /رياض|كرة|كوره|قدم|مبار|بطول|لياق|نادي|تمارين|sport|sports|soccer|football|fitness|gym|workout|athlet|match/i },
+  { icon: 'briefcase', pattern: /أعمال|اعمال|إدارة|ادارة|ادار|مالي|محاسب|تجار|مبيعات|شرك|مؤسس|مشروع|مشاريع|وظائف|فواتير|business|manage|management|finance|account|erp|crm|commerce|office|enterprise|sales|invoice/i },
+  { icon: 'graduation-cap', pattern: /تعليم|تعلّم|تعلم|دراس|مدرس|جامع|طالب|طلاب|دور[ةه]|دورات|كورس|مناهج|اختبار|أكاديم|اكاديم|edu|education|educational|learn|learning|study|school|course|academy|university|quiz|exam/i },
+  { icon: 'book-open', pattern: /كتب|كتاب|قراء|مكتبة|مقال|book|books|reading|library/i },
+  { icon: 'gamepad-2', pattern: /ألعاب|العاب|لعبة|لعب|game|games|gaming/i }
+];
+function inferCategoryIconFromMeta(meta) {
+  if (!meta) return '';
+  const text = `${meta.name || ''} ${meta.name_en || ''} ${meta.slug || ''} ${meta.description || ''}`;
+  for (const rule of CATEGORY_ICON_KEYWORDS) {
+    if (rule.pattern.test(text)) return rule.icon;
+  }
+  return '';
+}
+function resolveCategoryIcon(value, categoryMeta = null) {
+  const key = String(value || '').trim();
+  if (CATEGORY_ICON_MAP[key]) return CATEGORY_ICON_MAP[key];
+  if (CATEGORY_ICON_NAMES.has(key) && key !== 'layers') return key;
+  const inferred = inferCategoryIconFromMeta(categoryMeta);
+  if (inferred) return inferred;
+  return CATEGORY_ICON_NAMES.has(key) ? key : 'layers';
+}
 
 function renderIconMarkup(iconUrl, fallbackIcon = 'smartphone', alt = '') {
   const href = safeURL(iconUrl);
@@ -2583,7 +2641,7 @@ function renderCategoriesList() {
       return `
         <article class="item-row">
           <div class="item-main">
-            <div class="item-icon">${lucideIcon(resolveCategoryIcon(c.icon), { size: 22 })}</div>
+            <div class="item-icon">${lucideIcon(resolveCategoryIcon(c.icon, c), { size: 22 })}</div>
             <div>
               <div class="item-title">
                 <span>${escapeHTML(c.name)}</span>
@@ -2625,7 +2683,7 @@ function renderCategoriesList() {
         <tr>
           <td>
             <div class="table-app-cell">
-              <div class="table-app-icon">${lucideIcon(resolveCategoryIcon(c.icon), { size: 22 })}</div>
+              <div class="table-app-icon">${lucideIcon(resolveCategoryIcon(c.icon, c), { size: 22 })}</div>
               <div style="min-width:0">
                 <div class="table-app-title">${escapeHTML(c.name)}</div>
                 <div class="table-app-sub ltr-text">${escapeHTML([c.name_en, c.slug].filter(Boolean).join(' · '))}</div>
@@ -5644,7 +5702,7 @@ els.categoriesListContainer.addEventListener('click', async (e) => {
     els.catNameEn.value = cat.name_en || '';
     els.catSlug.value = cat.slug || '';
     els.catSlug.dataset.manual = '1';
-    els.catIcon.value = resolveCategoryIcon(cat.icon);
+    els.catIcon.value = resolveCategoryIcon(cat.icon, cat);
     els.catSortOrder.value = String(cat.sort_order ?? 0);
     els.catDesc.value = cat.description || '';
     els.categoryFormTitle.textContent = `تعديل: ${cat.name}`;
@@ -6327,9 +6385,22 @@ function renderWebsiteAppearancePreview() {
           </div>
           ${!isMobileFrame ? `
             <div style="width:52px;aspect-ratio:9/18;border-radius:10px;border:2px solid var(--accent-border);background:#091019;overflow:hidden;flex-shrink:0;display:grid;place-items:center;box-shadow:0 8px 18px rgba(0,0,0,0.28)">
-              ${(state.heroPhoneImageFile?.previewUrl || draft.branding?.heroPhoneImageUrl)
-                ? `<img src="${escapeHTML(state.heroPhoneImageFile?.previewUrl || draft.branding.heroPhoneImageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover">`
-                : `<span style="font-size:11px;font-weight:800;color:var(--accent)">N</span>`}
+              ${(() => {
+                const br = draft.branding || {};
+                const pMode = (br.heroPhoneDisplayMode === 'image' || br.heroPhoneDisplayMode === 'logo' || br.heroPhoneDisplayMode === 'data')
+                  ? br.heroPhoneDisplayMode
+                  : (br.heroPhoneImageUrl ? 'image' : 'data');
+                const imgSrc = state.heroPhoneImageFile?.previewUrl || br.heroPhoneImageUrl || '';
+                const logoSrc = br.heroPhoneLogoUrl || br.logoUrl || '';
+                const fit = br.heroPhoneImageFit === 'contain' ? 'contain' : 'cover';
+                if (pMode === 'image' && imgSrc) {
+                  return `<img src="${escapeHTML(imgSrc)}" alt="" style="width:100%;height:100%;object-fit:${fit}">`;
+                }
+                if (pMode === 'logo' && logoSrc) {
+                  return `<img src="${escapeHTML(logoSrc)}" alt="" style="width:72%;height:72%;object-fit:contain">`;
+                }
+                return `<span style="font-size:11px;font-weight:800;color:var(--accent)">${pMode === 'logo' ? 'N' : escapeHTML((br.heroPhoneTitleAr || 'N').slice(0, 1))}</span>`;
+              })()}
             </div>
           ` : ''}
         </div>
@@ -6706,22 +6777,51 @@ function renderPlatformLogoSettings() {
   }
 }
 
+function getActiveHeroPhoneMode(branding = {}) {
+  const raw = branding.heroPhoneDisplayMode;
+  if (raw === 'data' || raw === 'logo' || raw === 'image') return raw;
+  return (state.heroPhoneImageFile?.previewUrl || branding.heroPhoneImageUrl) ? 'image' : 'data';
+}
+
 function renderHeroPhoneSettings() {
   const branding = state.draftPlatformSettings?.branding || {};
+  const mode = getActiveHeroPhoneMode(branding);
   const heroFields = [
     ['heroTitlePrefixArInput', 'heroTitlePrefixAr'], ['heroTitleAccentArInput', 'heroTitleAccentAr'],
     ['heroTitleSuffixArInput', 'heroTitleSuffixAr'], ['heroDescriptionArInput', 'heroDescriptionAr'],
     ['heroTitlePrefixEnInput', 'heroTitlePrefixEn'], ['heroTitleAccentEnInput', 'heroTitleAccentEn'],
     ['heroTitleSuffixEnInput', 'heroTitleSuffixEn'], ['heroDescriptionEnInput', 'heroDescriptionEn'],
-    ['heroPhoneTaglineArInput', 'heroPhoneTaglineAr'], ['heroPhoneVerifiedArInput', 'heroPhoneVerifiedAr']
+    ['heroPhoneTaglineArInput', 'heroPhoneTaglineAr'], ['heroPhoneVerifiedArInput', 'heroPhoneVerifiedAr'],
+    ['heroPhoneTitleArInput', 'heroPhoneTitleAr'], ['heroPhoneTitleEnInput', 'heroPhoneTitleEn'],
+    ['heroPhoneBadgeArInput', 'heroPhoneBadgeAr'], ['heroPhoneBadgeEnInput', 'heroPhoneBadgeEn'],
+    ['heroPhoneTaglineEnInput', 'heroPhoneTaglineEn'], ['heroPhoneVerifiedEnInput', 'heroPhoneVerifiedEn'],
+    ['heroPhoneLogoUrlInput', 'heroPhoneLogoUrl'], ['heroPhoneImageUrlInput', 'heroPhoneImageUrl']
   ];
   heroFields.forEach(([id, key]) => {
     const input = els[id];
     if (input && document.activeElement !== input && input.value !== (branding[key] || '')) input.value = branding[key] || '';
   });
+
+  if (els.heroPhoneImageFitSelect) {
+    els.heroPhoneImageFitSelect.value = branding.heroPhoneImageFit === 'contain' ? 'contain' : 'cover';
+  }
+
+  if (els.heroPhoneModeSwitch) {
+    els.heroPhoneModeSwitch.querySelectorAll('[data-hero-phone-mode]').forEach((btn) => {
+      const isSelected = btn.dataset.heroPhoneMode === mode;
+      btn.classList.toggle('active', isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    });
+  }
+  if (els.heroPhonePanelData) els.heroPhonePanelData.classList.toggle('hidden', mode !== 'data');
+  if (els.heroPhonePanelLogo) els.heroPhonePanelLogo.classList.toggle('hidden', mode !== 'logo');
+  if (els.heroPhonePanelImage) els.heroPhonePanelImage.classList.toggle('hidden', mode !== 'image');
+
   const stagedUrl = state.heroPhoneImageFile?.previewUrl || '';
   const savedUrl = branding.heroPhoneImageUrl || '';
   const activeUrl = stagedUrl || savedUrl;
+  const activeLogoUrl = branding.heroPhoneLogoUrl || branding.logoUrl || '';
+  const imageFit = branding.heroPhoneImageFit === 'contain' ? 'contain' : 'cover';
 
   if (els.heroPhoneImageAltInput) {
     const nextAlt = branding.heroPhoneImageAlt || '';
@@ -6731,15 +6831,25 @@ function renderHeroPhoneSettings() {
   }
 
   if (els.heroPhoneImagePreview) {
-    if (activeUrl) {
+    if (mode === 'image' && activeUrl) {
       const altText = branding.heroPhoneImageAlt || 'معاينة شاشة الهاتف';
-      els.heroPhoneImagePreview.innerHTML = `<img src="${escapeHTML(activeUrl)}" alt="${escapeHTML(altText)}">`;
+      els.heroPhoneImagePreview.innerHTML = `<img src="${escapeHTML(activeUrl)}" alt="${escapeHTML(altText)}" class="${imageFit === 'contain' ? 'is-contain' : ''}">`;
+    } else if (mode === 'logo') {
+      els.heroPhoneImagePreview.innerHTML = `
+        <div class="hero-phone-mini-logo-only">
+          <div class="hero-phone-mini-mark">
+            ${activeLogoUrl ? `<img src="${escapeHTML(activeLogoUrl)}" alt="">` : 'N'}
+          </div>
+        </div>
+      `;
     } else {
+      const titleText = branding.heroPhoneTitleAr || 'Nasser Apps';
+      const subText = branding.heroPhoneTaglineAr || 'تطبيقات أندرويد آمنة ومحدثة';
       els.heroPhoneImagePreview.innerHTML = `
         <div class="hero-phone-mini-default">
-          <div class="hero-phone-mini-mark">N</div>
-          <span>Nasser Apps</span>
-          <small>الشاشة الافتراضية</small>
+          <div class="hero-phone-mini-mark">${activeLogoUrl ? `<img src="${escapeHTML(activeLogoUrl)}" alt="" style="width:78%;height:78%;object-fit:contain">` : 'N'}</div>
+          <span>${escapeHTML(titleText)}</span>
+          <small>${escapeHTML(subText)}</small>
         </div>
       `;
     }
@@ -6786,6 +6896,21 @@ if (els.removePlatformLogoBtn) {
   });
 }
 
+if (els.heroPhoneModeSwitch) {
+  els.heroPhoneModeSwitch.querySelectorAll('[data-hero-phone-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextMode = btn.dataset.heroPhoneMode;
+      if (nextMode !== 'data' && nextMode !== 'logo' && nextMode !== 'image') return;
+      state.draftPlatformSettings.branding = {
+        ...(state.draftPlatformSettings.branding || {}),
+        heroPhoneDisplayMode: nextMode
+      };
+      renderHeroPhoneSettings();
+      renderWebsiteAppearancePreview();
+    });
+  });
+}
+
 if (els.heroPhoneSelectBtn && els.heroPhoneImageInput) {
   els.heroPhoneSelectBtn.addEventListener('click', () => {
     els.heroPhoneImageInput.click();
@@ -6801,6 +6926,10 @@ if (els.heroPhoneImageInput) {
       const optimized = await optimizeHeroPhoneImage(file);
       clearStagedHeroPhoneFile();
       state.heroPhoneImageFile = optimized;
+      state.draftPlatformSettings.branding = {
+        ...(state.draftPlatformSettings.branding || {}),
+        heroPhoneDisplayMode: 'image'
+      };
       renderHeroPhoneSettings();
       renderWebsiteAppearancePreview();
       showAlert(
@@ -6827,7 +6956,18 @@ if (els.removeHeroPhoneImageBtn) {
     };
     renderHeroPhoneSettings();
     renderWebsiteAppearancePreview();
-    showAlert(els.heroPhoneImageStatus, 'تمت استعادة شاشة الهاتف الافتراضية في المعاينة. اضغط "حفظ التغييرات" لاعتمادها.', 'info');
+    showAlert(els.heroPhoneImageStatus, 'تم حذف صورة شاشة الهاتف من المعاينة. اضغط "حفظ التغييرات" لاعتمادها.', 'info');
+  });
+}
+
+if (els.heroPhoneImageFitSelect) {
+  els.heroPhoneImageFitSelect.addEventListener('change', () => {
+    state.draftPlatformSettings.branding = {
+      ...(state.draftPlatformSettings.branding || {}),
+      heroPhoneImageFit: els.heroPhoneImageFitSelect.value === 'contain' ? 'contain' : 'cover'
+    };
+    renderHeroPhoneSettings();
+    renderWebsiteAppearancePreview();
   });
 }
 
@@ -6836,16 +6976,29 @@ const HERO_COPY_FIELDS = [
   ['heroTitleSuffixArInput', 'heroTitleSuffixAr'], ['heroDescriptionArInput', 'heroDescriptionAr'],
   ['heroTitlePrefixEnInput', 'heroTitlePrefixEn'], ['heroTitleAccentEnInput', 'heroTitleAccentEn'],
   ['heroTitleSuffixEnInput', 'heroTitleSuffixEn'], ['heroDescriptionEnInput', 'heroDescriptionEn'],
-  ['heroPhoneTaglineArInput', 'heroPhoneTaglineAr'], ['heroPhoneVerifiedArInput', 'heroPhoneVerifiedAr']
+  ['heroPhoneTaglineArInput', 'heroPhoneTaglineAr'], ['heroPhoneVerifiedArInput', 'heroPhoneVerifiedAr'],
+  ['heroPhoneTitleArInput', 'heroPhoneTitleAr'], ['heroPhoneTitleEnInput', 'heroPhoneTitleEn'],
+  ['heroPhoneBadgeArInput', 'heroPhoneBadgeAr'], ['heroPhoneBadgeEnInput', 'heroPhoneBadgeEn'],
+  ['heroPhoneTaglineEnInput', 'heroPhoneTaglineEn'], ['heroPhoneVerifiedEnInput', 'heroPhoneVerifiedEn'],
+  ['heroPhoneLogoUrlInput', 'heroPhoneLogoUrl'], ['heroPhoneImageUrlInput', 'heroPhoneImageUrl']
 ];
 HERO_COPY_FIELDS.forEach(([id, key]) => {
   const input = els[id];
   if (!input) return;
   input.addEventListener('input', () => {
+    const val = input.value.slice(0, input.maxLength > 0 ? input.maxLength : 320);
+    if (key === 'heroPhoneImageUrl' && val.trim()) {
+      clearStagedHeroPhoneFile();
+      if (els.heroPhoneImageInput) els.heroPhoneImageInput.value = '';
+    }
     state.draftPlatformSettings.branding = {
       ...(state.draftPlatformSettings.branding || {}),
-      [key]: input.value.slice(0, input.maxLength > 0 ? input.maxLength : 320)
+      [key]: val
     };
+    if (key.startsWith('heroPhone')) {
+      renderHeroPhoneSettings();
+      renderWebsiteAppearancePreview();
+    }
   });
 });
 
@@ -6907,6 +7060,7 @@ if (els.savePlatformDesignBtn) {
         if (!publicData?.publicUrl || !safeURL(publicData.publicUrl)) throw new Error('تم رفع صورة شاشة الهاتف لكن تعذر إنشاء رابطها العام.');
         cleanSettings.branding = {
           ...(cleanSettings.branding || {}),
+          heroPhoneDisplayMode: 'image',
           heroPhoneImageUrl: publicData.publicUrl,
           heroPhoneImageAlt: cleanSettings.branding?.heroPhoneImageAlt || 'Nasser Apps Preview'
         };

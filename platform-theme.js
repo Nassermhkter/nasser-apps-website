@@ -268,6 +268,13 @@ export function createDefaultPlatformSettings() {
       logoAlt: 'Nasser Apps',
       heroPhoneImageUrl: '',
       heroPhoneImageAlt: 'Nasser Apps Preview',
+      heroPhoneDisplayMode: 'data',
+      heroPhoneImageFit: 'cover',
+      heroPhoneLogoUrl: '',
+      heroPhoneTitleAr: 'Nasser Apps',
+      heroPhoneTitleEn: 'Nasser Apps',
+      heroPhoneBadgeAr: 'رسمي',
+      heroPhoneBadgeEn: 'Official',
       heroTitlePrefixAr: 'اكتشف أفضل',
       heroTitleAccentAr: 'التطبيقات',
       heroTitleSuffixAr: 'لجهازك الأندرويد',
@@ -277,7 +284,9 @@ export function createDefaultPlatformSettings() {
       heroTitleSuffixEn: 'for your Android device',
       heroDescriptionEn: 'The official Nasser Apps platform to explore and download trusted Android apps and software projects, with clear specifications and continuous updates.',
       heroPhoneTaglineAr: 'تطبيقات أندرويد آمنة ومحدثة',
-      heroPhoneVerifiedAr: 'إصدارات رسمية مباشرة'
+      heroPhoneTaglineEn: 'Verified & updated Android apps',
+      heroPhoneVerifiedAr: 'إصدارات رسمية مباشرة',
+      heroPhoneVerifiedEn: 'Direct Official Builds'
     },
     theme: {
       defaultTheme: 'dark',
@@ -367,6 +376,8 @@ const VALID_SPACING = new Set(['compact', 'balanced', 'spacious']);
 const VALID_HEADER_STYLES = new Set(['sticky-blur', 'solid', 'minimal']);
 const VALID_NAV_STYLES = new Set(['pills', 'underline', 'minimal']);
 const VALID_IMAGE_FIT = new Set(['cover', 'contain', 'padded']);
+const VALID_HERO_PHONE_MODES = new Set(['data', 'image', 'logo']);
+const VALID_HERO_PHONE_IMAGE_FITS = new Set(['cover', 'contain']);
 
 function normalizePaletteGroup(rawGroup, fallbackGroup) {
   const src = rawGroup && typeof rawGroup === 'object' ? rawGroup : {};
@@ -427,6 +438,15 @@ export function normalizePlatformSettings(raw) {
       logoAlt: typeof rawBranding.logoAlt === 'string' && rawBranding.logoAlt.trim() ? rawBranding.logoAlt.trim().slice(0, 120) : defaults.branding.logoAlt,
       heroPhoneImageUrl: typeof rawBranding.heroPhoneImageUrl === 'string' && /^https:\/\//i.test(rawBranding.heroPhoneImageUrl.trim()) ? rawBranding.heroPhoneImageUrl.trim().slice(0, 2048) : '',
       heroPhoneImageAlt: typeof rawBranding.heroPhoneImageAlt === 'string' && rawBranding.heroPhoneImageAlt.trim() ? rawBranding.heroPhoneImageAlt.trim().slice(0, 120) : defaults.branding.heroPhoneImageAlt,
+      heroPhoneDisplayMode: VALID_HERO_PHONE_MODES.has(rawBranding.heroPhoneDisplayMode)
+        ? rawBranding.heroPhoneDisplayMode
+        : (typeof rawBranding.heroPhoneImageUrl === 'string' && /^https:\/\//i.test(rawBranding.heroPhoneImageUrl.trim()) ? 'image' : defaults.branding.heroPhoneDisplayMode),
+      heroPhoneImageFit: VALID_HERO_PHONE_IMAGE_FITS.has(rawBranding.heroPhoneImageFit) ? rawBranding.heroPhoneImageFit : defaults.branding.heroPhoneImageFit,
+      heroPhoneLogoUrl: typeof rawBranding.heroPhoneLogoUrl === 'string' && /^https:\/\//i.test(rawBranding.heroPhoneLogoUrl.trim()) ? rawBranding.heroPhoneLogoUrl.trim().slice(0, 2048) : '',
+      heroPhoneTitleAr: cleanSettingText(rawBranding.heroPhoneTitleAr, defaults.branding.heroPhoneTitleAr, 60),
+      heroPhoneTitleEn: cleanSettingText(rawBranding.heroPhoneTitleEn, defaults.branding.heroPhoneTitleEn, 60),
+      heroPhoneBadgeAr: cleanSettingText(rawBranding.heroPhoneBadgeAr, defaults.branding.heroPhoneBadgeAr, 24),
+      heroPhoneBadgeEn: cleanSettingText(rawBranding.heroPhoneBadgeEn, defaults.branding.heroPhoneBadgeEn, 24),
       heroTitlePrefixAr: cleanSettingText(rawBranding.heroTitlePrefixAr, defaults.branding.heroTitlePrefixAr, 70),
       heroTitleAccentAr: cleanSettingText(rawBranding.heroTitleAccentAr, defaults.branding.heroTitleAccentAr, 50),
       heroTitleSuffixAr: cleanSettingText(rawBranding.heroTitleSuffixAr, defaults.branding.heroTitleSuffixAr, 70),
@@ -436,7 +456,9 @@ export function normalizePlatformSettings(raw) {
       heroTitleSuffixEn: cleanSettingText(rawBranding.heroTitleSuffixEn, defaults.branding.heroTitleSuffixEn, 70),
       heroDescriptionEn: cleanSettingText(rawBranding.heroDescriptionEn, defaults.branding.heroDescriptionEn, 320),
       heroPhoneTaglineAr: cleanSettingText(rawBranding.heroPhoneTaglineAr, defaults.branding.heroPhoneTaglineAr, 100),
-      heroPhoneVerifiedAr: cleanSettingText(rawBranding.heroPhoneVerifiedAr, defaults.branding.heroPhoneVerifiedAr, 80)
+      heroPhoneTaglineEn: cleanSettingText(rawBranding.heroPhoneTaglineEn, defaults.branding.heroPhoneTaglineEn, 100),
+      heroPhoneVerifiedAr: cleanSettingText(rawBranding.heroPhoneVerifiedAr, defaults.branding.heroPhoneVerifiedAr, 80),
+      heroPhoneVerifiedEn: cleanSettingText(rawBranding.heroPhoneVerifiedEn, defaults.branding.heroPhoneVerifiedEn, 80)
     },
     theme: {
       defaultTheme: VALID_MODES.has(rawTheme.defaultTheme) ? rawTheme.defaultTheme : defaults.theme.defaultTheme,
