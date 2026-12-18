@@ -4,9 +4,10 @@ import {
   readJsonBody,
   sendJson,
   setNoStoreHeaders,
-  getSupabaseConfig
+  getSupabaseConfig,
+  supabaseRest
 } from '../lib/analytics-server.js';
-import { createR2UploadUrl } from '../lib/r2-storage.js';
+import { createR2UploadUrl, isSafeApkObjectKey } from '../lib/r2-storage.js';
 
 const MAX_APK_SIZE = 50 * 1024 * 1024;
 const APK_MIME = 'application/vnd.android.package-archive';
@@ -93,8 +94,12 @@ export default async function handler(req, res) {
       return;
     }
 
-    const safeVersion = version.replace(/[^a-z0-9._-]/g, '').slice(0, 40) || 'release';
+    const safeVersion = version.replace(/[^a-z0-9_-]/g, '').slice(0, 40) || 'release';
     const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'application.apk';
+    if (!safeName.toLowerCase().endsWith('.apk')) {
+      sendJson(res, 400, { ok: false, error: 'Only APK files can be uploaded' });
+      return;
+    }
     const requestedKey = typeof data?.key === 'string' ? data.key : '';
     let key;
 
@@ -105,13 +110,29 @@ export default async function handler(req, res) {
         /^[A-Za-z0-9._/-]+$/.test(requestedKey) &&
         !requestedKey.includes('..') &&
         !requestedKey.startsWith('/');
-      if (!safeKey) {
+      if (!safeKey || !isSafeApkObjectKey(requestedKey, appId)) {
         sendJson(res, 400, { ok: false, error: 'Invalid object key' });
         return;
       }
       key = requestedKey;
     } else {
       key = `${appId}/${safeVersion}/${Date.now()}_${randomUUID()}_${safeName}`;
+    }
+
+    if (!isSafeApkObjectKey(key, appId)) {
+      sendJson(res, 400, { ok: false, error: 'Invalid APK object key format' });
+      return;
+    }
+
+    // Never issue a new PUT ticket for an object already referenced by a published version.
+    const publishedMarker = `https://nasser-apps.vercel.app/api/r2-download?key=${encodeURIComponent(key)}`;
+    const publishedRows = await supabaseRest(
+      `app_versions?select=id&app_id=eq.${encodeURIComponent(appId)}&is_published=eq.true&download_url=eq.${encodeURIComponent(publishedMarker)}&limit=1`,
+      { useAnon: true }
+    );
+    if (Array.isArray(publishedRows) && publishedRows.length > 0) {
+      sendJson(res, 409, { ok: false, error: 'Published APK objects cannot be overwritten. Upload a new version instead.' });
+      return;
     }
 
     const uploadUrl = await createR2UploadUrl({ key, contentType });
