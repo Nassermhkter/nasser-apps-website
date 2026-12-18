@@ -704,6 +704,12 @@ function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
     doc: document
   });
   applySectionLayoutToDocument(platformDesignSettings, document);
+  const platformLogo = platformDesignSettings?.branding?.logoUrl || '';
+  document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
+    if (platformLogo && /^https:\/\//i.test(platformLogo)) {
+      node.innerHTML = `<img src="${String(platformLogo).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" alt="Nasser Apps" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:inherit">`;
+    }
+  });
 }
 
 function getInitialTheme() {
