@@ -784,6 +784,16 @@ const els = {
   heroPhoneImageStatus: document.getElementById('heroPhoneImageStatus'),
   removeHeroPhoneImageBtn: document.getElementById('removeHeroPhoneImageBtn'),
   heroPhoneImageAltInput: document.getElementById('heroPhoneImageAltInput'),
+  heroTitlePrefixArInput: document.getElementById('heroTitlePrefixArInput'),
+  heroTitleAccentArInput: document.getElementById('heroTitleAccentArInput'),
+  heroTitleSuffixArInput: document.getElementById('heroTitleSuffixArInput'),
+  heroDescriptionArInput: document.getElementById('heroDescriptionArInput'),
+  heroTitlePrefixEnInput: document.getElementById('heroTitlePrefixEnInput'),
+  heroTitleAccentEnInput: document.getElementById('heroTitleAccentEnInput'),
+  heroTitleSuffixEnInput: document.getElementById('heroTitleSuffixEnInput'),
+  heroDescriptionEnInput: document.getElementById('heroDescriptionEnInput'),
+  heroPhoneTaglineArInput: document.getElementById('heroPhoneTaglineArInput'),
+  heroPhoneVerifiedArInput: document.getElementById('heroPhoneVerifiedArInput'),
   previewPlatformDesignBtn: document.getElementById('previewPlatformDesignBtn'),
   savePlatformDesignBtn: document.getElementById('savePlatformDesignBtn'),
   resetPlatformDesignBtn: document.getElementById('resetPlatformDesignBtn'),
@@ -6698,6 +6708,17 @@ function renderPlatformLogoSettings() {
 
 function renderHeroPhoneSettings() {
   const branding = state.draftPlatformSettings?.branding || {};
+  const heroFields = [
+    ['heroTitlePrefixArInput', 'heroTitlePrefixAr'], ['heroTitleAccentArInput', 'heroTitleAccentAr'],
+    ['heroTitleSuffixArInput', 'heroTitleSuffixAr'], ['heroDescriptionArInput', 'heroDescriptionAr'],
+    ['heroTitlePrefixEnInput', 'heroTitlePrefixEn'], ['heroTitleAccentEnInput', 'heroTitleAccentEn'],
+    ['heroTitleSuffixEnInput', 'heroTitleSuffixEn'], ['heroDescriptionEnInput', 'heroDescriptionEn'],
+    ['heroPhoneTaglineArInput', 'heroPhoneTaglineAr'], ['heroPhoneVerifiedArInput', 'heroPhoneVerifiedAr']
+  ];
+  heroFields.forEach(([id, key]) => {
+    const input = els[id];
+    if (input && document.activeElement !== input && input.value !== (branding[key] || '')) input.value = branding[key] || '';
+  });
   const stagedUrl = state.heroPhoneImageFile?.previewUrl || '';
   const savedUrl = branding.heroPhoneImageUrl || '';
   const activeUrl = stagedUrl || savedUrl;
@@ -6809,6 +6830,24 @@ if (els.removeHeroPhoneImageBtn) {
     showAlert(els.heroPhoneImageStatus, 'تمت استعادة شاشة الهاتف الافتراضية في المعاينة. اضغط "حفظ التغييرات" لاعتمادها.', 'info');
   });
 }
+
+const HERO_COPY_FIELDS = [
+  ['heroTitlePrefixArInput', 'heroTitlePrefixAr'], ['heroTitleAccentArInput', 'heroTitleAccentAr'],
+  ['heroTitleSuffixArInput', 'heroTitleSuffixAr'], ['heroDescriptionArInput', 'heroDescriptionAr'],
+  ['heroTitlePrefixEnInput', 'heroTitlePrefixEn'], ['heroTitleAccentEnInput', 'heroTitleAccentEn'],
+  ['heroTitleSuffixEnInput', 'heroTitleSuffixEn'], ['heroDescriptionEnInput', 'heroDescriptionEn'],
+  ['heroPhoneTaglineArInput', 'heroPhoneTaglineAr'], ['heroPhoneVerifiedArInput', 'heroPhoneVerifiedAr']
+];
+HERO_COPY_FIELDS.forEach(([id, key]) => {
+  const input = els[id];
+  if (!input) return;
+  input.addEventListener('input', () => {
+    state.draftPlatformSettings.branding = {
+      ...(state.draftPlatformSettings.branding || {}),
+      [key]: input.value.slice(0, input.maxLength > 0 ? input.maxLength : 320)
+    };
+  });
+});
 
 if (els.heroPhoneImageAltInput) {
   els.heroPhoneImageAltInput.addEventListener('input', () => {
