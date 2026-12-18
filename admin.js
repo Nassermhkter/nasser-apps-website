@@ -4556,7 +4556,7 @@ els.loginForm.addEventListener('submit', async (e) => {
   els.loginSubmitBtn.textContent = 'جاري التحقق...';
 
   try {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: els.loginEmail.value.trim(),
       password: els.loginPassword.value
     });
@@ -4564,8 +4564,22 @@ els.loginForm.addEventListener('submit', async (e) => {
     if (error) {
       throw error;
     }
+
+    if (!data?.session?.user) {
+      throw new Error('تم قبول الطلب لكن لم يتم استلام جلسة دخول صالحة. حاول مرة أخرى.');
+    }
+
+    // Verify the returned session directly after signInWithPassword resolves.
+    // Do not depend on onAuthStateChange for the login hand-off: Supabase invokes
+    // that callback while its auth lock is held, so database work must happen here,
+    // outside the callback.
+    await verifyAdminAndBoot(data.session);
   } catch (err) {
-    showAlert(els.loginMessage, `فشل تسجيل الدخول: ${err.message || 'تحقق من البيانات'}`, 'error');
+    console.error('Admin sign-in/verification failed:', err);
+    showAlert(els.loginMessage, `تعذر إكمال تسجيل الدخول: ${err.message || 'تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى'}`, 'error');
+    if (!state.profile || state.profile.role !== 'admin') {
+      showView('auth');
+    }
   } finally {
     els.loginSubmitBtn.disabled = false;
     els.loginSubmitBtn.textContent = 'دخول إلى لوحة الإدارة';
@@ -6750,7 +6764,9 @@ const { data: initialAuth } = await supabase.auth.getSession();
 await verifyAdminAndBoot(initialAuth ? initialAuth.session : null);
 
 supabase.auth.onAuthStateChange((event, session) => {
-  if (event === 'INITIAL_SESSION') {
+  if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+    // Initial session is handled by the bootstrap below; fresh password sign-ins
+    // are verified explicitly by the login form after signInWithPassword resolves.
     return;
   }
 
