@@ -373,6 +373,7 @@ export function normalizePlatformSettings(raw) {
   const rawTheme = raw.theme && typeof raw.theme === 'object' ? raw.theme : {};
   const rawTypo = raw.typography && typeof raw.typography === 'object' ? raw.typography : {};
   const rawComp = raw.components && typeof raw.components === 'object' ? raw.components : {};
+  const rawBranding = raw.branding && typeof raw.branding === 'object' ? raw.branding : {};
 
   // Sections normalization preserving canonical IDs and order
   const rawSectionsMap = new Map();

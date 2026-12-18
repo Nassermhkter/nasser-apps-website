@@ -1342,6 +1342,7 @@
                 <div id="designControlTabs" class="design-subtabs" role="tablist" aria-label="أقسام التحكم بالتصميم">
                   <button type="button" class="design-subtab active" data-design-tab="colors" role="tab" aria-selected="true">الألوان</button>
                   <button type="button" class="design-subtab" data-design-tab="theme" role="tab" aria-selected="false">المظهر العام</button>
+                  <button type="button" class="design-subtab" data-design-tab="branding" role="tab" aria-selected="false">هوية المنصة</button>
                   <button type="button" class="design-subtab" data-design-tab="fonts" role="tab" aria-selected="false">الخطوط</button>
                   <button type="button" class="design-subtab" data-design-tab="sections" role="tab" aria-selected="false">الأقسام</button>
                   <button type="button" class="design-subtab" data-design-tab="components" role="tab" aria-selected="false">المكونات</button>
@@ -1390,6 +1391,18 @@
                       <small>عند التعطيل يتم إخفاء أزرار تبديل الثيم من الرأس والقائمة والتذييل ويُفرض الوضع الافتراضي أعلاه.</small>
                     </span>
                   </label>
+                </div>
+
+                <!-- Platform branding -->
+                <div id="designPanel-branding" class="design-subpanel hidden">
+                  <div class="field">
+                    <label for="platformLogoInput">شعار المنصة</label>
+                    <p style="margin:0 0 10px;font-size:12px;color:var(--muted)">ارفع شعار المتجر بصيغة PNG أو JPG أو WEBP. سيظهر في رأس المتجر والقائمة الجانبية والتذييل.</p>
+                    <div id="platformLogoPreview" class="brand-mark" data-platform-brand-mark style="width:88px;height:88px;margin-bottom:12px;display:grid;place-items:center">N</div>
+                    <input id="platformLogoInput" type="file" accept="image/png,image/jpeg,image/webp">
+                    <small id="platformLogoStatus" class="form-hint">الحد الأقصى 2MB. استخدم صورة مربعة أو شفافة للحصول على أفضل نتيجة.</small>
+                    <button id="removePlatformLogoBtn" type="button" class="btn btn-secondary btn-sm" style="margin-top:10px">إزالة الشعار المخصص</button>
+                  </div>
                 </div>
 
                 <!-- Tab C: Fonts -->
@@ -1619,6 +1632,6 @@
   <div id="appActionsBody" class="app-actions-dialog-body"></div>
 </dialog>
 
-<script type="module" src="./admin.js?v=r2-upload-fix-20261216-2"></script>
+<script type="module" src="./admin.js?v=platform-branding-20261218-1"></script>
 </body>
 </html>

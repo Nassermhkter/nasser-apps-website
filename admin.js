@@ -506,6 +506,7 @@ const state = {
   editingSocialId: null,
   platformSettings: createDefaultPlatformSettings(),
   draftPlatformSettings: createDefaultPlatformSettings(),
+  platformLogoFile: null,
   designTab: 'colors',
   designPaletteMode: 'dark',
   previewViewport: 'desktop',
@@ -777,6 +778,10 @@ const els = {
   previewThemeToggleButtons: document.getElementById('previewThemeToggleButtons'),
   websiteAppearancePreviewHost: document.getElementById('websiteAppearancePreviewHost'),
   platformDesignAlert: document.getElementById('platformDesignAlert'),
+  platformLogoInput: document.getElementById('platformLogoInput'),
+  platformLogoPreview: document.getElementById('platformLogoPreview'),
+  platformLogoStatus: document.getElementById('platformLogoStatus'),
+  removePlatformLogoBtn: document.getElementById('removePlatformLogoBtn'),
   previewPlatformDesignBtn: document.getElementById('previewPlatformDesignBtn'),
   savePlatformDesignBtn: document.getElementById('savePlatformDesignBtn'),
   resetPlatformDesignBtn: document.getElementById('resetPlatformDesignBtn'),
@@ -6054,6 +6059,10 @@ function renderDesignControlCenter() {
 
   const draft = normalizePlatformSettings(state.draftPlatformSettings);
   state.draftPlatformSettings = draft;
+  if (els.platformLogoPreview && !state.platformLogoFile) {
+    const currentLogo = draft.branding?.logoUrl || '';
+    els.platformLogoPreview.innerHTML = currentLogo ? `<img src="${escapeHTML(currentLogo)}" alt="شعار المنصة الحالي" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">` : 'N';
+  }
 
   // Subtabs state
   if (els.designControlTabs) {
@@ -6063,7 +6072,7 @@ function renderDesignControlCenter() {
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
   }
-  ['colors', 'theme', 'fonts', 'sections', 'components'].forEach((panelKey) => {
+  ['colors', 'theme', 'branding', 'fonts', 'sections', 'components'].forEach((panelKey) => {
     const panel = document.getElementById(`designPanel-${panelKey}`);
     if (panel) panel.classList.toggle('hidden', state.designTab !== panelKey);
   });
@@ -6669,6 +6678,33 @@ if (els.savePlatformDesignBtn) {
     } finally {
       els.savePlatformDesignBtn.disabled = false;
     }
+  });
+}
+
+if (els.platformLogoInput) {
+  els.platformLogoInput.addEventListener('change', () => {
+    const file = els.platformLogoInput.files?.[0] || null;
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      els.platformLogoInput.value = '';
+      state.platformLogoFile = null;
+      showAlert(els.platformDesignAlert, 'اختر PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.', 'error');
+      return;
+    }
+    state.platformLogoFile = file;
+    const previewUrl = URL.createObjectURL(file);
+    if (els.platformLogoPreview) els.platformLogoPreview.innerHTML = `<img src="${previewUrl}" alt="معاينة شعار المنصة" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">`;
+    if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'تم اختيار الشعار. اضغط حفظ التغييرات لرفعه واعتماده.';
+  });
+}
+if (els.removePlatformLogoBtn) {
+  els.removePlatformLogoBtn.addEventListener('click', () => {
+    state.platformLogoFile = null;
+    state.draftPlatformSettings.branding = { ...(state.draftPlatformSettings.branding || {}), logoUrl: '', logoAlt: 'Nasser Apps' };
+    if (els.platformLogoInput) els.platformLogoInput.value = '';
+    if (els.platformLogoPreview) els.platformLogoPreview.textContent = 'N';
+    if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'سيتم إزالة الشعار عند حفظ التغييرات.';
+    applyAdminPlatformBranding(state.draftPlatformSettings);
   });
 }
 
