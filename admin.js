@@ -7111,10 +7111,10 @@ if (els.savePlatformDesignBtn) {
       state.draftPlatformSettings = normalizePlatformSettings(cleanSettings);
       const activeAdminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
       applyPlatformDesignToElement(document.documentElement, cleanSettings, activeAdminTheme, { lang: 'ar', doc: document });
-      applyAdminPlatformBranding(cleanSettings);
       state.platformLogoFile = null;
       if (state.platformLogoPreviewUrl) URL.revokeObjectURL(state.platformLogoPreviewUrl);
       state.platformLogoPreviewUrl = '';
+      applyAdminPlatformBranding(cleanSettings);
       clearStagedHeroPhoneFile();
       if (els.platformLogoInput) els.platformLogoInput.value = '';
       if (els.heroPhoneImageInput) els.heroPhoneImageInput.value = '';
