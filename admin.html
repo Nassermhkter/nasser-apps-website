@@ -160,6 +160,14 @@
           <span id="navAppsCount" class="nav-count tabular">0</span>
         </button>
 
+        <button type="button" class="nav-item tab-btn" data-tab="projects">
+          <span class="nav-item-main">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 8L3 12L8 16M16 8L21 12L16 16M14 4L10 20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>المشاريع البرمجية</span>
+          </span>
+          <span id="navWebProjectsCount" class="nav-count tabular">0</span>
+        </button>
+
         <button type="button" class="nav-item tab-btn" data-tab="categories">
           <span class="nav-item-main">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -845,6 +853,40 @@
             </div>
             <div id="appsListContainer" class="item-list apps-grid is-grid"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- Open Web Projects Tab -->
+      <section id="tab-projects" class="tab-panel hidden">
+        <div class="card" style="margin-bottom:16px">
+          <div class="panel-head"><div><h3 id="webProjectFormTitle">إضافة مشروع برمجي</h3><p class="muted">إدارة المشاريع التي تظهر للزوار في قسم «المشاريع» بالمنصة الرئيسية.</p></div><button id="webProjectResetBtn" type="button" class="btn btn-secondary btn-sm">مشروع جديد</button></div>
+          <form id="webProjectForm">
+            <input id="webProjectEditId" type="hidden">
+            <div class="form-grid">
+              <div class="field"><label for="webProjectName">اسم المشروع *</label><input id="webProjectName" required maxlength="100" placeholder="MADA"></div>
+              <div class="field"><label for="webProjectNameEn">Name (English)</label><input id="webProjectNameEn" maxlength="100" dir="ltr"></div>
+              <div class="field"><label for="webProjectSlug">الرابط المختصر *</label><input id="webProjectSlug" required maxlength="100" dir="ltr" placeholder="mada-platform"></div>
+              <div class="field"><label for="webProjectCategory">التصنيف *</label><input id="webProjectCategory" required maxlength="80" placeholder="مواقع إلكترونية"></div>
+              <div class="field" style="grid-column:1/-1"><label for="webProjectShortDescription">وصف مختصر</label><input id="webProjectShortDescription" maxlength="220"></div>
+              <div class="field" style="grid-column:1/-1"><label for="webProjectDescription">الوصف التفصيلي</label><textarea id="webProjectDescription" rows="3" maxlength="5000"></textarea></div>
+              <div class="field"><label for="webProjectWebsite">رابط المعاينة</label><input id="webProjectWebsite" type="url" dir="ltr" placeholder="https://example.com"></div>
+              <div class="field"><label for="webProjectGithub">مستودع GitHub</label><input id="webProjectGithub" type="url" dir="ltr" placeholder="https://github.com/user/repo"></div>
+              <div class="field"><label for="webProjectLogo">رابط الشعار</label><input id="webProjectLogo" type="url" dir="ltr" placeholder="https://..."></div>
+              <div class="field"><label for="webProjectCover">رابط صورة المعاينة</label><input id="webProjectCover" type="url" dir="ltr" placeholder="https://..."></div>
+              <div class="field"><label for="webProjectTechnologies">التقنيات (افصل بينها بفواصل)</label><input id="webProjectTechnologies" placeholder="Next.js, TypeScript, Supabase"></div>
+              <div class="field"><label for="webProjectLicense">الترخيص</label><select id="webProjectLicense"><option>MIT</option><option>Apache-2.0</option><option>GPL-3.0</option><option>BSD-3-Clause</option><option>مخصص</option><option>غير محدد</option></select></div>
+              <div class="field"><label for="webProjectLicenseUrl">رابط نص الترخيص</label><input id="webProjectLicenseUrl" type="url" dir="ltr"></div>
+              <div class="field"><label for="webProjectSortOrder">ترتيب الظهور</label><input id="webProjectSortOrder" type="number" value="0"></div>
+              <div class="field"><label for="webProjectStatus">حالة النشر</label><select id="webProjectStatus"><option value="draft">مسودة</option><option value="published">منشور</option><option value="archived">مؤرشف</option></select></div>
+              <div class="field" style="grid-column:1/-1"><label for="webProjectInstallGuide">دليل التشغيل والاستخدام</label><textarea id="webProjectInstallGuide" rows="3" maxlength="5000"></textarea></div>
+            </div>
+            <div class="form-row" style="display:flex;gap:16px;align-items:center;margin:12px 0"><label class="checkbox-label"><input id="webProjectFeatured" type="checkbox"> مشروع مميز</label></div>
+            <div class="form-actions"><button id="webProjectSaveBtn" type="submit" class="btn btn-primary">حفظ المشروع</button><span id="webProjectFormStatus" class="muted" aria-live="polite"></span></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="panel-head"><h3>مكتبة المشاريع المنشورة والمسودات</h3><button id="webProjectsRefreshBtn" type="button" class="btn btn-secondary btn-sm">تحديث</button></div>
+          <div id="webProjectsAdminList" class="item-list"><div class="empty-box">جارٍ تحميل المشاريع...</div></div>
         </div>
       </section>
 
