@@ -6672,5 +6672,13 @@ supabase.auth.onAuthStateChange((event, session) => {
     return;
   }
 
-  verifyAdminAndBoot(session);
+  // Supabase auth callbacks run while the auth lock is held. Defer profile/database
+  // verification until after the callback returns to avoid auth-lock deadlocks.
+  setTimeout(() => {
+    verifyAdminAndBoot(session).catch((err) => {
+      console.error('Admin session verification failed:', err);
+      showAlert(els.loginMessage, 'تعذر التحقق من جلسة الدخول. حدّث الصفحة وحاول مرة أخرى.', 'error');
+      showView('auth');
+    });
+  }, 0);
 });
