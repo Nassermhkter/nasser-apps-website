@@ -264,8 +264,8 @@ export function createDefaultPlatformSettings() {
   return {
     version: 1,
     branding: {
-      logoUrl: typeof raw.branding?.logoUrl === 'string' && /^https:\/\//i.test(raw.branding.logoUrl) ? raw.branding.logoUrl.slice(0, 2048) : '',
-      logoAlt: typeof raw.branding?.logoAlt === 'string' ? raw.branding.logoAlt.trim().slice(0, 120) : 'Nasser Apps'
+      logoUrl: '',
+      logoAlt: 'Nasser Apps'
     },
     theme: {
       defaultTheme: 'dark',
@@ -403,8 +403,13 @@ export function normalizePlatformSettings(raw) {
   sections.sort((a, b) => a.order - b.order);
   const orderedSections = sections.map((sec, idx) => ({ ...sec, order: idx + 1 }));
 
+  const rawBranding = raw.branding && typeof raw.branding === 'object' ? raw.branding : {};
   return {
     version: 1,
+    branding: {
+      logoUrl: typeof rawBranding.logoUrl === 'string' && /^https:\/\//i.test(rawBranding.logoUrl) ? rawBranding.logoUrl.slice(0, 2048) : '',
+      logoAlt: typeof rawBranding.logoAlt === 'string' ? rawBranding.logoAlt.trim().slice(0, 120) : defaults.branding.logoAlt
+    },
     theme: {
       defaultTheme: VALID_MODES.has(rawTheme.defaultTheme) ? rawTheme.defaultTheme : defaults.theme.defaultTheme,
       allowPublicThemeSwitch: rawTheme.allowPublicThemeSwitch !== false,
