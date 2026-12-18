@@ -1,10 +1,10 @@
-import { fetchPublicRest, createNetworkError } from './supabase-public.js';
-import { lucideIcon, hydrateLucideIcons } from './icons.js';
+import { fetchPublicRest, createNetworkError } from './supabase-public.js?v=20261218-2';
+import { lucideIcon, hydrateLucideIcons } from './icons.js?v=20261218-2';
 import {
   normalizeSocialLinksData,
   getSocialDisplayLabel,
   renderSocialBrandIcon
-} from './social-icons.js';
+} from './social-icons.js?v=20261218-2';
 import {
   DEFAULT_PLATFORM_SETTINGS,
   normalizePlatformSettings,
@@ -13,7 +13,7 @@ import {
   applySectionLayoutToDocument,
   readCachedPlatformSettings,
   writeCachedPlatformSettings
-} from './platform-theme.js';
+} from './platform-theme.js?v=20261218-2';
 
 /* ==========================================================================
    CONSTANTS & STORAGE KEYS
