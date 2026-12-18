@@ -705,7 +705,7 @@ function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
   });
   applySectionLayoutToDocument(platformDesignSettings, document);
   const platformLogo = platformDesignSettings?.branding?.logoUrl || '';
-  document.querySelectorAll('.site-header .brand-mark').forEach((node) => {
+  document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
     if (platformLogo && /^https:\/\//i.test(platformLogo)) {
       node.innerHTML = `<img src="${platformLogo}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
     }
