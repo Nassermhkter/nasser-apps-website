@@ -20,6 +20,9 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const STATIC_FILES = {
   indexHtml: path.join(__dirname, 'index.html'),
+  projectsHtml: path.join(__dirname, 'projects.html'),
+  projectsJs: path.join(__dirname, 'projects.js'),
+  projectsCss: path.join(__dirname, 'projects.css'),
   adminHtml: path.join(__dirname, 'admin.html'),
   adminJs: path.join(__dirname, 'admin.js'),
   storeJs: path.join(__dirname, 'store.js'),
@@ -138,6 +141,10 @@ app.get('/supabase-public.js', (req, res) => {
 app.get('/supabase-client.js', (req, res) => {
   res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.supabaseClientJs);
 });
+
+app.get('/projects', (req, res) => res.sendFile(STATIC_FILES.projectsHtml));
+app.get('/projects.js', (req, res) => res.type('application/javascript; charset=utf-8').sendFile(STATIC_FILES.projectsJs));
+app.get('/projects.css', (req, res) => res.type('text/css; charset=utf-8').sendFile(STATIC_FILES.projectsCss));
 
 app.use(express.static(__dirname, { dotfiles: 'ignore' }));
 
