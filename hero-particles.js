@@ -8,6 +8,63 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let heroInView = true;
 
+  // Magnetic headline glyphs: gently separate nearby characters around the desktop pointer.
+  // Inline spans preserve the existing text flow and keep the effect disabled on touch/reduced-motion.
+  const heroHeadline = hero.querySelector('.hero-copy h1');
+  if (heroHeadline && desktopPointer.matches && !reducedMotion.matches) {
+    const walker = document.createTreeWalker(heroHeadline, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) {
+      if (walker.currentNode.nodeValue && walker.currentNode.nodeValue.trim()) textNodes.push(walker.currentNode);
+    }
+    const segmenter = typeof Intl.Segmenter === 'function'
+      ? new Intl.Segmenter(document.documentElement.lang || 'ar', { granularity: 'grapheme' })
+      : null;
+    for (const textNode of textNodes) {
+      const value = textNode.nodeValue;
+      const parts = segmenter
+        ? Array.from(segmenter.segment(value), part => part.segment)
+        : Array.from(value);
+      const fragment = document.createDocumentFragment();
+      for (const part of parts) {
+        const glyph = document.createElement('span');
+        glyph.className = 'hero-magnetic-glyph';
+        glyph.textContent = part;
+        fragment.appendChild(glyph);
+      }
+      textNode.parentNode.replaceChild(fragment, textNode);
+    }
+
+    const resetHeadline = () => {
+      heroHeadline.querySelectorAll('.hero-magnetic-glyph').forEach((glyph) => {
+        glyph.style.left = '0px';
+        glyph.style.top = '0px';
+      });
+    };
+
+    hero.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || !heroInView) return;
+      const glyphs = heroHeadline.querySelectorAll('.hero-magnetic-glyph');
+      for (const glyph of glyphs) {
+        const rect = glyph.getBoundingClientRect();
+        const dx = rect.left + rect.width / 2 - event.clientX;
+        const dy = rect.top + rect.height / 2 - event.clientY;
+        const distance = Math.hypot(dx, dy);
+        const radius = 82;
+        if (distance < radius && distance > 0) {
+          const force = (1 - distance / radius) * 5;
+          glyph.style.left = (dx / distance * force).toFixed(2) + 'px';
+          glyph.style.top = (dy / distance * force).toFixed(2) + 'px';
+        } else {
+          glyph.style.left = '0px';
+          glyph.style.top = '0px';
+        }
+      }
+    }, { passive: true });
+
+    hero.addEventListener('pointerleave', resetHeadline);
+  }
+
   // Pause CSS animations & canvas loop when hero is scrolled out of view
   if (typeof IntersectionObserver === 'function') {
     const viewObserver = new IntersectionObserver((entries) => {

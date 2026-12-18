@@ -6616,3 +6616,122 @@ html[data-theme="light"] .hero-float-app {
   }
 }
 
+
+
+/* ==========================================================================
+   FIRST-VIEWPORT FIT + ICON-ONLY HEADER SEARCH
+   Scoped to desktop; preserves the existing mobile layout and components.
+   ========================================================================== */
+@media (min-width: 980px) {
+  .header-actions .header-search-trigger {
+    width: 42px;
+    min-width: 42px;
+    max-width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    background: transparent;
+    border-color: var(--border);
+  }
+
+  .header-actions .header-search-trigger .header-search-label,
+  .header-actions .header-search-trigger .kbd-hint {
+    display: none !important;
+  }
+
+  .hero {
+    min-height: calc(100svh - 64px);
+    padding-block: clamp(10px, 1.8svh, 20px);
+    display: flex;
+    align-items: center;
+  }
+
+  .hero > .container.hero-grid {
+    width: 100%;
+    min-height: 0;
+    gap: clamp(18px, 2.8vw, 38px);
+    align-items: center;
+  }
+
+  .hero-copy {
+    padding-block: 0;
+  }
+
+  .hero-kicker {
+    margin-bottom: clamp(8px, 1.2svh, 13px);
+  }
+
+  .hero h1 {
+    font-size: clamp(1.85rem, 3.1vw, 2.75rem);
+    line-height: 1.16;
+  }
+
+  html[dir="rtl"] .hero h1 {
+    font-size: clamp(1.8rem, 3vw, 2.65rem);
+    line-height: 1.2;
+  }
+
+  .hero-desc {
+    margin-top: clamp(8px, 1.2svh, 13px);
+    line-height: 1.65;
+    font-size: clamp(13px, .95vw, 14.5px);
+  }
+
+  .hero-search-form {
+    min-height: 44px;
+    margin-top: clamp(10px, 1.5svh, 16px);
+  }
+
+  .hero-categories-wrap {
+    margin-top: clamp(8px, 1.2svh, 13px);
+  }
+
+  .hero-meta-strip {
+    margin-top: clamp(8px, 1.2svh, 13px);
+  }
+
+  .hero-visual {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .hero-phone-stage {
+    width: min(100%, clamp(330px, calc(100svh - 230px), 430px));
+    max-width: none;
+    aspect-ratio: 1 / 1;
+  }
+
+  .hero-phone-device {
+    width: clamp(150px, calc((100svh - 230px) * .32), 180px);
+  }
+}
+
+/* Restore the subtle per-letter magnetic response on desktop only. */
+.hero-copy h1 .hero-magnetic-glyph {
+  transition: left 170ms cubic-bezier(.2,.7,.2,1), top 170ms cubic-bezier(.2,.7,.2,1);
+}
+
+@media (max-height: 620px) and (min-width: 980px) {
+  .hero {
+    padding-block: 8px;
+  }
+  .hero h1,
+  html[dir="rtl"] .hero h1 {
+    font-size: clamp(1.65rem, 2.7vw, 2.25rem);
+  }
+  .hero-phone-stage {
+    width: min(100%, calc(100svh - 190px));
+  }
+  .hero-phone-device {
+    width: clamp(136px, calc((100svh - 190px) * .31), 160px);
+  }
+}
+
+@media (max-width: 979px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .hero-copy h1 .hero-magnetic-glyph {
+    left: 0 !important;
+    top: 0 !important;
+    transition: none !important;
+  }
+}
