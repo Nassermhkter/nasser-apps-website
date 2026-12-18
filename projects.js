@@ -1,15 +1,16 @@
 import { fetchPublicRest } from './supabase-public.js?v=20261218-2';
 import { hydrateLucideIcons, lucideIcon } from './icons.js?v=20261218-3';
-import { applyPlatformDesignToElement, normalizePlatformSettings } from './platform-theme.js?v=20261218-2';
+import { applyPlatformDesignToElement, normalizePlatformSettings, readCachedPlatformSettings } from './platform-theme.js?v=20261218-5';
 
 const $ = (id) => document.getElementById(id);
-const state = { projects: [], category: 'all', query: '', sort: 'featured', lang: localStorage.getItem('nasser_apps_lang_v1') || 'ar', allowThemeSwitch: true, platformSettings: null, loading: false };
+const cachedSettings = readCachedPlatformSettings();
+const state = { projects: [], category: 'all', query: '', sort: 'featured', lang: localStorage.getItem('nasser_apps_lang_v1') || 'ar', allowThemeSwitch: cachedSettings?.theme?.allowPublicThemeSwitch !== false, platformSettings: cachedSettings, loading: false, lastSync: 0 };
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeHttp = (value) => { try { const u = new URL(String(value || '')); return ['http:','https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
 const imageMarkup = (url, alt, cls='') => { const src=safeHttp(url); return src ? `<img class="${cls}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="project-placeholder">${lucideIcon('code-xml',{size:26})}</span>`; };
 
-function applyProjectBranding(settings){const logo=safeHttp(settings?.branding?.logoUrl||'');document.querySelectorAll('[data-platform-brand-mark]').forEach(node=>{if(!node.dataset.defaultBrandMarkup)node.dataset.defaultBrandMarkup=node.innerHTML;if(logo){const img=document.createElement('img');img.src=logo;img.alt=settings.branding.logoAlt||'Nasser Apps';img.style.cssText='display:block;width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain;border-radius:inherit';img.onerror=()=>node.innerHTML=node.dataset.defaultBrandMarkup;node.replaceChildren(img);}else node.innerHTML=node.dataset.defaultBrandMarkup;});}
-function updateProjectThemeControls(){const dark=document.documentElement.getAttribute('data-theme')==='dark';const icon=dark?'sun':'moon';const label=dark?'التبديل إلى الوضع النهاري':'التبديل إلى الوضع الليلي';for(const id of ['themeToggleIcon','drawerThemeIcon','footerThemeIcon'])$(id)?.setAttribute('data-lucide-icon',icon);for(const id of ['themeToggleBtn','drawerThemeBtn','footerThemeBtn']){const b=$(id);if(b){b.setAttribute('aria-label',label);b.title=label;}}for(const id of ['drawerThemeLabel','footerThemeLabel']){const el=$(id);if(el)el.textContent=dark?'الوضع النهاري':'الوضع الليلي';}const meta=document.querySelector('meta[name="theme-color"]');if(meta){const palette=state.platformSettings?.theme?.[dark?'dark':'light'];meta.content=state.platformSettings?.theme?.customizeColors&&palette?.background?palette.background:(dark?'#07090D':'#F8F9FB');}hydrateLucideIcons(document);}
+function applyProjectBranding(settings){const branding=settings?.branding||{};const logo=safeHttp(branding.logoUrl||'');document.querySelectorAll('[data-platform-brand-mark]').forEach(node=>{if(!node.dataset.defaultBrandMarkup)node.dataset.defaultBrandMarkup=node.innerHTML;if(logo){let img=node.querySelector('img');if(!img){img=document.createElement('img');node.replaceChildren(img);}img.src=logo;img.alt=branding.logoAlt||'Nasser Apps';img.decoding='async';img.loading='eager';img.onerror=()=>{node.innerHTML=node.dataset.defaultBrandMarkup;};}else node.innerHTML=node.dataset.defaultBrandMarkup;});}
+function updateProjectThemeControls(){const dark=document.documentElement.getAttribute('data-theme')==='dark';const icon=dark?'sun':'moon';const label=dark?'التبديل إلى الوضع النهاري':'التبديل إلى الوضع الليلي';for(const id of ['themeToggleIcon','drawerThemeIcon'])$(id)?.setAttribute('data-lucide-icon',icon);for(const id of ['themeToggleBtn','drawerThemeBtn']){const b=$(id);if(b){b.setAttribute('aria-label',label);b.title=label;}}for(const id of ['drawerThemeLabel']){const el=$(id);if(el)el.textContent=dark?'الوضع النهاري':'الوضع الليلي';}const meta=document.querySelector('meta[name="theme-color"]');if(meta){const palette=state.platformSettings?.theme?.[dark?'dark':'light'];meta.content=state.platformSettings?.theme?.customizeColors&&palette?.background?palette.background:(dark?'#07090D':'#F8F9FB');}for(const id of ['themeToggleIcon','drawerThemeIcon']){const node=$(id);if(node)hydrateLucideIcons(node);}}
 function toggleProjectTheme(){if(!state.allowThemeSwitch)return;const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);localStorage.setItem('nasser_apps_theme_v1',next);if(state.platformSettings)applyPlatformDesignToElement(document.documentElement,state.platformSettings,next,{lang:state.lang,doc:document});updateProjectThemeControls();}
 
 function projectCard(project, featured=false) {
@@ -62,23 +63,20 @@ function render() {
   hydrateLucideIcons(document);
 }
 
-async function loadProjects(){
+async function loadProjects({quiet=false}={}){
   if(state.loading)return; state.loading=true;
-  $('projectResultCount').textContent='جاري تحميل المشاريع...';
-  $('projectLibraryGrid').innerHTML='<div class="project-empty-inline">جارٍ الاتصال بمكتبة المشاريع…</div>';
+  if(!quiet&&!state.projects.length){$('projectResultCount').textContent='جاري تحميل المشاريع...';$('projectLibraryGrid').innerHTML='<div class="project-empty-inline">جارٍ الاتصال بمكتبة المشاريع…</div>';}
   try {
     const [projects,settings]=await Promise.all([
       fetchPublicRest('web_projects?select=id,name,name_en,slug,short_description,short_description_en,description,category,logo_url,cover_url,website_url,github_url,technologies,license,license_url,install_guide,featured,sort_order,created_at&status=eq.published&order=featured.desc,sort_order.asc,created_at.desc',{timeoutMs:18000,retries:1}),
-      fetchPublicRest('platform_settings?select=settings&id=eq.1',{timeoutMs:12000,retries:0}).catch(()=>[])
+      fetchPublicRest('platform_settings?select=id,settings,updated_at&id=eq.1&limit=1',{timeoutMs:12000,retries:0}).catch(()=>[])
     ]);
     state.projects=Array.isArray(projects)?projects:[];
     const raw=Array.isArray(settings)&&settings[0]?.settings;
     if(raw){const normalized=normalizePlatformSettings(raw);state.platformSettings=normalized;state.allowThemeSwitch=normalized.theme?.allowPublicThemeSwitch!==false;applyPlatformDesignToElement(document.documentElement,normalized,document.documentElement.getAttribute('data-theme')||'dark',{lang:state.lang,doc:document});applyProjectBranding(normalized);}
-    render();
+    render();state.lastSync=Date.now();
   } catch(err) {
-    $('projectResultCount').textContent='تعذر تحميل المشاريع';
-    $('projectLibraryGrid').innerHTML=`<div class="state-panel"><h3>تعذر تحميل مكتبة المشاريع</h3><p>${escapeHTML(err?.message || 'تحقق من الاتصال بالخادم.')}</p><button class="btn btn-secondary" id="retryProjects">إعادة المحاولة</button></div>`;
-    $('retryProjects')?.addEventListener('click',loadProjects);
+    if(state.projects.length){$('projectResultCount').textContent='تعذر تحديث البيانات — نعرض آخر نسخة محمّلة';}else{$('projectResultCount').textContent='تعذر تحميل المشاريع';$('projectLibraryGrid').innerHTML=`<div class="state-panel"><h3>تعذر تحميل مكتبة المشاريع</h3><p>${escapeHTML(err?.message || 'تحقق من الاتصال بالخادم.')}</p><button class="btn btn-secondary" id="retryProjects">إعادة المحاولة</button></div>`;$('retryProjects')?.addEventListener('click',()=>loadProjects());}
   } finally { state.loading=false; }
 }
 
@@ -89,7 +87,7 @@ document.addEventListener('click',e=>{
   const detail=e.target.closest('[data-project-details]');if(detail){const panel=$('projectDetails-'+detail.dataset.projectDetails);panel?.classList.toggle('hidden');return;}
   const floating=e.target.closest('[data-project-float]');if(floating){const panel=$('projectDetails-'+floating.dataset.projectFloat);if(panel)panel.classList.remove('hidden');}
 });
-document.querySelectorAll('#themeToggleBtn,#drawerThemeBtn,#footerThemeBtn').forEach(btn=>btn?.addEventListener('click',toggleProjectTheme));
+document.querySelectorAll('#themeToggleBtn,#drawerThemeBtn').forEach(btn=>btn?.addEventListener('click',toggleProjectTheme));
 document.querySelectorAll('#langToggleBtn,#drawerLangBtn').forEach(btn=>btn?.addEventListener('click',()=>{state.lang=state.lang==='ar'?'en':'ar';localStorage.setItem('nasser_apps_lang_v1',state.lang);document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';render();}));
 const menu=$('mobileMenuToggle'),drawer=$('mobileNavDrawer'),backdrop=$('mobileNavBackdrop');
 menu?.addEventListener('click',()=>{drawer?.classList.add('is-open');backdrop?.classList.remove('hidden');menu.setAttribute('aria-expanded','true');});
@@ -98,5 +96,9 @@ $('mobileNavCloseBtn')?.addEventListener('click',closeDrawer);backdrop?.addEvent
 drawer?.querySelectorAll('[data-drawer-link]').forEach(a=>a.addEventListener('click',closeDrawer));
 document.getElementById('heroQuickSearchForm')?.addEventListener('submit',event=>{event.preventDefault();const q=document.getElementById('heroQuickSearchInput')?.value||'';state.query=q;document.getElementById('projectSearch').value=q;render();document.getElementById('projectLibrary').scrollIntoView({behavior:'smooth'});});
 document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';
+if(state.platformSettings){applyPlatformDesignToElement(document.documentElement,state.platformSettings,document.documentElement.getAttribute('data-theme')||'dark',{lang:state.lang,doc:document});applyProjectBranding(state.platformSettings);}
 updateProjectThemeControls();
 loadProjects();
+window.setInterval(()=>{if(document.visibilityState==='visible')loadProjects({quiet:true});},15000);
+window.addEventListener('focus',()=>loadProjects({quiet:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadProjects({quiet:true});});
