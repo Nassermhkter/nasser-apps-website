@@ -1245,9 +1245,9 @@ async function uploadWebProjectImage(file, kind) {
   if (!allowed.includes(file.type) || file.size<=0 || file.size>2*1024*1024) throw new Error('اختر صورة PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.');
   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   const path=`project-assets/${crypto.randomUUID()}/${kind}.${ext}`;
-  const {error}=await supabase.storage.from('apks').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
+  const {error}=await supabase.storage.from('project-assets').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
   if(error)throw error;
-  const {data}=supabase.storage.from('apks').getPublicUrl(path);
+  const {data}=supabase.storage.from('project-assets').getPublicUrl(path);
   if(!data?.publicUrl)throw new Error('تعذر إنشاء رابط الصورة بعد رفعها.');
   return data.publicUrl;
 }
