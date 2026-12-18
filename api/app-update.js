@@ -30,9 +30,8 @@ const DEFAULT_ANDROID_APP_REGISTRY = Object.freeze({
     appId: '9bfd936b-d188-422e-9c21-9c3f6e3bfbe3',
     packageName: 'com.aistudio.rasdfit.qwmzpk'
   }),
-  // DASH BLADE resolves its appId from the existing apps table after registration.
   'dash-blade': Object.freeze({
-    appId: null,
+    appId: '7c929831-9638-41b4-9675-a0cb6f79b988',
     packageName: 'com.aistudio.vanguardslash.kxrqmt'
   })
 });
