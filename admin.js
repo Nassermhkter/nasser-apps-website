@@ -1,5 +1,5 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
-import { lucideIcon, hydrateLucideIcons } from './icons.js';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js?v=20261218-2';
+import { lucideIcon, hydrateLucideIcons } from './icons.js?v=20261218-2';
 import {
   SOCIAL_PLATFORMS,
   normalizePlatformKey,
@@ -9,7 +9,7 @@ import {
   validateAndFormatSocialValue,
   normalizeSocialLinksData,
   serializeSocialLinksData
-} from './social-icons.js';
+} from './social-icons.js?v=20261218-2';
 import {
   DEFAULT_PLATFORM_SETTINGS,
   THEME_PRESETS,
@@ -23,7 +23,7 @@ import {
   ensureFontLoaded,
   writeCachedPlatformSettings,
   applyPlatformDesignToElement
-} from './platform-theme.js';
+} from './platform-theme.js?v=20261218-2';
 
 const MAX_APK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_ICON_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
