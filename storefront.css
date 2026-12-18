@@ -7,13 +7,14 @@
    HEADER (Clean 3-Zone Top Bar)
    ========================================================================== */
 .site-header {
-  position: sticky;
-  top: 0;
+  position: absolute;
+  inset: 0 0 auto;
   z-index: 45;
-  background: var(--header-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--header-border);
+  background: transparent;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  border-bottom: 1px solid transparent;
+  transition: background 220ms ease, border-color 220ms ease;
 }
 
 .header-inner {
@@ -5056,6 +5057,7 @@ html[data-theme="light"] {
   position: relative;
   will-change: transform;
   transform: translate3d(0, 0, 0);
+  transition: transform 280ms cubic-bezier(.16, 1, .3, 1);
 }
 @media (max-width: 979px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .hero-copy h1 .hero-magnetic-word {
