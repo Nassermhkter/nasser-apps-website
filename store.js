@@ -1319,6 +1319,7 @@ function getHeroSpotlightList() {
 
 function renderHeroPhoneDefaultScreen(viewport) {
   if (!viewport) return;
+  const branding = platformDesignSettings?.branding || {};
   const logoUrl = sanitizeImageURL(platformDesignSettings?.branding?.logoUrl || '');
   const logoMarkup = logoUrl
     ? `<img src="${escapeHTML(logoUrl)}" alt="Nasser Apps">`
