@@ -1479,15 +1479,21 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
   }
 }
 
+function applyAdminPlatformBranding(settings = state.platformSettings) {
+  const logoUrl = settings?.branding?.logoUrl || '';
+  document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
+    if (logoUrl && /^https:\/\//i.test(logoUrl)) {
+      node.innerHTML = `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(settings?.branding?.logoAlt || 'Nasser Apps')}" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
+    } else {
+      node.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+  });
+}
+
 function renderAll() {
   const adminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
   applyPlatformDesignToElement(document.documentElement, state.platformSettings, adminTheme, { lang: 'ar', doc: document });
-  const adminLogo = state.platformSettings?.branding?.logoUrl || '';
-  document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
-    if (adminLogo && /^https:\/\//i.test(adminLogo)) {
-      node.innerHTML = `<img src="${adminLogo}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
-    }
-  });
+  applyAdminPlatformBranding();
   renderStats();
   renderOverview();
   renderCategorySelects();
@@ -6647,6 +6653,9 @@ if (els.savePlatformDesignBtn) {
       if (els.platformDesignSchemaNotice) els.platformDesignSchemaNotice.classList.add('hidden');
       state.platformSettings = cleanSettings;
       state.draftPlatformSettings = normalizePlatformSettings(cleanSettings);
+      const activeAdminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyPlatformDesignToElement(document.documentElement, cleanSettings, activeAdminTheme, { lang: 'ar', doc: document });
+      applyAdminPlatformBranding(cleanSettings);
       state.platformLogoFile = null;
       if (els.platformLogoInput) els.platformLogoInput.value = '';
       renderPlatformLogoSettings();
