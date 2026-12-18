@@ -704,6 +704,18 @@ function showToast(message, type = 'info') {
 /* ==========================================================================
    THEME & LANGUAGE SWITCHERS
    ========================================================================== */
+function applyHeroCopySettings() {
+  const branding = platformDesignSettings?.branding || {};
+  const prefix = document.getElementById('heroHeadlinePrefix');
+  const accent = document.getElementById('heroHeadlineAccent');
+  const suffix = document.getElementById('heroHeadlineSuffix');
+  const description = document.getElementById('heroDescription');
+  if (prefix) prefix.textContent = branding[currentLang === 'en' ? 'heroTitlePrefixEn' : 'heroTitlePrefixAr'] || t('heroHeadlinePrefix');
+  if (accent) accent.textContent = branding[currentLang === 'en' ? 'heroTitleAccentEn' : 'heroTitleAccentAr'] || t('heroHeadlineAccent');
+  if (suffix) suffix.textContent = branding[currentLang === 'en' ? 'heroTitleSuffixEn' : 'heroTitleSuffixAr'] || t('heroHeadlineSuffix');
+  if (description) description.textContent = branding[currentLang === 'en' ? 'heroDescriptionEn' : 'heroDescriptionAr'] || t('heroDesc');
+}
+
 function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
   let storedVisitor = null;
   if (respectVisitorPreference) {
@@ -733,6 +745,7 @@ function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
     }
   });
   renderHeroPhoneScreen();
+  applyHeroCopySettings();
 }
 
 function getInitialTheme() {
@@ -1316,10 +1329,10 @@ function renderHeroPhoneDefaultScreen(viewport) {
     <div class="hero-phone-default-ui">
       <div class="hero-phone-default-emblem">${logoMarkup}</div>
       <div class="hero-phone-default-title">Nasser Apps</div>
-      <div class="hero-phone-default-sub">${escapeHTML(t('heroPhoneDefaultTagline'))}</div>
+      <div class="hero-phone-default-sub">${escapeHTML(branding.heroPhoneTaglineAr || t('heroPhoneDefaultTagline'))}</div>
       <div class="hero-phone-default-pill">
         ${lucideIcon('shield-check', { size: 13 })}
-        <span>${escapeHTML(t('heroPhoneVerifiedPill'))}</span>
+        <span>${escapeHTML(branding.heroPhoneVerifiedAr || t('heroPhoneVerifiedPill'))}</span>
       </div>
     </div>
   `;
