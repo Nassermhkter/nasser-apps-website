@@ -16,9 +16,9 @@
     while (walker.nextNode()) if (walker.currentNode.nodeValue) nodes.push(walker.currentNode);
     nodes.forEach((node) => {
       const fragment = document.createDocumentFragment();
-      node.nodeValue.split(/(\\s+)/u).forEach((part) => {
+      node.nodeValue.split(/(\s+)/u).forEach((part) => {
         if (!part) return;
-        if (/^\\s+$/u.test(part)) fragment.appendChild(document.createTextNode(part));
+        if (/^\s+$/u.test(part)) fragment.appendChild(document.createTextNode(part));
         else { const word = document.createElement('span'); word.className = 'hero-magnetic-word'; word.textContent = part; fragment.appendChild(word); }
       });
       node.parentNode.replaceChild(fragment, node);
