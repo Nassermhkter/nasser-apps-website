@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
   normalizeUuid,
+  consumeRateLimit,
+  dailyHmac,
+  getClientIp,
   readJsonBody,
   sendJson,
   setNoStoreHeaders,
@@ -51,7 +54,7 @@ async function requireAdmin(req) {
   if (!profileResponse.ok) return false;
 
   const profiles = await profileResponse.json();
-  return Array.isArray(profiles) && profiles[0]?.role === 'admin';
+  return Array.isArray(profiles) && profiles[0]?.role === 'admin' ? userId : null;
 }
 
 export default async function handler(req, res) {
@@ -63,9 +66,31 @@ export default async function handler(req, res) {
   }
 
   try {
-    const admin = await requireAdmin(req);
-    if (!admin) {
+    const adminUserId = await requireAdmin(req);
+    if (!adminUserId) {
       sendJson(res, 401, { ok: false, error: 'Admin authentication required' });
+      return;
+    }
+
+    // Bound privileged upload-ticket issuance to reduce abuse if an admin session is compromised.
+    const uploadBucket = dailyHmac(`r2_upload:${adminUserId}:${getClientIp(req)}`);
+    let uploadLimit;
+    try {
+      uploadLimit = await consumeRateLimit({
+        bucketKey: uploadBucket,
+        windowSeconds: 600,
+        maxHits: 10
+      });
+    } catch (rateError) {
+      console.error('R2 upload rate-limit service unavailable:', rateError?.code || rateError?.message || rateError);
+      sendJson(res, 503, { ok: false, error: 'Secure upload service is temporarily unavailable' });
+      return;
+    }
+    if (!uploadLimit.allowed) {
+      const retryAfter = uploadLimit.reset_at
+        ? Math.max(1, Math.ceil((new Date(uploadLimit.reset_at).getTime() - Date.now()) / 1000))
+        : 600;
+      sendJson(res, 429, { ok: false, error: 'Too many upload requests' }, { 'Retry-After': retryAfter });
       return;
     }
 
