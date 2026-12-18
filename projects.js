@@ -3,12 +3,15 @@ import { hydrateLucideIcons, lucideIcon } from './icons.js?v=20261218-3';
 import { applyPlatformDesignToElement, normalizePlatformSettings } from './platform-theme.js?v=20261218-2';
 
 const $ = (id) => document.getElementById(id);
-const state = { projects: [], category: 'all', query: '', sort: 'featured', lang: localStorage.getItem('nasser_apps_lang_v1') || 'ar' };
+const state = { projects: [], category: 'all', query: '', sort: 'featured', lang: localStorage.getItem('nasser_apps_lang_v1') || 'ar', allowThemeSwitch: true };
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeHttp = (value) => { try { const u = new URL(String(value || '')); return ['http:','https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
 const imageMarkup = (url, alt, cls='') => { const src=safeHttp(url); return src ? `<img class="${cls}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="project-placeholder">${lucideIcon('code-xml',{size:26})}</span>`; };
 
-function projectCard(project, featured=false) {
+function applyProjectBranding(settings){const logo=safeHttp(settings?.branding?.logoUrl||'');document.querySelectorAll('[data-platform-brand-mark]').forEach(node=>{if(!node.dataset.defaultBrandMarkup)node.dataset.defaultBrandMarkup=node.innerHTML;if(logo){const img=document.createElement('img');img.src=logo;img.alt=settings.branding.logoAlt||'Nasser Apps';img.style.cssText='display:block;width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain;border-radius:inherit';img.onerror=()=>node.innerHTML=node.dataset.defaultBrandMarkup;node.replaceChildren(img);}else node.innerHTML=node.dataset.defaultBrandMarkup;});}
+function updateProjectThemeControls(){const dark=document.documentElement.getAttribute('data-theme')==='dark';const icon=dark?'sun':'moon';const label=dark?'التبديل إلى الوضع النهاري':'التبديل إلى الوضع الليلي';for(const id of ['themeToggleIcon','drawerThemeIcon','footerThemeIcon'])$(id)?.setAttribute('data-lucide-icon',icon);for(const id of ['themeToggleBtn','drawerThemeBtn','footerThemeBtn']){const b=$(id);if(b){b.setAttribute('aria-label',label);b.title=label;}}const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=dark?'#07090D':'#F5F7FA';hydrateLucideIcons(document);}
+function toggleProjectTheme(){if(!state.allowThemeSwitch)return;const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);localStorage.setItem('nasser_apps_theme_v1',next);updateProjectThemeControls();}
+\nfunction projectCard(project, featured=false) {
   const title = state.lang === 'en' && project.name_en ? project.name_en : project.name;
   const desc = state.lang === 'en' && project.short_description_en ? project.short_description_en : project.short_description;
   const tech = Array.isArray(project.technologies) ? project.technologies.slice(0,4) : [];
@@ -66,7 +69,7 @@ async function loadProjects(){
     ]);
     state.projects=Array.isArray(projects)?projects:[];
     const raw=Array.isArray(settings)&&settings[0]?.settings;
-    if(raw){const normalized=normalizePlatformSettings(raw);applyPlatformDesignToElement(document.documentElement,normalized,document.documentElement.getAttribute('data-theme')||'dark',{lang:state.lang,doc:document});}
+    if(raw){const normalized=normalizePlatformSettings(raw);state.allowThemeSwitch=normalized.theme?.allowPublicThemeSwitch!==false;applyPlatformDesignToElement(document.documentElement,normalized,document.documentElement.getAttribute('data-theme')||'dark',{lang:state.lang,doc:document});applyProjectBranding(normalized);}
     render();
   } catch(err) {
     $('projectResultCount').textContent='تعذر تحميل المشاريع';
@@ -82,7 +85,7 @@ document.addEventListener('click',e=>{
   const detail=e.target.closest('[data-project-details]');if(detail){const panel=$('projectDetails-'+detail.dataset.projectDetails);panel?.classList.toggle('hidden');return;}
   const floating=e.target.closest('[data-project-float]');if(floating){const panel=$('projectDetails-'+floating.dataset.projectFloat);if(panel)panel.classList.remove('hidden');}
 });
-document.querySelectorAll('#themeToggleBtn,#drawerThemeBtn,#footerThemeBtn').forEach(btn=>btn?.addEventListener('click',()=>{const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);localStorage.setItem('nasser_apps_theme_v1',next);}));
+document.querySelectorAll('#themeToggleBtn,#drawerThemeBtn,#footerThemeBtn').forEach(btn=>btn?.addEventListener('click',toggleProjectTheme));
 document.querySelectorAll('#langToggleBtn,#drawerLangBtn').forEach(btn=>btn?.addEventListener('click',()=>{state.lang=state.lang==='ar'?'en':'ar';localStorage.setItem('nasser_apps_lang_v1',state.lang);document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';render();}));
 const menu=$('mobileMenuToggle'),drawer=$('mobileNavDrawer'),backdrop=$('mobileNavBackdrop');
 menu?.addEventListener('click',()=>{drawer?.classList.add('is-open');backdrop?.classList.remove('hidden');menu.setAttribute('aria-expanded','true');});
@@ -91,4 +94,4 @@ $('mobileNavCloseBtn')?.addEventListener('click',closeDrawer);backdrop?.addEvent
 drawer?.querySelectorAll('[data-drawer-link]').forEach(a=>a.addEventListener('click',closeDrawer));
 document.getElementById('heroQuickSearchForm')?.addEventListener('submit',event=>{event.preventDefault();const q=document.getElementById('heroQuickSearchInput')?.value||'';state.query=q;document.getElementById('projectSearch').value=q;render();document.getElementById('projectLibrary').scrollIntoView({behavior:'smooth'});});
 document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';
-loadProjects();
+updateProjectThemeControls();\nloadProjects();
