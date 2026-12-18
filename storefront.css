@@ -4087,7 +4087,7 @@ dialog#lightboxDialog {
   background:
     radial-gradient(ellipse at 82% 12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 38%),
     radial-gradient(ellipse at 8% 88%, rgba(255,255,255,.035), transparent 42%),
-    var(--page-bg);
+    var(--bg);
 }
 
 .hero-stage-wash {
@@ -4500,7 +4500,7 @@ html[dir="rtl"] .hero h1 {
   align-items: center;
   background:
     radial-gradient(ellipse at 82% 12%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 36%),
-    linear-gradient(180deg, color-mix(in srgb, var(--page-bg) 96%, var(--surface)) 0%, var(--page-bg) 100%);
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 96%, var(--surface)) 0%, var(--bg) 100%);
 }
 
 .hero-grid {
@@ -4855,12 +4855,7 @@ html[data-theme="light"] {
 }
 
 .hero {
-  background: var(--page-bg) !important;
-}
-
-.hero-stage-wash {
-  background: none !important;
-  opacity: 0 !important;
+  background: var(--bg);
 }
 
 .btn-primary,
@@ -5369,3 +5364,1255 @@ html[data-theme="light"] {
 @media (max-width: 720px) {
   .app-card { border-radius: 12px; }
 }
+
+/* ==========================================================================
+   NASSER APPS — PREMIUM ANIMATED DESKTOP HERO REDESIGN
+   Strictly uses platform tokens (--bg, --surface, --accent, --text, --border).
+   ========================================================================== */
+.hero {
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+  padding-block: clamp(28px, 3.4vw, 48px) clamp(26px, 3.2vw, 44px);
+  border-bottom: 1px solid var(--border);
+  overflow: clip;
+}
+
+.hero-stage-wash {
+  opacity: 0.96;
+  background:
+    radial-gradient(ellipse 52% 62% at 22% 48%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%),
+    radial-gradient(ellipse 46% 52% at 84% 18%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%);
+}
+
+html[dir="ltr"] .hero-stage-wash {
+  background:
+    radial-gradient(ellipse 52% 62% at 78% 48%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%),
+    radial-gradient(ellipse 46% 52% at 16% 18%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%);
+}
+
+.hero-grid-lines {
+  opacity: 0.12;
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, #000 35%, transparent 100%);
+}
+
+.hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: center;
+}
+
+@media (min-width: 980px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  }
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.hero-kicker-brand {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.hero-kicker-bolt {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.1vw, 3.45rem);
+  font-weight: var(--heading-weight, 800);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  max-width: 17ch;
+  overflow-wrap: break-word;
+}
+
+html[dir="rtl"] .hero h1 {
+  letter-spacing: 0;
+  line-height: 1.24;
+}
+
+.hero h1 .hero-accent-text {
+  color: var(--accent);
+  display: inline;
+  text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+html[data-theme="light"] .hero h1 .hero-accent-text {
+  text-shadow: none;
+}
+
+.hero-desc {
+  margin: 14px 0 0;
+  max-width: 56ch;
+  color: var(--text-2);
+  font-size: clamp(14.5px, 1.25vw, 17px);
+  line-height: 1.78;
+}
+
+.hero-search-form {
+  position: relative;
+  z-index: 4;
+  margin-top: 22px;
+  width: 100%;
+  max-width: 580px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  padding-inline-start: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+html[data-theme="light"] .hero-search-form {
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+}
+
+.hero-search-form:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 14px 34px rgba(0, 0, 0, 0.18);
+}
+
+.hero-search-icon {
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hero-search-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14.5px;
+  padding: 8px 4px;
+}
+
+.hero-search-form input::placeholder {
+  color: var(--muted);
+}
+
+.hero-search-submit {
+  border-radius: 999px;
+  min-height: 44px;
+  padding-inline: 18px;
+  flex-shrink: 0;
+}
+
+/* Hero Category Filter Strip */
+.hero-categories-wrap {
+  margin-top: 16px;
+  max-width: 600px;
+}
+
+.hero-categories-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.18s var(--ease-out), background-color 0.18s var(--ease-out), color 0.18s var(--ease-out), transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+
+.hero-cat-chip:hover {
+  border-color: var(--accent-border);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.hero-cat-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-border), 0 8px 20px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.hero-cat-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  color: currentColor;
+  opacity: 0.9;
+}
+
+/* Compact inline metrics strip */
+.hero-meta-strip {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.hero-stat-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hero-stat-inline strong {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.hero-meta-dot {
+  opacity: 0.45;
+}
+
+.hero-stat-pulse {
+  color: var(--text-2);
+  max-width: 280px;
+}
+
+.hero-stat-pulse .mono {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   DESKTOP / TABLET 3D SMARTPHONE STAGE, GLOWING WAVES & FLOATING APPS
+   ========================================================================== */
+.hero-visual {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 18px 8px;
+}
+
+.hero-phone-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  perspective: 1200px;
+}
+
+.hero-ambient-glow {
+  position: absolute;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 26%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 10%, transparent) 44%,
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+  animation: heroAmbientPulse 6.5s ease-in-out infinite;
+}
+
+html[data-theme="light"] .hero-ambient-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 18%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 6%, transparent) 46%,
+    transparent 72%
+  );
+}
+
+.hero-wave-rings {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-dotted-orbit {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hero-dotted-orbit.is-outer {
+  width: 92%;
+  height: 92%;
+  border: 2px dotted color-mix(in srgb, var(--accent) 36%, transparent);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 26%, transparent));
+  animation: heroWaveSpin 44s linear infinite;
+}
+
+.hero-dotted-orbit.is-inner {
+  width: 74%;
+  height: 74%;
+  border: 2px dotted color-mix(in srgb, var(--accent) 28%, transparent);
+  animation: heroWaveSpinReverse 32s linear infinite;
+}
+
+.hero-orbital-glow-wave {
+  position: absolute;
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 215deg,
+    color-mix(in srgb, var(--accent) 22%, transparent) 265deg,
+    var(--accent) 320deg,
+    color-mix(in srgb, var(--accent) 18%, transparent) 348deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 55%, transparent));
+  opacity: 0.78;
+  will-change: transform;
+  animation: heroWaveSpin 10s linear infinite;
+}
+
+html[data-theme="light"] .hero-orbital-glow-wave {
+  opacity: 0.56;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 35%, transparent));
+}
+
+.hero-wave-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--accent) 6%, transparent);
+  will-change: transform, opacity;
+}
+
+.hero-wave-ring.is-ring-1 {
+  width: 64%;
+  height: 64%;
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+  animation: heroWavePulse 5.2s ease-in-out infinite;
+}
+
+.hero-wave-ring.is-ring-2 {
+  width: 80%;
+  height: 80%;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  animation: heroWaveSpin 28s linear infinite;
+}
+
+.hero-wave-ring.is-ring-3 {
+  width: 98%;
+  height: 98%;
+  border-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  animation: heroWavePulse 6.8s ease-in-out infinite reverse;
+}
+
+.hero-energy-arc {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.hero-energy-arc.is-arc-1 {
+  width: 88%;
+  height: 36%;
+  bottom: 12%;
+  border-bottom: 2.5px solid var(--accent);
+  border-inline-start: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--accent) 48%, transparent));
+  transform: rotate(-8deg);
+  opacity: 0.9;
+  z-index: 4;
+  animation: heroArcFloat 5.8s ease-in-out infinite;
+}
+
+.hero-energy-arc.is-arc-2 {
+  width: 78%;
+  height: 30%;
+  top: 15%;
+  border-top: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-inline-end: 1.5px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  transform: rotate(10deg);
+  opacity: 0.65;
+  animation: heroArcFloatAlt 7s ease-in-out infinite;
+}
+
+html[data-theme="light"] .hero-energy-arc.is-arc-1 {
+  opacity: 0.78;
+  filter: drop-shadow(0 3px 8px color-mix(in srgb, var(--accent) 34%, transparent));
+}
+
+/* 3D Smartphone Frame */
+.hero-phone-tilt {
+  position: relative;
+  z-index: 3;
+  opacity: 1;
+  visibility: visible;
+  --phone-base-ry: 9deg;
+  --phone-base-rx: 2.5deg;
+  --phone-base-rz: -3deg;
+  transform:
+    rotateY(calc(var(--phone-base-ry) + var(--hero-tilt-y, 0deg)))
+    rotateX(calc(var(--phone-base-rx) + var(--hero-tilt-x, 0deg)))
+    rotateZ(var(--phone-base-rz));
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+html[dir="ltr"] .hero-phone-tilt {
+  --phone-base-ry: -9deg;
+  --phone-base-rz: 3deg;
+}
+
+.hero-phone-float {
+  opacity: 1;
+  visibility: visible;
+  will-change: transform;
+  animation: heroPhoneFloat 6.6s ease-in-out infinite;
+}
+
+.hero-phone-device {
+  position: relative;
+  opacity: 1;
+  visibility: visible;
+  width: clamp(196px, 16vw, 212px);
+  aspect-ratio: 9 / 19;
+  border-radius: 34px;
+  padding: 8px;
+  background: linear-gradient(155deg, #2b384d 0%, #101722 45%, #070a0f 100%);
+  box-shadow:
+    0 30px 62px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 0 40px color-mix(in srgb, var(--accent) 20%, transparent),
+    inset 0 1px 1px rgba(255, 255, 255, 0.24);
+}
+
+html[data-theme="light"] .hero-phone-device {
+  background: linear-gradient(155deg, #334155 0%, #131b29 48%, #090d14 100%);
+  box-shadow:
+    0 28px 56px rgba(15, 23, 42, 0.26),
+    0 0 0 1px rgba(15, 23, 42, 0.2),
+    0 0 36px color-mix(in srgb, var(--accent) 16%, transparent),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28);
+}
+
+.hero-phone-btn {
+  position: absolute;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
+}
+
+.hero-phone-btn.is-vol-up {
+  inset-inline-start: -3px;
+  top: 22%;
+  height: 32px;
+}
+
+.hero-phone-btn.is-vol-down {
+  inset-inline-start: -3px;
+  top: 30%;
+  height: 32px;
+}
+
+.hero-phone-btn.is-power {
+  inset-inline-end: -3px;
+  top: 26%;
+  height: 46px;
+}
+
+.hero-phone-bezel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 30px;
+  background: #06090f;
+  padding: 2px;
+  overflow: hidden;
+}
+
+.hero-phone-notch {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: 74px;
+  height: 19px;
+  border-radius: 999px;
+  background: #04060a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 10px;
+}
+
+.hero-phone-speaker {
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.hero-phone-camera {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #38bdf8, #0b1628 70%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hero-phone-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(168deg, #0b1622 0%, #070b11 65%, #09131c 100%);
+}
+
+.hero-phone-topbar {
+  position: relative;
+  z-index: 5;
+  padding: 36px 14px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(5, 9, 15, 0.84) 0%, rgba(5, 9, 15, 0.36) 72%, transparent 100%);
+  pointer-events: none;
+}
+
+.hero-phone-brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.hero-phone-brand-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.08));
+  border: 1px solid color-mix(in srgb, var(--accent) 46%, transparent);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.hero-phone-brand-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hero-phone-brand-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f4f7fb;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-phone-signal-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, rgba(0, 0, 0, 0.45));
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hero-phone-screen-viewport {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.hero-phone-screen-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.hero-phone-default-ui {
+  width: 100%;
+  height: 100%;
+  padding: 64px 14px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 11px;
+  color: #f4f7fb;
+  background:
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 62%),
+    linear-gradient(170deg, #0d1926 0%, #070b11 72%);
+}
+
+.hero-phone-default-emblem {
+  width: 58px;
+  height: 58px;
+  border-radius: 17px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 26%, #111c2b), #0b131e);
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38), 0 0 24px color-mix(in srgb, var(--accent) 24%, transparent);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  overflow: hidden;
+}
+
+.hero-phone-default-emblem img {
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+}
+
+.hero-phone-default-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.hero-phone-default-sub {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #a5b4c8;
+  max-width: 18ch;
+}
+
+.hero-phone-default-pill {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.04));
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.hero-phone-glass-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 56%);
+}
+
+.hero-phone-home-bar {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: 82px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.36);
+  pointer-events: none;
+}
+
+/* Floating Most-Viewed App Icons */
+.hero-floating-apps {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.hero-float-slot {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: heroFloatEntrance 0.65s var(--ease-out) var(--enter-delay, 0ms) backwards;
+}
+
+.hero-float-slot:hover,
+.hero-float-slot:focus-within {
+  z-index: 9;
+}
+
+.hero-float-app {
+  position: relative;
+  pointer-events: auto;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  border-radius: 19px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-strong));
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.28),
+    0 0 22px color-mix(in srgb, var(--accent) 12%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  will-change: transform;
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), scale 0.2s var(--ease-out);
+  animation: heroIconFloat var(--float-dur, 5.8s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+html[data-theme="light"] .hero-float-app {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow:
+    0 14px 28px rgba(15, 23, 42, 0.12),
+    0 0 18px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.hero-float-app:hover,
+.hero-float-app:focus-visible {
+  z-index: 9;
+  border-color: var(--accent);
+  scale: 1.09;
+  animation-play-state: paused;
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.36),
+    0 0 28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.hero-float-app-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface-subtle);
+}
+
+.hero-float-app-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-float-tooltip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translate3d(-50%, 6px, 0);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--elevated);
+  border: 1px solid var(--accent-border);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+}
+
+.hero-float-slot:hover .hero-float-tooltip,
+.hero-float-app:hover .hero-float-tooltip,
+.hero-float-app:focus-visible .hero-float-tooltip {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+
+/* 6 balanced non-overlapping orbital slots around the smartphone */
+.hero-float-slot.is-slot-0 {
+  top: 10%;
+  inset-inline-start: 4%;
+  --float-dur: 5.5s;
+  --float-delay: 0s;
+  --enter-delay: 80ms;
+}
+
+.hero-float-slot.is-slot-1 {
+  top: 14%;
+  inset-inline-end: 3%;
+  --float-dur: 6.3s;
+  --float-delay: -1.6s;
+  --enter-delay: 160ms;
+}
+
+.hero-float-slot.is-slot-2 {
+  top: 46%;
+  inset-inline-start: 0%;
+  --float-dur: 5.9s;
+  --float-delay: -2.8s;
+  --enter-delay: 240ms;
+}
+
+.hero-float-slot.is-slot-3 {
+  top: 47%;
+  inset-inline-end: 0%;
+  --float-dur: 6.7s;
+  --float-delay: -0.9s;
+  --enter-delay: 320ms;
+}
+
+.hero-float-slot.is-slot-4 {
+  bottom: 11%;
+  inset-inline-start: 7%;
+  --float-dur: 6.1s;
+  --float-delay: -3.5s;
+  --enter-delay: 400ms;
+}
+
+.hero-float-slot.is-slot-5 {
+  bottom: 12%;
+  inset-inline-end: 6%;
+  --float-dur: 5.7s;
+  --float-delay: -2.1s;
+  --enter-delay: 480ms;
+}
+
+/* GPU-composited Keyframes */
+@keyframes heroPhoneFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotate(0.6deg);
+  }
+}
+
+@keyframes heroIconFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes heroFloatEntrance {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes heroAmbientPulse {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes heroWavePulse {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes heroWaveSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes heroWaveSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes heroArcFloat {
+  0%, 100% {
+    transform: rotate(-8deg) scale(0.98);
+    opacity: 0.78;
+  }
+  50% {
+    transform: rotate(-5deg) scale(1.02);
+    opacity: 1;
+  }
+}
+
+@keyframes heroArcFloatAlt {
+  0%, 100% {
+    transform: rotate(10deg) scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: rotate(6deg) scale(0.97);
+    opacity: 0.8;
+  }
+}
+
+/* Pause continuous hero animations when scrolled offscreen */
+.hero.is-offscreen .hero-ambient-glow,
+.hero.is-offscreen .hero-dotted-orbit,
+.hero.is-offscreen .hero-orbital-glow-wave,
+.hero.is-offscreen .hero-wave-ring,
+.hero.is-offscreen .hero-energy-arc,
+.hero.is-offscreen .hero-phone-float,
+.hero.is-offscreen .hero-float-slot,
+.hero.is-offscreen .hero-float-app {
+  animation-play-state: paused !important;
+}
+
+/* Intermediate Desktop (980px - 1140px) */
+@media (max-width: 1140px) and (min-width: 980px) {
+  .hero-phone-stage {
+    max-width: 400px;
+    aspect-ratio: 1 / 1;
+  }
+  .hero-phone-device {
+    width: 176px;
+    border-radius: 30px;
+    padding: 7px;
+  }
+  .hero-phone-bezel {
+    border-radius: 24px;
+  }
+  .hero-phone-screen {
+    border-radius: 22px;
+  }
+  .hero-phone-notch {
+    width: 62px;
+    height: 16px;
+    top: 8px;
+  }
+  .hero-phone-topbar {
+    padding: 29px 10px 8px;
+    gap: 6px;
+  }
+  .hero-phone-brand-chip {
+    gap: 5px;
+  }
+  .hero-phone-brand-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .hero-phone-brand-name {
+    font-size: 10px;
+  }
+  .hero-phone-signal-badge {
+    font-size: 8.5px;
+    padding: 2px 6px;
+  }
+  .hero-float-slot {
+    width: 54px;
+    height: 54px;
+  }
+  .hero-float-app {
+    border-radius: 15px;
+    padding: 6px;
+  }
+}
+
+/* Tablet (768px - 979px): Reduced orbital effects and fewer floating icons (max 3) */
+@media (max-width: 979px) and (min-width: 768px) {
+  .hero-visual {
+    min-height: 0;
+    padding: 12px 0 4px;
+  }
+  .hero-phone-stage {
+    max-width: 390px;
+    aspect-ratio: 1 / 1;
+  }
+  .hero-phone-device {
+    width: 174px;
+    border-radius: 30px;
+    padding: 7px;
+  }
+  .hero-phone-bezel {
+    border-radius: 24px;
+  }
+  .hero-phone-screen {
+    border-radius: 22px;
+  }
+  .hero-phone-notch {
+    width: 62px;
+    height: 16px;
+    top: 8px;
+  }
+  .hero-phone-topbar {
+    padding: 29px 10px 8px;
+    gap: 6px;
+  }
+  .hero-phone-brand-chip {
+    gap: 5px;
+  }
+  .hero-phone-brand-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .hero-phone-brand-name {
+    font-size: 10px;
+  }
+  .hero-phone-signal-badge {
+    font-size: 8.5px;
+    padding: 2px 6px;
+  }
+  .hero-phone-tilt {
+    transform: rotateY(6deg) rotateZ(-2.5deg);
+  }
+  html[dir="ltr"] .hero-phone-tilt {
+    transform: rotateY(-6deg) rotateZ(2.5deg);
+  }
+  .hero-float-slot {
+    width: 52px;
+    height: 52px;
+  }
+  .hero-float-app {
+    border-radius: 15px;
+    padding: 6px;
+  }
+  #heroFloatingApps .hero-float-slot:nth-child(n+4) {
+    display: none;
+  }
+  .hero-dotted-orbit.is-outer,
+  .hero-orbital-glow-wave,
+  .hero-wave-ring.is-ring-3,
+  .hero-energy-arc.is-arc-2 {
+    display: none;
+  }
+}
+
+/* Mobile (< 768px): Compact static smartphone preview, no large orbital animation or floating clutter */
+@media (max-width: 767px) {
+  .hero {
+    padding-block: 20px 18px;
+  }
+  .hero-grid {
+    gap: 14px;
+  }
+  .hero-visual {
+    min-height: auto;
+    padding: 2px 0 0;
+  }
+  .hero-phone-stage {
+    max-width: 200px;
+    aspect-ratio: auto;
+    padding-block: 2px;
+  }
+  .hero-wave-rings,
+  #heroFloatingApps {
+    display: none !important;
+  }
+  .hero-ambient-glow {
+    width: 100%;
+    height: 100%;
+    animation: none !important;
+    opacity: 0.55;
+  }
+  .hero-phone-tilt {
+    transform: none !important;
+    transition: none !important;
+  }
+  html[dir="ltr"] .hero-phone-tilt {
+    transform: none !important;
+  }
+  .hero-phone-float {
+    animation: none !important;
+  }
+  .hero-phone-device {
+    width: 154px;
+    border-radius: 26px;
+    padding: 6px;
+    box-shadow:
+      0 16px 34px rgba(0, 0, 0, 0.34),
+      0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 0 20px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .hero-phone-bezel {
+    border-radius: 22px;
+  }
+  .hero-phone-screen {
+    border-radius: 20px;
+  }
+  .hero-phone-notch {
+    width: 56px;
+    height: 14px;
+    top: 8px;
+  }
+  .hero-phone-topbar {
+    padding: 25px 8px 6px;
+    gap: 4px;
+  }
+  .hero-phone-brand-chip {
+    gap: 4px;
+  }
+  .hero-phone-brand-icon {
+    width: 17px;
+    height: 17px;
+  }
+  .hero-phone-brand-name {
+    font-size: 9px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero-phone-signal-badge {
+    font-size: 7.5px;
+    padding: 1.5px 5px;
+    flex-shrink: 0;
+  }
+  .hero-phone-default-ui {
+    padding: 52px 12px 18px;
+    gap: 8px;
+  }
+  .hero-phone-default-emblem {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .hero-phone-default-title {
+    font-size: 14px;
+  }
+  .hero-phone-default-sub {
+    font-size: 10.5px;
+  }
+  .hero-phone-default-pill {
+    font-size: 9.5px;
+    padding: 4px 8px;
+  }
+  .hero-categories-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .hero-categories-list::-webkit-scrollbar {
+    display: none;
+  }
+  .hero-cat-chip {
+    flex-shrink: 0;
+  }
+  .hero-meta-pulse-sep,
+  .hero-stat-pulse {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ambient-glow,
+  .hero-dotted-orbit,
+  .hero-orbital-glow-wave,
+  .hero-wave-ring,
+  .hero-energy-arc,
+  .hero-phone-float,
+  .hero-float-slot,
+  .hero-float-app {
+    animation: none !important;
+  }
+  .hero-phone-tilt,
+  .hero-floating-apps,
+  .hero-float-app,
+  .hero-cat-chip,
+  .hero-search-form {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+

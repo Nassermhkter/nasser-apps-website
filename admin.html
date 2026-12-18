@@ -1321,28 +1321,13 @@
               <span class="panel-count">Live Design Engine</span>
             </div>
 
-            <section class="form-section" aria-labelledby="platformBrandingTitle">
-              <h3 id="platformBrandingTitle">هوية المنصة والشعار</h3>
-              <p class="muted">ارفع شعار Nasser Apps ليظهر في واجهة المتجر ولوحة الإدارة وصفحة الدخول.</p>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="platformLogoInput">شعار المنصة (PNG / JPG / WEBP — حتى 2MB)</label>
-                  <input id="platformLogoInput" type="file" accept="image/png,image/jpeg,image/webp">
-                </div>
-                <div class="field">
-                  <label>معاينة الشعار</label>
-                  <div id="platformLogoPreview" class="platform-logo-preview">لم يتم رفع شعار مخصص بعد</div>
-                </div>
-              </div>
-              <div id="platformLogoStatus" class="alert hidden" role="status"></div>
-            </section>
 
             <div class="design-control-layout">
               <div class="design-controls-col">
                 <div id="designControlTabs" class="design-subtabs" role="tablist" aria-label="أقسام التحكم بالتصميم">
                   <button type="button" class="design-subtab active" data-design-tab="colors" role="tab" aria-selected="true">الألوان</button>
                   <button type="button" class="design-subtab" data-design-tab="theme" role="tab" aria-selected="false">المظهر العام</button>
-                  <button type="button" class="design-subtab" data-design-tab="branding" role="tab" aria-selected="false">هوية المنصة</button>
+                  <button type="button" class="design-subtab" data-design-tab="branding" role="tab" aria-selected="false">هوية المنصة وشاشة الهاتف</button>
                   <button type="button" class="design-subtab" data-design-tab="fonts" role="tab" aria-selected="false">الخطوط</button>
                   <button type="button" class="design-subtab" data-design-tab="sections" role="tab" aria-selected="false">الأقسام</button>
                   <button type="button" class="design-subtab" data-design-tab="components" role="tab" aria-selected="false">المكونات</button>
@@ -1393,15 +1378,53 @@
                   </label>
                 </div>
 
-                <!-- Platform branding -->
+                <!-- Platform branding & Hero Smartphone Screen -->
                 <div id="designPanel-branding" class="design-subpanel hidden">
-                  <div class="field">
-                    <label for="platformLogoInput">شعار المنصة</label>
-                    <p style="margin:0 0 10px;font-size:12px;color:var(--muted)">ارفع شعار المتجر بصيغة PNG أو JPG أو WEBP. سيظهر في رأس المتجر والقائمة الجانبية والتذييل.</p>
-                    <div id="platformLogoPreview" class="brand-mark" data-platform-brand-mark style="width:88px;height:88px;margin-bottom:12px;display:grid;place-items:center">N</div>
-                    <input id="platformLogoInput" type="file" accept="image/png,image/jpeg,image/webp">
-                    <small id="platformLogoStatus" class="form-hint">الحد الأقصى 2MB. استخدم صورة مربعة أو شفافة للحصول على أفضل نتيجة.</small>
-                    <button id="removePlatformLogoBtn" type="button" class="btn btn-secondary btn-sm" style="margin-top:10px">إزالة الشعار المخصص</button>
+                  <div class="branding-admin-grid">
+                    <div class="branding-admin-card">
+                      <div class="branding-admin-head">
+                        <strong>شعار المنصة (Platform Logo)</strong>
+                        <small>يظهر في رأس المتجر والقائمة الجانبية ولوحة الإدارة والهاتف ثلاثي الأبعاد.</small>
+                      </div>
+                      <div class="branding-logo-row">
+                        <div id="platformLogoPreview" class="platform-logo-preview">N</div>
+                        <div class="branding-admin-controls">
+                          <label for="platformLogoInput" class="sr-only">رفع شعار المنصة</label>
+                          <input id="platformLogoInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+                          <small class="form-hint">PNG أو JPG أو WEBP — بحد أقصى 2MB (يفضّل صورة مربعة بخلفية شفافة).</small>
+                          <div class="branding-admin-actions">
+                            <button id="removePlatformLogoBtn" type="button" class="btn btn-secondary btn-sm">إزالة الشعار المخصص</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div id="platformLogoStatus" class="alert hidden" role="status" style="margin-top:10px;margin-bottom:0"></div>
+                    </div>
+
+                    <div class="branding-admin-card hero-phone-admin-card">
+                      <div class="branding-admin-head">
+                        <strong>صورة شاشة الهاتف في الواجهة الرئيسية (Hero Screen)</strong>
+                        <small>تحكم مباشر بالصورة المعروضة داخل الهاتف ثلاثي الأبعاد في القسم الرئيسي لسطح المكتب.</small>
+                      </div>
+                      <div class="hero-phone-admin-stage">
+                        <div class="hero-phone-mini-frame" aria-label="معاينة شاشة الهاتف في الواجهة الرئيسية">
+                          <div class="hero-phone-mini-notch" aria-hidden="true"></div>
+                          <div id="heroPhoneImagePreview" class="hero-phone-mini-screen"></div>
+                        </div>
+                        <div class="branding-admin-controls">
+                          <input id="heroPhoneImageInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden">
+                          <div class="branding-admin-actions">
+                            <button id="heroPhoneSelectBtn" type="button" class="btn btn-secondary btn-sm">اختيار / استبدال الصورة</button>
+                            <button id="removeHeroPhoneImageBtn" type="button" class="btn btn-danger btn-sm">استعادة الشاشة الافتراضية</button>
+                          </div>
+                          <small class="form-hint">PNG أو JPG أو WEBP حتى 5MB — يتم ضغطها وتحسينها تلقائياً (WebP حتى 900×1800) لضمان سرعة التحميل.</small>
+                          <div class="field" style="margin-top:10px;margin-bottom:0">
+                            <label for="heroPhoneImageAltInput" style="font-size:12px">وصف الصورة (Alt Text)</label>
+                            <input id="heroPhoneImageAltInput" type="text" maxlength="120" placeholder="معاينة تطبيقات Nasser Apps">
+                          </div>
+                        </div>
+                      </div>
+                      <div id="heroPhoneImageStatus" class="alert hidden" role="status" style="margin-top:10px;margin-bottom:0"></div>
+                    </div>
                   </div>
                 </div>
 

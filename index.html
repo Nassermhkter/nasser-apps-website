@@ -203,67 +203,121 @@
   <div class="container hero-grid">
     <div class="hero-copy">
       <div class="hero-kicker">
-        <span data-lucide-icon="sparkles" data-lucide-size="14"></span>
-        <span id="heroOwnerName">Nasser Mokhter</span>
+        <span class="hero-kicker-brand">Nasser Apps</span>
+        <span class="hero-kicker-bolt" data-lucide-icon="zap" data-lucide-size="13"></span>
         <span aria-hidden="true">·</span>
-        <span data-i18n="heroBadge">المتجر الرسمي للمطور</span>
+        <span id="heroOwnerName">Nasser Mokhter</span>
       </div>
 
-      <h1 data-i18n="heroHeadline" data-design-title>برمجيات مصممة بعناية، وإصدارات رسمية مباشرة.</h1>
+      <h1 data-design-title>
+        <span data-i18n="heroHeadlinePrefix">اكتشف أفضل</span>
+        <span class="hero-accent-text" data-i18n="heroHeadlineAccent">التطبيقات</span>
+        <span data-i18n="heroHeadlineSuffix">لجهازك الأندرويد</span>
+      </h1>
 
       <p class="hero-desc" data-i18n="heroDesc" data-design-description>
         منصة Nasser Apps الرسمية لاستعراض وتنزيل تطبيقات ومشاريع ناصر البرمجية بحزم موثقة، مواصفات واضحة، وسجل تحديثات مستمر.
       </p>
 
       <form class="hero-search-form" id="heroQuickSearchForm" role="search" data-design-section="search">
-        <span data-lucide-icon="search" data-lucide-size="17"></span>
+        <span class="hero-search-icon" data-lucide-icon="search" data-lucide-size="18"></span>
         <input id="heroQuickSearchInput" type="search" data-i18n-placeholder="heroSearchPlaceholder" placeholder="ابحث عن تطبيق، تصنيف، أو منصة..." aria-label="بحث في المتجر">
         <button type="submit" class="btn btn-primary btn-sm hero-search-submit" data-i18n="searchBtn">بحث</button>
       </form>
 
-      <div class="hero-actions">
-        <a href="#apps" class="btn btn-primary btn-hero-primary">
-          <span data-lucide-icon="layout-grid" data-lucide-size="16"></span>
-          <span data-i18n="navExploreCta">استكشف التطبيقات</span>
-        </a>
-        <a href="#developer" class="btn btn-secondary btn-hero-ghost">
-          <span data-lucide-icon="user" data-lucide-size="16"></span>
-          <span data-i18n="navDeveloper">عن المطور</span>
-        </a>
-      </div>
-    </div>
-
-    <aside class="hero-panel" aria-label="Ecosystem overview">
-      <div class="hero-panel-top">
-        <span class="hero-panel-title" data-i18n="heroPanelTitle">المتجر الرسمي للمطور</span>
-        <span class="hero-panel-tag">
-          <span data-lucide-icon="shield-check" data-lucide-size="14"></span>
-          <span data-i18n="heroPanelTag">حزم رسمية مباشرة</span>
-        </span>
+      <div class="hero-categories-wrap" data-design-section="categoryFilters">
+        <div id="heroCategoryFilters" class="hero-categories-list" role="tablist" aria-label="تصفية التطبيقات حسب التصنيف"></div>
       </div>
 
-      <div id="heroSpotlightMount"></div>
-
-      <div class="hero-metrics">
-        <div class="hero-metric">
+      <div class="hero-meta-strip">
+        <div class="hero-stat-inline">
           <strong id="appCount" class="tabular">...</strong>
           <span data-i18n="metricApps">تطبيقاً منشوراً</span>
         </div>
-        <div class="hero-metric">
+        <span class="hero-meta-dot" aria-hidden="true">·</span>
+        <div class="hero-stat-inline">
           <strong id="categoryCount" class="tabular">...</strong>
           <span data-i18n="metricCategories">تصنيفاً</span>
         </div>
-        <div class="hero-metric">
+        <span class="hero-meta-dot" aria-hidden="true">·</span>
+        <div class="hero-stat-inline">
           <strong id="featuredCount" class="tabular">...</strong>
           <span data-i18n="metricFeatured">أعمال مميزة</span>
         </div>
+        <span class="hero-meta-dot hero-meta-pulse-sep" aria-hidden="true">·</span>
+        <div class="hero-stat-inline hero-stat-pulse">
+          <span class="hero-pulse-dot" aria-hidden="true"></span>
+          <span id="heroLatestReleaseNote" class="mono" data-i18n="heroLatestPulseDefault">مزامنة مباشرة مع الكتالوج</span>
+        </div>
       </div>
+    </div>
 
-      <div class="hero-panel-foot">
-        <span class="hero-panel-foot-label" data-i18n="heroLatestPulseLabel">آخر تحديث موثق</span>
-        <span id="heroLatestReleaseNote" class="hero-panel-foot-val mono" data-i18n="heroLatestPulseDefault">مزامنة مباشرة مع الكتالوج</span>
+    <div class="hero-visual" aria-label="معاينة المنصة وأكثر التطبيقات مشاهدة">
+      <div class="hero-phone-stage">
+        <div class="hero-ambient-glow" aria-hidden="true"></div>
+        <div class="hero-wave-rings" aria-hidden="true">
+          <span class="hero-dotted-orbit is-outer"></span>
+          <span class="hero-dotted-orbit is-inner"></span>
+          <span class="hero-orbital-glow-wave"></span>
+          <span class="hero-wave-ring is-ring-1"></span>
+          <span class="hero-wave-ring is-ring-2"></span>
+          <span class="hero-wave-ring is-ring-3"></span>
+          <span class="hero-energy-arc is-arc-1"></span>
+          <span class="hero-energy-arc is-arc-2"></span>
+        </div>
+
+        <div id="heroFloatingApps" class="hero-floating-apps" aria-label="التطبيقات الأكثر مشاهدة"></div>
+
+        <div class="hero-phone-tilt" id="heroPhoneTilt">
+          <div class="hero-phone-float">
+            <div class="hero-phone-device">
+              <span class="hero-phone-btn is-vol-up" aria-hidden="true"></span>
+              <span class="hero-phone-btn is-vol-down" aria-hidden="true"></span>
+              <span class="hero-phone-btn is-power" aria-hidden="true"></span>
+
+              <div class="hero-phone-bezel">
+                <div class="hero-phone-notch" aria-hidden="true">
+                  <span class="hero-phone-speaker"></span>
+                  <span class="hero-phone-camera"></span>
+                </div>
+
+                <div class="hero-phone-screen">
+                  <div class="hero-phone-topbar" aria-hidden="true">
+                    <span class="hero-phone-brand-chip">
+                      <span class="hero-phone-brand-icon" data-platform-brand-mark>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </span>
+                      <span class="hero-phone-brand-name">Nasser Apps</span>
+                    </span>
+                    <span class="hero-phone-signal-badge" data-i18n="heroPhoneBadge">رسمي</span>
+                  </div>
+
+                  <div id="heroPhoneScreenViewport" class="hero-phone-screen-viewport">
+                    <div class="hero-phone-default-ui">
+                      <div class="hero-phone-default-emblem">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </div>
+                      <div class="hero-phone-default-title">Nasser Apps</div>
+                      <div class="hero-phone-default-sub" data-i18n="heroPhoneDefaultTagline">تطبيقات أندرويد آمنة ومحدثة</div>
+                      <div class="hero-phone-default-pill">
+                        <span data-i18n="heroPhoneVerifiedPill">إصدارات رسمية مباشرة</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="hero-phone-glass-sheen" aria-hidden="true"></div>
+                  <div class="hero-phone-home-bar" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </aside>
+    </div>
   </div>
 </section>
 

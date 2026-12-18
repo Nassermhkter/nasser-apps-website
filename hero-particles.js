@@ -1,30 +1,112 @@
-/* Nasser Apps — interactive hero particle field.
-   Desktop pointer interaction only; the hero content remains fully interactive. */
+/* Nasser Apps — interactive desktop hero particle field, pointer parallax & offscreen pause.
+   Desktop pointer interaction only; mobile and reduced-motion stay lightweight. */
 (() => {
   const hero = document.querySelector('.hero');
   if (!hero) return;
+
   const desktopPointer = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (!desktopPointer.matches || reducedMotion.matches) return;
+  let heroInView = true;
 
+  // Pause CSS animations & canvas loop when hero is scrolled out of view
+  if (typeof IntersectionObserver === 'function') {
+    const viewObserver = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      heroInView = entry.isIntersecting;
+      hero.classList.toggle('is-offscreen', !heroInView);
+    }, { threshold: 0.05 });
+    viewObserver.observe(hero);
+  }
+
+  // Subtle 3D tilt for the hero smartphone showcase and search bar (desktop fine-pointer only)
+  const phoneTilt = document.getElementById('heroPhoneTilt');
+  const floatingLayer = document.getElementById('heroFloatingApps');
+  const searchForm = hero.querySelector('.hero-search-form');
+
+  if (desktopPointer.matches && !reducedMotion.matches) {
+    if (phoneTilt) {
+      hero.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse' || !heroInView) return;
+        const rect = hero.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = Math.max(-0.5, Math.min(0.5, (event.clientX - rect.left) / rect.width - 0.5));
+        const ny = Math.max(-0.5, Math.min(0.5, (event.clientY - rect.top) / rect.height - 0.5));
+        const tiltY = nx * 7.5;
+        const tiltX = -ny * 5.5;
+        phoneTilt.style.setProperty('--hero-tilt-x', tiltX.toFixed(2) + 'deg');
+        phoneTilt.style.setProperty('--hero-tilt-y', tiltY.toFixed(2) + 'deg');
+        if (floatingLayer) {
+          floatingLayer.style.transform = `translate3d(${(nx * -8).toFixed(1)}px, ${(ny * -6).toFixed(1)}px, 0)`;
+        }
+      }, { passive: true });
+
+      hero.addEventListener('pointerleave', () => {
+        phoneTilt.style.setProperty('--hero-tilt-x', '0deg');
+        phoneTilt.style.setProperty('--hero-tilt-y', '0deg');
+        if (floatingLayer) {
+          floatingLayer.style.transform = 'translate3d(0, 0, 0)';
+        }
+      });
+    }
+
+    if (searchForm) {
+      searchForm.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        const rect = searchForm.getBoundingClientRect();
+        const nx = (event.clientX - rect.left) / rect.width - 0.5;
+        const ny = (event.clientY - rect.top) / rect.height - 0.5;
+        searchForm.style.setProperty('--hero-tilt-x', (-ny * 2.2).toFixed(2) + 'deg');
+        searchForm.style.setProperty('--hero-tilt-y', (nx * 2.2).toFixed(2) + 'deg');
+        searchForm.classList.add('hero-tilt-active');
+      }, { passive: true });
+
+      searchForm.addEventListener('pointerleave', () => {
+        searchForm.classList.remove('hero-tilt-active');
+        searchForm.style.setProperty('--hero-tilt-x', '0deg');
+        searchForm.style.setProperty('--hero-tilt-y', '0deg');
+      });
+    }
+  }
+
+  // Interactive ambient dot grid on desktop canvas
+  if (!desktopPointer.matches || reducedMotion.matches) return;
   const canvas = hero.querySelector('.ml-pf-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
-  const GAP = 19, RADIUS = 126, FORCE = 6.5, SPRING = 0.075, FRICTION = 0.84;
-  const DOT = '#82918D', HOT = '#EE6A30';
-  let dots = [], width = 0, height = 0, mouseX = -9999, mouseY = -9999;
-  let running = false, frame = 0, dpr = 1;
+  const GAP = 22;
+  const RADIUS = 128;
+  const FORCE = 5.4;
+  const SPRING = 0.08;
+  const FRICTION = 0.84;
+
+  let dots = [];
+  let width = 0;
+  let height = 0;
+  let mouseX = -9999;
+  let mouseY = -9999;
+  let running = false;
+  let frame = 0;
+  let dpr = 1;
+
+  function readAccentColors() {
+    const styles = getComputedStyle(document.documentElement);
+    const accent = styles.getPropertyValue('--accent').trim() || '#2DD4BF';
+    const muted = styles.getPropertyValue('--muted').trim() || '#7B889D';
+    return { accent, muted };
+  }
 
   function draw() {
+    const { accent, muted } = readAccentColors();
     ctx.clearRect(0, 0, width, height);
     for (const dot of dots) {
       const travel = Math.min(Math.hypot(dot.x - dot.homeX, dot.y - dot.homeY) / 16, 1);
-      ctx.fillStyle = travel > 0.2 ? HOT : DOT;
-      ctx.globalAlpha = 0.34 + travel * 0.66;
+      ctx.fillStyle = travel > 0.2 ? accent : muted;
+      ctx.globalAlpha = 0.16 + travel * 0.56;
       ctx.beginPath();
-      ctx.arc(dot.x, dot.y, 1.35 + travel * 1.85, 0, Math.PI * 2);
+      ctx.arc(dot.x, dot.y, 1.2 + travel * 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -50,9 +132,15 @@
   }
 
   function animate() {
+    if (!heroInView) {
+      running = false;
+      frame = 0;
+      return;
+    }
     let moving = false;
     for (const dot of dots) {
-      const dx = dot.x - mouseX, dy = dot.y - mouseY;
+      const dx = dot.x - mouseX;
+      const dy = dot.y - mouseY;
       const distance = Math.hypot(dx, dy);
       if (distance < RADIUS && distance > 0) {
         const force = (1 - distance / RADIUS) * FORCE;
@@ -64,7 +152,9 @@
       dot.x += dot.vx;
       dot.y += dot.vy;
       if (Math.abs(dot.vx) + Math.abs(dot.vy) > 0.02 ||
-          Math.abs(dot.x - dot.homeX) + Math.abs(dot.y - dot.homeY) > 0.1) moving = true;
+          Math.abs(dot.x - dot.homeX) + Math.abs(dot.y - dot.homeY) > 0.1) {
+        moving = true;
+      }
     }
     draw();
     if (moving || mouseX > -9999) {
@@ -76,7 +166,7 @@
   }
 
   function kick() {
-    if (!running) {
+    if (!running && heroInView) {
       running = true;
       frame = requestAnimationFrame(animate);
     }
@@ -96,134 +186,9 @@
     kick();
   });
 
-
-  // Character-level magnetic interaction. Grapheme spans remain inline so Arabic shaping stays connected.
-  const headline = hero.querySelector('.hero-copy h1');
-  if (headline) {
-    const desktopWords = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)');
-    if (desktopWords.matches && !reducedMotion.matches && typeof Intl.Segmenter === 'function') {
-      let glyphs = [];
-      let pointerX = -10000, pointerY = -10000;
-      let wordRunning = false;
-      let sourceText = '';
-
-      const segmenter = new Intl.Segmenter('ar', { granularity: 'grapheme' });
-      const GLYPH_RADIUS = 72, GLYPH_FORCE = 10, GLYPH_SPRING = 0.19, GLYPH_FRICTION = 0.68;
-
-      function prepareGlyphs() {
-        const nextText = headline.textContent || '';
-        if (!nextText.trim() || nextText === sourceText) return;
-        sourceText = nextText;
-        headline.setAttribute('aria-label', sourceText);
-        headline.replaceChildren();
-        glyphs = [];
-
-        for (const part of segmenter.segment(sourceText)) {
-          const character = part.segment;
-          if (/^\\s+$/u.test(character)) {
-            headline.appendChild(document.createTextNode(character));
-            continue;
-          }
-          const span = document.createElement('span');
-          span.className = 'hero-magnetic-glyph';
-          span.setAttribute('aria-hidden', 'true');
-          span.textContent = character;
-          headline.appendChild(span);
-          glyphs.push({ el: span, x: 0, y: 0, vx: 0, vy: 0 });
-        }
-      }
-
-      function animateGlyphs() {
-        let moving = false;
-        const bounds = headline.getBoundingClientRect();
-        for (const glyph of glyphs) {
-          const rect = glyph.el.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2 - bounds.left;
-          const cy = rect.top + rect.height / 2 - bounds.top;
-          const dx = cx - pointerX, dy = cy - pointerY;
-          const distance = Math.hypot(dx, dy);
-          let targetX = 0, targetY = 0;
-          if (distance < GLYPH_RADIUS && distance > 0) {
-            const strength = Math.pow(1 - distance / GLYPH_RADIUS, 1.45) * GLYPH_FORCE;
-            targetX = (dx / distance) * strength;
-            targetY = (dy / distance) * strength;
-          }
-          glyph.vx = (glyph.vx + (targetX - glyph.x) * GLYPH_SPRING) * GLYPH_FRICTION;
-          glyph.vy = (glyph.vy + (targetY - glyph.y) * GLYPH_SPRING) * GLYPH_FRICTION;
-          glyph.x += glyph.vx;
-          glyph.y += glyph.vy;
-          glyph.el.style.left = glyph.x.toFixed(2) + 'px';
-          glyph.el.style.top = glyph.y.toFixed(2) + 'px';
-          if (Math.abs(glyph.vx) + Math.abs(glyph.vy) > 0.025 ||
-              Math.abs(glyph.x - targetX) + Math.abs(glyph.y - targetY) > 0.08) moving = true;
-        }
-        if (moving || pointerX > -9999) {
-          requestAnimationFrame(animateGlyphs);
-        } else {
-          wordRunning = false;
-        }
-      }
-
-      function kickGlyphs() {
-        if (!wordRunning) {
-          wordRunning = true;
-          requestAnimationFrame(animateGlyphs);
-        }
-      }
-
-      prepareGlyphs();
-      headline.addEventListener('pointermove', (event) => {
-        if (event.pointerType !== 'mouse') return;
-        const rect = headline.getBoundingClientRect();
-        pointerX = event.clientX - rect.left;
-        pointerY = event.clientY - rect.top;
-        kickGlyphs();
-      }, { passive: true });
-      headline.addEventListener('pointerleave', () => {
-        pointerX = -10000;
-        pointerY = -10000;
-        kickGlyphs();
-      });
-
-      const textObserver = new MutationObserver(() => {
-        const currentText = headline.textContent || '';
-        if (currentText !== sourceText) {
-          prepareGlyphs();
-          pointerX = -10000;
-          pointerY = -10000;
-        }
-      });
-      textObserver.observe(headline, { childList: true, characterData: true, subtree: true });
-    }
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(build);
+    observer.observe(hero);
   }
-
-
-  // Subtle 3D tilt for the hero showcase card and search bar.
-  const tiltTargets = hero.querySelectorAll('.hero-panel, .hero-search-form');
-  if (!reducedMotion.matches && window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 980px)').matches) {
-    tiltTargets.forEach((target) => {
-      target.addEventListener('pointermove', (event) => {
-        if (event.pointerType !== 'mouse') return;
-        const rect = target.getBoundingClientRect();
-        const nx = (event.clientX - rect.left) / rect.width - 0.5;
-        const ny = (event.clientY - rect.top) / rect.height - 0.5;
-        const maxTilt = target.classList.contains('hero-panel') ? 3.2 : 2.1;
-        const rotateY = nx * maxTilt * 2;
-        const rotateX = -ny * maxTilt * 2;
-        target.style.setProperty('--hero-tilt-x', rotateX.toFixed(2) + 'deg');
-        target.style.setProperty('--hero-tilt-y', rotateY.toFixed(2) + 'deg');
-        target.classList.add('hero-tilt-active');
-      }, { passive: true });
-
-      target.addEventListener('pointerleave', () => {
-        target.classList.remove('hero-tilt-active');
-        target.style.setProperty('--hero-tilt-x', '0deg');
-        target.style.setProperty('--hero-tilt-y', '0deg');
-      });
-    });
-  }
-
-  const observer = new ResizeObserver(build);
-  observer.observe(hero);
   build();
 })();

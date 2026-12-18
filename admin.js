@@ -507,6 +507,7 @@ const state = {
   platformSettings: createDefaultPlatformSettings(),
   draftPlatformSettings: createDefaultPlatformSettings(),
   platformLogoFile: null,
+  heroPhoneImageFile: null,
   designTab: 'colors',
   designPaletteMode: 'dark',
   previewViewport: 'desktop',
@@ -518,7 +519,6 @@ const state = {
   isUploading: false,
   isIconUploading: false,
   isAvatarUploading: false,
-  platformLogoFile: null,
   cropTarget: 'app',      // 'app' | 'avatar'
   pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
   pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
@@ -745,10 +745,6 @@ const els = {
   platformDefaultViewSelect: document.getElementById('platformDefaultViewSelect'),
   platformViewSaveBtn: document.getElementById('platformViewSaveBtn'),
   platformDesignCard: document.getElementById('platformDesignCard'),
-  platformLogoInput: document.getElementById('platformLogoInput'),
-  platformLogoPreview: document.getElementById('platformLogoPreview'),
-  platformLogoUploadBtn: document.getElementById('platformLogoUploadBtn'),
-  platformLogoStatus: document.getElementById('platformLogoStatus'),
   designControlTabs: document.getElementById('designControlTabs'),
   designCustomizeColors: document.getElementById('designCustomizeColors'),
   designPaletteModeSwitch: document.getElementById('designPaletteModeSwitch'),
@@ -782,6 +778,12 @@ const els = {
   platformLogoPreview: document.getElementById('platformLogoPreview'),
   platformLogoStatus: document.getElementById('platformLogoStatus'),
   removePlatformLogoBtn: document.getElementById('removePlatformLogoBtn'),
+  heroPhoneImageInput: document.getElementById('heroPhoneImageInput'),
+  heroPhoneSelectBtn: document.getElementById('heroPhoneSelectBtn'),
+  heroPhoneImagePreview: document.getElementById('heroPhoneImagePreview'),
+  heroPhoneImageStatus: document.getElementById('heroPhoneImageStatus'),
+  removeHeroPhoneImageBtn: document.getElementById('removeHeroPhoneImageBtn'),
+  heroPhoneImageAltInput: document.getElementById('heroPhoneImageAltInput'),
   previewPlatformDesignBtn: document.getElementById('previewPlatformDesignBtn'),
   savePlatformDesignBtn: document.getElementById('savePlatformDesignBtn'),
   resetPlatformDesignBtn: document.getElementById('resetPlatformDesignBtn'),
@@ -1513,6 +1515,7 @@ function renderAll() {
   populateDeveloperProfileForm();
   renderDesignControlCenter();
   renderPlatformLogoSettings();
+  renderHeroPhoneSettings();
   renderWebsiteAppearancePreview();
   renderFeaturedOrderList();
   applyAdminListViewMode(state.listViewMode, false);
@@ -6073,10 +6076,8 @@ function renderDesignControlCenter() {
 
   const draft = normalizePlatformSettings(state.draftPlatformSettings);
   state.draftPlatformSettings = draft;
-  if (els.platformLogoPreview && !state.platformLogoFile) {
-    const currentLogo = draft.branding?.logoUrl || '';
-    els.platformLogoPreview.innerHTML = currentLogo ? `<img src="${escapeHTML(currentLogo)}" alt="شعار المنصة الحالي" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">` : 'N';
-  }
+  renderPlatformLogoSettings();
+  renderHeroPhoneSettings();
 
   // Subtabs state
   if (els.designControlTabs) {
@@ -6308,10 +6309,19 @@ function renderWebsiteAppearancePreview() {
       ` : ''}
 
       ${showHero ? `
-        <div class="preview-hero">
-          <h4>${escapeHTML(heroTitle)}</h4>
-          <p>${escapeHTML(heroDesc)}</p>
-          <span class="preview-primary-btn">استكشف التطبيقات</span>
+        <div class="preview-hero" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div style="min-width:0;flex:1">
+            <h4>${escapeHTML(heroTitle)}</h4>
+            <p>${escapeHTML(heroDesc)}</p>
+            <span class="preview-primary-btn">استكشف التطبيقات</span>
+          </div>
+          ${!isMobileFrame ? `
+            <div style="width:52px;aspect-ratio:9/18;border-radius:10px;border:2px solid var(--accent-border);background:#091019;overflow:hidden;flex-shrink:0;display:grid;place-items:center;box-shadow:0 8px 18px rgba(0,0,0,0.28)">
+              ${(state.heroPhoneImageFile?.previewUrl || draft.branding?.heroPhoneImageUrl)
+                ? `<img src="${escapeHTML(state.heroPhoneImageFile?.previewUrl || draft.branding.heroPhoneImageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover">`
+                : `<span style="font-size:11px;font-weight:800;color:var(--accent)">N</span>`}
+            </div>
+          ` : ''}
         </div>
       ` : ''}
 
@@ -6593,30 +6603,222 @@ if (els.previewPlatformDesignBtn) {
   });
 }
 
-if (els.platformLogoInput) {
-  els.platformLogoInput.addEventListener('change', () => {
-    const file = els.platformLogoInput.files?.[0] || null;
-    state.platformLogoFile = file;
-    if (!file) return renderPlatformLogoSettings();
-    if (!ALLOWED_ICON_MIMES.includes(file.type) || file.size > MAX_ICON_SIZE_BYTES) {
-      state.platformLogoFile = null;
-      els.platformLogoInput.value = '';
-      showAlert(els.platformLogoStatus, 'اختر PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.', 'error');
-      return;
-    }
-    const localUrl = URL.createObjectURL(file);
-    els.platformLogoPreview.innerHTML = `<img src="${localUrl}" alt="معاينة شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`;
-    showAlert(els.platformLogoStatus, 'معاينة محلية فقط؛ اضغط حفظ التصميم لرفع الشعار ونشره.', 'info');
-  });
+const MAX_HERO_PHONE_RAW_BYTES = 5 * 1024 * 1024;
+const MAX_HERO_PHONE_OPTIMIZED_BYTES = 2 * 1024 * 1024;
+
+function clearStagedHeroPhoneFile() {
+  if (state.heroPhoneImageFile?.previewUrl) {
+    try { URL.revokeObjectURL(state.heroPhoneImageFile.previewUrl); } catch {}
+  }
+  state.heroPhoneImageFile = null;
 }
+
+async function optimizeHeroPhoneImage(file) {
+  if (!file) throw new Error('لم يتم اختيار أي صورة.');
+  const lowerName = String(file.name || '').toLowerCase();
+  const hasAllowedExt = /\.(png|jpe?g|webp)$/i.test(lowerName);
+  const hasAllowedMime = ALLOWED_ICON_MIMES.includes(String(file.type || '').toLowerCase());
+  if (!hasAllowedExt && !hasAllowedMime) {
+    throw new Error('صيغة الصورة غير مدعومة. يرجى اختيار PNG أو JPG أو WEBP فقط.');
+  }
+  if (file.size <= 0) {
+    throw new Error('ملف الصورة فارغ.');
+  }
+  if (file.size > MAX_HERO_PHONE_RAW_BYTES) {
+    throw new Error(`حجم الصورة (${formatFileSize(file.size)}) يتجاوز الحد الأقصى المسموح به (5 MB).`);
+  }
+
+  const img = await loadImageFromFile(file);
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  if (!srcW || !srcH) {
+    throw new Error('أبعاد الصورة غير صالحة.');
+  }
+
+  const maxW = 900;
+  const maxH = 1800;
+  const scale = Math.min(1, maxW / srcW, maxH / srcH);
+  const targetW = Math.max(1, Math.round(srcW * scale));
+  const targetH = Math.max(1, Math.round(srcH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+
+  let blob = await canvasToBlob(canvas, 'image/webp', 0.88).catch(() => null);
+  let mimeType = 'image/webp';
+  if (!blob || blob.type !== 'image/webp') {
+    const fallbackMime = String(file.type || '').toLowerCase() === 'image/png' ? 'image/png' : 'image/jpeg';
+    blob = await canvasToBlob(canvas, fallbackMime, 0.88);
+    mimeType = fallbackMime;
+  }
+
+  // If original file is already within target dimensions and smaller than re-encoded blob, keep original
+  if (scale === 1 && file.size < blob.size && file.size <= MAX_HERO_PHONE_OPTIMIZED_BYTES) {
+    blob = file;
+    mimeType = ALLOWED_ICON_MIMES.includes(String(file.type || '').toLowerCase()) ? file.type : mimeType;
+  }
+
+  if (blob.size > MAX_HERO_PHONE_OPTIMIZED_BYTES) {
+    blob = await canvasToBlob(canvas, 'image/jpeg', 0.82);
+    mimeType = 'image/jpeg';
+  }
+  if (blob.size > MAX_HERO_PHONE_OPTIMIZED_BYTES) {
+    throw new Error(`حجم الصورة بعد التحسين (${formatFileSize(blob.size)}) يتجاوز 2 MB. اختر صورة أصغر.`);
+  }
+
+  const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/jpeg' ? 'jpg' : 'webp';
+  const previewUrl = URL.createObjectURL(blob);
+  return {
+    blob,
+    previewUrl,
+    mimeType,
+    ext,
+    width: targetW,
+    height: targetH,
+    originalSize: file.size
+  };
+}
+
 function renderPlatformLogoSettings() {
   const url = state.draftPlatformSettings?.branding?.logoUrl || '';
   if (els.platformLogoPreview && !state.platformLogoFile) {
     els.platformLogoPreview.innerHTML = url
-      ? `<img src="${escapeHTML(url)}" alt="شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`
-      : '<span class="muted">لم يتم رفع شعار مخصص بعد</span>';
+      ? `<img src="${escapeHTML(url)}" alt="شعار المنصة">`
+      : 'N';
+  }
+  if (els.removePlatformLogoBtn) {
+    els.removePlatformLogoBtn.disabled = !url && !state.platformLogoFile;
   }
 }
+
+function renderHeroPhoneSettings() {
+  const branding = state.draftPlatformSettings?.branding || {};
+  const stagedUrl = state.heroPhoneImageFile?.previewUrl || '';
+  const savedUrl = branding.heroPhoneImageUrl || '';
+  const activeUrl = stagedUrl || savedUrl;
+
+  if (els.heroPhoneImageAltInput) {
+    const nextAlt = branding.heroPhoneImageAlt || '';
+    if (els.heroPhoneImageAltInput.value !== nextAlt && document.activeElement !== els.heroPhoneImageAltInput) {
+      els.heroPhoneImageAltInput.value = nextAlt;
+    }
+  }
+
+  if (els.heroPhoneImagePreview) {
+    if (activeUrl) {
+      const altText = branding.heroPhoneImageAlt || 'معاينة شاشة الهاتف';
+      els.heroPhoneImagePreview.innerHTML = `<img src="${escapeHTML(activeUrl)}" alt="${escapeHTML(altText)}">`;
+    } else {
+      els.heroPhoneImagePreview.innerHTML = `
+        <div class="hero-phone-mini-default">
+          <div class="hero-phone-mini-mark">N</div>
+          <span>Nasser Apps</span>
+          <small>الشاشة الافتراضية</small>
+        </div>
+      `;
+    }
+  }
+
+  if (els.removeHeroPhoneImageBtn) {
+    els.removeHeroPhoneImageBtn.disabled = !activeUrl;
+  }
+}
+
+if (els.platformLogoInput) {
+  els.platformLogoInput.addEventListener('change', () => {
+    const file = els.platformLogoInput.files?.[0] || null;
+    state.platformLogoFile = file;
+    if (!file) {
+      showAlert(els.platformLogoStatus, '');
+      renderPlatformLogoSettings();
+      return;
+    }
+    if (!ALLOWED_ICON_MIMES.includes(file.type) || file.size > MAX_ICON_SIZE_BYTES) {
+      state.platformLogoFile = null;
+      els.platformLogoInput.value = '';
+      showAlert(els.platformLogoStatus, 'اختر PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.', 'error');
+      renderPlatformLogoSettings();
+      return;
+    }
+    const localUrl = URL.createObjectURL(file);
+    if (els.platformLogoPreview) {
+      els.platformLogoPreview.innerHTML = `<img src="${localUrl}" alt="معاينة شعار المنصة">`;
+    }
+    if (els.removePlatformLogoBtn) els.removePlatformLogoBtn.disabled = false;
+    showAlert(els.platformLogoStatus, 'معاينة محلية جاهزة — اضغط "حفظ التغييرات" لرفع الشعار ونشره.', 'info');
+  });
+}
+
+if (els.removePlatformLogoBtn) {
+  els.removePlatformLogoBtn.addEventListener('click', () => {
+    state.platformLogoFile = null;
+    state.draftPlatformSettings.branding = { ...(state.draftPlatformSettings.branding || {}), logoUrl: '', logoAlt: 'Nasser Apps' };
+    if (els.platformLogoInput) els.platformLogoInput.value = '';
+    renderPlatformLogoSettings();
+    showAlert(els.platformLogoStatus, 'سيتم إزالة الشعار المخصص عند حفظ التغييرات.', 'info');
+    applyAdminPlatformBranding(state.draftPlatformSettings);
+  });
+}
+
+if (els.heroPhoneSelectBtn && els.heroPhoneImageInput) {
+  els.heroPhoneSelectBtn.addEventListener('click', () => {
+    els.heroPhoneImageInput.click();
+  });
+}
+
+if (els.heroPhoneImageInput) {
+  els.heroPhoneImageInput.addEventListener('change', async () => {
+    const file = els.heroPhoneImageInput.files?.[0] || null;
+    if (!file) return;
+    showAlert(els.heroPhoneImageStatus, 'جاري فحص الصورة وتحسينها للمتجر...', 'info');
+    try {
+      const optimized = await optimizeHeroPhoneImage(file);
+      clearStagedHeroPhoneFile();
+      state.heroPhoneImageFile = optimized;
+      renderHeroPhoneSettings();
+      renderWebsiteAppearancePreview();
+      showAlert(
+        els.heroPhoneImageStatus,
+        `تم تجهيز الصورة (${optimized.width}×${optimized.height} · ${formatFileSize(optimized.blob.size)}) — اضغط "حفظ التغييرات" لرفعها وعرضها في الصفحة الرئيسية.`,
+        'info'
+      );
+    } catch (err) {
+      clearStagedHeroPhoneFile();
+      els.heroPhoneImageInput.value = '';
+      renderHeroPhoneSettings();
+      showAlert(els.heroPhoneImageStatus, err?.message || 'تعذر تجهيز صورة شاشة الهاتف.', 'error');
+    }
+  });
+}
+
+if (els.removeHeroPhoneImageBtn) {
+  els.removeHeroPhoneImageBtn.addEventListener('click', () => {
+    clearStagedHeroPhoneFile();
+    if (els.heroPhoneImageInput) els.heroPhoneImageInput.value = '';
+    state.draftPlatformSettings.branding = {
+      ...(state.draftPlatformSettings.branding || {}),
+      heroPhoneImageUrl: ''
+    };
+    renderHeroPhoneSettings();
+    renderWebsiteAppearancePreview();
+    showAlert(els.heroPhoneImageStatus, 'تمت استعادة شاشة الهاتف الافتراضية في المعاينة. اضغط "حفظ التغييرات" لاعتمادها.', 'info');
+  });
+}
+
+if (els.heroPhoneImageAltInput) {
+  els.heroPhoneImageAltInput.addEventListener('input', () => {
+    state.draftPlatformSettings.branding = {
+      ...(state.draftPlatformSettings.branding || {}),
+      heroPhoneImageAlt: els.heroPhoneImageAltInput.value.trim().slice(0, 120) || 'Nasser Apps Preview'
+    };
+  });
+}
+
 if (els.savePlatformDesignBtn) {
   els.savePlatformDesignBtn.addEventListener('click', async () => {
     showAlert(els.platformDesignAlert, '');
@@ -6635,17 +6837,42 @@ if (els.savePlatformDesignBtn) {
     const cleanSettings = normalizePlatformSettings(state.draftPlatformSettings);
     els.savePlatformDesignBtn.disabled = true;
     try {
-      if (state.platformLogoFile) {
+      let cachedToken = '';
+      if (state.platformLogoFile || state.heroPhoneImageFile) {
         await ensurePreUploadConditions();
-        const token = await getFreshAdminAccessToken();
+        cachedToken = await getFreshAdminAccessToken();
+      }
+
+      if (state.platformLogoFile) {
         const file = state.platformLogoFile;
         const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
         const objectPath = `icons/platform/brand-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-        await uploadFormDataWithXHR({ objectPath, fileOrBlob: file, fileName: objectPath.split('/').pop(), mimeType: file.type, accessToken: token, timeoutMs: ICON_UPLOAD_TIMEOUT_MS });
+        await uploadFormDataWithXHR({ objectPath, fileOrBlob: file, fileName: objectPath.split('/').pop(), mimeType: file.type, accessToken: cachedToken, timeoutMs: ICON_UPLOAD_TIMEOUT_MS });
         const { data: publicData } = supabase.storage.from('apks').getPublicUrl(objectPath);
         if (!publicData?.publicUrl || !safeURL(publicData.publicUrl)) throw new Error('تم رفع الشعار لكن تعذر إنشاء رابطه العام.');
         cleanSettings.branding = { ...(cleanSettings.branding || {}), logoUrl: publicData.publicUrl, logoAlt: 'Nasser Apps' };
       }
+
+      if (state.heroPhoneImageFile) {
+        const prepared = state.heroPhoneImageFile;
+        const objectPath = `icons/platform/hero-phone-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${prepared.ext}`;
+        await uploadFormDataWithXHR({
+          objectPath,
+          fileOrBlob: prepared.blob,
+          fileName: objectPath.split('/').pop(),
+          mimeType: prepared.mimeType,
+          accessToken: cachedToken,
+          timeoutMs: ICON_UPLOAD_TIMEOUT_MS
+        });
+        const { data: publicData } = supabase.storage.from('apks').getPublicUrl(objectPath);
+        if (!publicData?.publicUrl || !safeURL(publicData.publicUrl)) throw new Error('تم رفع صورة شاشة الهاتف لكن تعذر إنشاء رابطها العام.');
+        cleanSettings.branding = {
+          ...(cleanSettings.branding || {}),
+          heroPhoneImageUrl: publicData.publicUrl,
+          heroPhoneImageAlt: cleanSettings.branding?.heroPhoneImageAlt || 'Nasser Apps Preview'
+        };
+      }
+
       const payload = {
         id: 1,
         settings: cleanSettings,
@@ -6672,45 +6899,23 @@ if (els.savePlatformDesignBtn) {
       applyPlatformDesignToElement(document.documentElement, cleanSettings, activeAdminTheme, { lang: 'ar', doc: document });
       applyAdminPlatformBranding(cleanSettings);
       state.platformLogoFile = null;
+      clearStagedHeroPhoneFile();
       if (els.platformLogoInput) els.platformLogoInput.value = '';
+      if (els.heroPhoneImageInput) els.heroPhoneImageInput.value = '';
+      showAlert(els.platformLogoStatus, '');
+      showAlert(els.heroPhoneImageStatus, '');
       renderPlatformLogoSettings();
+      renderHeroPhoneSettings();
       writeCachedPlatformSettings(cleanSettings);
       renderDesignControlCenter();
       renderWebsiteAppearancePreview();
-      showAlert(els.platformDesignAlert, 'تم حفظ إعدادات التصميم والمظهر ونشرها على المتجر بنجاح.', 'success');
+      showAlert(els.platformDesignAlert, 'تم حفظ إعدادات التصميم والمظهر وشاشة الهاتف ونشرها على المتجر بنجاح.', 'success');
       showGlobalAlert('تم حفظ ونشر إعدادات تصميم المنصة بنجاح.', 'success');
     } catch (err) {
       showAlert(els.platformDesignAlert, err.message || 'تعذر حفظ إعدادات التصميم.', 'error');
     } finally {
       els.savePlatformDesignBtn.disabled = false;
     }
-  });
-}
-
-if (els.platformLogoInput) {
-  els.platformLogoInput.addEventListener('change', () => {
-    const file = els.platformLogoInput.files?.[0] || null;
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-      els.platformLogoInput.value = '';
-      state.platformLogoFile = null;
-      showAlert(els.platformDesignAlert, 'اختر PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.', 'error');
-      return;
-    }
-    state.platformLogoFile = file;
-    const previewUrl = URL.createObjectURL(file);
-    if (els.platformLogoPreview) els.platformLogoPreview.innerHTML = `<img src="${previewUrl}" alt="معاينة شعار المنصة" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">`;
-    if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'تم اختيار الشعار. اضغط حفظ التغييرات لرفعه واعتماده.';
-  });
-}
-if (els.removePlatformLogoBtn) {
-  els.removePlatformLogoBtn.addEventListener('click', () => {
-    state.platformLogoFile = null;
-    state.draftPlatformSettings.branding = { ...(state.draftPlatformSettings.branding || {}), logoUrl: '', logoAlt: 'Nasser Apps' };
-    if (els.platformLogoInput) els.platformLogoInput.value = '';
-    if (els.platformLogoPreview) els.platformLogoPreview.textContent = 'N';
-    if (els.platformLogoStatus) els.platformLogoStatus.textContent = 'سيتم إزالة الشعار عند حفظ التغييرات.';
-    applyAdminPlatformBranding(state.draftPlatformSettings);
   });
 }
 
@@ -6725,6 +6930,12 @@ if (els.resetPlatformDesignBtn) {
     if (!confirmed) return;
 
     const defaults = createDefaultPlatformSettings();
+    state.platformLogoFile = null;
+    clearStagedHeroPhoneFile();
+    if (els.platformLogoInput) els.platformLogoInput.value = '';
+    if (els.heroPhoneImageInput) els.heroPhoneImageInput.value = '';
+    showAlert(els.platformLogoStatus, '');
+    showAlert(els.heroPhoneImageStatus, '');
     state.draftPlatformSettings = defaults;
     state.designPaletteMode = 'dark';
     state.previewTheme = 'dark';

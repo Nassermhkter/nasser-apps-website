@@ -265,7 +265,9 @@ export function createDefaultPlatformSettings() {
     version: 1,
     branding: {
       logoUrl: '',
-      logoAlt: 'Nasser Apps'
+      logoAlt: 'Nasser Apps',
+      heroPhoneImageUrl: '',
+      heroPhoneImageAlt: 'Nasser Apps Preview'
     },
     theme: {
       defaultTheme: 'dark',
@@ -407,8 +409,10 @@ export function normalizePlatformSettings(raw) {
   return {
     version: 1,
     branding: {
-      logoUrl: typeof rawBranding.logoUrl === 'string' && /^https:\/\//i.test(rawBranding.logoUrl) ? rawBranding.logoUrl.slice(0, 2048) : '',
-      logoAlt: typeof rawBranding.logoAlt === 'string' ? rawBranding.logoAlt.trim().slice(0, 120) : defaults.branding.logoAlt
+      logoUrl: typeof rawBranding.logoUrl === 'string' && /^https:\/\//i.test(rawBranding.logoUrl.trim()) ? rawBranding.logoUrl.trim().slice(0, 2048) : '',
+      logoAlt: typeof rawBranding.logoAlt === 'string' && rawBranding.logoAlt.trim() ? rawBranding.logoAlt.trim().slice(0, 120) : defaults.branding.logoAlt,
+      heroPhoneImageUrl: typeof rawBranding.heroPhoneImageUrl === 'string' && /^https:\/\//i.test(rawBranding.heroPhoneImageUrl.trim()) ? rawBranding.heroPhoneImageUrl.trim().slice(0, 2048) : '',
+      heroPhoneImageAlt: typeof rawBranding.heroPhoneImageAlt === 'string' && rawBranding.heroPhoneImageAlt.trim() ? rawBranding.heroPhoneImageAlt.trim().slice(0, 120) : defaults.branding.heroPhoneImageAlt
     },
     theme: {
       defaultTheme: VALID_MODES.has(rawTheme.defaultTheme) ? rawTheme.defaultTheme : defaults.theme.defaultTheme,
@@ -693,13 +697,19 @@ export function applySectionLayoutToDocument(rawSettings, doc = typeof document 
         if (headingEl) {
           if (!headingEl.dataset.defaultText) {
             headingEl.dataset.defaultText = headingEl.textContent || '';
+            headingEl.dataset.defaultHtml = headingEl.innerHTML || '';
           }
           headingEl.textContent = sec.title;
         }
       } else {
         const headingEl = node.querySelector('[data-design-title]');
-        if (headingEl && headingEl.dataset.defaultText) {
-          headingEl.textContent = headingEl.dataset.defaultText;
+        if (headingEl && (headingEl.dataset.defaultHtml || headingEl.dataset.defaultText)) {
+          if (headingEl.dataset.defaultHtml) {
+            headingEl.innerHTML = headingEl.dataset.defaultHtml;
+          } else {
+            headingEl.textContent = headingEl.dataset.defaultText;
+          }
+          delete headingEl.dataset.defaultHtml;
           delete headingEl.dataset.defaultText;
         }
       }

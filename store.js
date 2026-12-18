@@ -47,8 +47,15 @@ const TRANSLATIONS = {
     navAbout: 'معلومات المنصة',
     navExploreCta: 'استكشف التطبيقات',
     heroBadge: 'المتجر الرسمي للمطور',
-    heroHeadline: 'برمجيات مصممة بعناية، وإصدارات رسمية مباشرة.',
+    heroHeadlinePrefix: 'اكتشف أفضل',
+    heroHeadlineAccent: 'التطبيقات',
+    heroHeadlineSuffix: 'لجهازك الأندرويد',
+    heroHeadline: 'اكتشف أفضل التطبيقات لجهازك الأندرويد',
     heroDesc: 'منصة Nasser Apps الرسمية لاستعراض وتنزيل تطبيقات ومشاريع ناصر البرمجية بحزم موثقة، مواصفات واضحة، وسجل تحديثات مستمر.',
+    heroPhoneBadge: 'رسمي',
+    heroPhoneDefaultTagline: 'تطبيقات أندرويد آمنة ومحدثة',
+    heroPhoneVerifiedPill: 'إصدارات رسمية مباشرة',
+    heroAllCategories: 'كل التصنيفات',
     heroSearchPlaceholder: 'ابحث عن تطبيق، تصنيف، أو منصة...',
     searchPlaceholder: 'ابحث باسم التطبيق، التصنيف، أو المنصة...',
     searchBtn: 'بحث',
@@ -220,8 +227,15 @@ const TRANSLATIONS = {
     navAbout: 'About',
     navExploreCta: 'Explore Apps',
     heroBadge: 'Official Developer Storefront',
-    heroHeadline: 'Precision Software & Verified Direct Releases.',
+    heroHeadlinePrefix: 'Discover Top',
+    heroHeadlineAccent: 'Applications',
+    heroHeadlineSuffix: 'for Your Android Device',
+    heroHeadline: 'Discover Top Applications for Your Android Device',
     heroDesc: 'The official Nasser Apps marketplace to discover, inspect, and download verified software crafted by Nasser Mokhter.',
+    heroPhoneBadge: 'Official',
+    heroPhoneDefaultTagline: 'Safe & Updated Android Apps',
+    heroPhoneVerifiedPill: 'Direct Official Builds',
+    heroAllCategories: 'All Categories',
     heroSearchPlaceholder: 'Search apps, categories, or platforms...',
     searchPlaceholder: 'Search by app name, category, or platform...',
     searchBtn: 'Search',
@@ -434,6 +448,9 @@ const versionsCache = new Map();
    ========================================================================== */
 const el = {
   heroOwnerName: document.getElementById('heroOwnerName'),
+  heroCategoryFilters: document.getElementById('heroCategoryFilters'),
+  heroFloatingApps: document.getElementById('heroFloatingApps'),
+  heroPhoneScreenViewport: document.getElementById('heroPhoneScreenViewport'),
   heroSpotlightMount: document.getElementById('heroSpotlightMount'),
   appCount: document.getElementById('appCount'),
   categoryCount: document.getElementById('categoryCount'),
@@ -704,12 +721,18 @@ function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
     doc: document
   });
   applySectionLayoutToDocument(platformDesignSettings, document);
-  const platformLogo = platformDesignSettings?.branding?.logoUrl || '';
+  const platformLogo = sanitizeImageURL(platformDesignSettings?.branding?.logoUrl || '');
   document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
-    if (platformLogo && /^https:\/\//i.test(platformLogo)) {
-      node.innerHTML = `<img src="${platformLogo}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
+    if (!node.dataset.defaultBrandSvg) {
+      node.dataset.defaultBrandSvg = node.innerHTML;
+    }
+    if (platformLogo) {
+      node.innerHTML = `<img src="${escapeHTML(platformLogo)}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
+    } else if (node.dataset.defaultBrandSvg) {
+      node.innerHTML = node.dataset.defaultBrandSvg;
     }
   });
+  renderHeroPhoneScreen();
 }
 
 function getInitialTheme() {
@@ -833,6 +856,7 @@ function applyLanguage(lang = 'ar', { persist = false, rerender = true } = {}) {
   // Clear cached default copy before overwriting with new language i18n strings
   document.querySelectorAll('[data-design-title], [data-design-description]').forEach((node) => {
     delete node.dataset.defaultText;
+    delete node.dataset.defaultHtml;
   });
 
   if (rerender && allApps.length >= 0) {
@@ -974,7 +998,6 @@ function trackAnalyticsVisit(eventType, appOrId = null) {
 
 async function loadPopularAnalytics() {
   try {
-    if (!hasAnalyticsConsent()) return;
     if (typeof fetch !== 'function') return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const controller = new AbortController();
@@ -990,9 +1013,10 @@ async function loadPopularAnalytics() {
     if (data && data.ok && data.available && Array.isArray(data.items)) {
       popularAnalyticsItems = data.items;
       renderDiscoveryShelves();
+      renderHeroFloatingApps();
     }
   } catch {
-    // Popular shelf remains safely hidden when analytics unavailable
+    // Popular shelf & hero floating icons fall back safely when analytics unavailable
   }
 }
 
@@ -1280,6 +1304,169 @@ function getHeroSpotlightList() {
   return [...featured, ...rest].slice(0, 6);
 }
 
+function renderHeroPhoneDefaultScreen(viewport) {
+  if (!viewport) return;
+  const logoUrl = sanitizeImageURL(platformDesignSettings?.branding?.logoUrl || '');
+  const logoMarkup = logoUrl
+    ? `<img src="${escapeHTML(logoUrl)}" alt="Nasser Apps">`
+    : `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+         <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+       </svg>`;
+  viewport.innerHTML = `
+    <div class="hero-phone-default-ui">
+      <div class="hero-phone-default-emblem">${logoMarkup}</div>
+      <div class="hero-phone-default-title">Nasser Apps</div>
+      <div class="hero-phone-default-sub">${escapeHTML(t('heroPhoneDefaultTagline'))}</div>
+      <div class="hero-phone-default-pill">
+        ${lucideIcon('shield-check', { size: 13 })}
+        <span>${escapeHTML(t('heroPhoneVerifiedPill'))}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderHeroPhoneScreen() {
+  const viewport = el.heroPhoneScreenViewport;
+  if (!viewport) return;
+
+  const branding = platformDesignSettings?.branding || {};
+  const screenUrl = sanitizeImageURL(branding.heroPhoneImageUrl || '');
+  const screenAlt = String(branding.heroPhoneImageAlt || 'Nasser Apps Preview').trim() || 'Nasser Apps Preview';
+
+  if (!screenUrl) {
+    renderHeroPhoneDefaultScreen(viewport);
+    return;
+  }
+
+  const existingImg = viewport.querySelector('img.hero-phone-screen-img');
+  if (existingImg && existingImg.dataset.srcUrl === screenUrl) {
+    existingImg.alt = screenAlt;
+    return;
+  }
+
+  viewport.innerHTML = '';
+  const img = document.createElement('img');
+  img.className = 'hero-phone-screen-img';
+  img.dataset.srcUrl = screenUrl;
+  img.src = screenUrl;
+  img.alt = screenAlt;
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  img.addEventListener('error', () => {
+    renderHeroPhoneDefaultScreen(viewport);
+  }, { once: true });
+  viewport.appendChild(img);
+}
+
+function getHeroMostViewedApps(maxCount = 6) {
+  if (!allApps.length) return [];
+  const appById = new Map(allApps.map((a) => [String(a.id).toLowerCase(), a]));
+  const picked = [];
+  const seenIds = new Set();
+
+  // Rank primarily by real view count from analytics, breaking ties with downloads
+  const sortedAnalytics = [...popularAnalyticsItems]
+    .filter((item) => Number(item?.views || item?.details_views || 0) > 0 || Number(item?.downloads || 0) > 0)
+    .sort((a, b) => {
+      const aViews = Number(a?.views ?? a?.details_views ?? 0);
+      const bViews = Number(b?.views ?? b?.details_views ?? 0);
+      if (bViews !== aViews) return bViews - aViews;
+      return Number(b?.downloads || 0) - Number(a?.downloads || 0);
+    });
+
+  for (const item of sortedAnalytics) {
+    const app = appById.get(String(item?.app_id || '').toLowerCase());
+    if (!app) continue;
+    const key = String(app.id).toLowerCase();
+    if (seenIds.has(key)) continue;
+    seenIds.add(key);
+    picked.push(app);
+    if (picked.length >= maxCount) return picked;
+  }
+
+  // Deterministic safe fallback from published apps if analytics is unavailable or < 4 apps
+  const targetMin = Math.min(maxCount, allApps.length);
+  if (picked.length < targetMin) {
+    const fallbackSorted = [...allApps].sort((a, b) => {
+      if (Boolean(b.featured) !== Boolean(a.featured)) return b.featured ? 1 : -1;
+      const orderDiff = Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0);
+      if (orderDiff !== 0) return orderDiff;
+      return getAppDateTimestamp(b) - getAppDateTimestamp(a);
+    });
+    for (const app of fallbackSorted) {
+      const key = String(app.id).toLowerCase();
+      if (seenIds.has(key)) continue;
+      seenIds.add(key);
+      picked.push(app);
+      if (picked.length >= maxCount) break;
+    }
+  }
+
+  return picked;
+}
+
+function renderHeroFloatingApps() {
+  if (!el.heroFloatingApps) return;
+  const apps = getHeroMostViewedApps(6);
+  if (!apps.length) {
+    el.heroFloatingApps.innerHTML = '';
+    return;
+  }
+
+  el.heroFloatingApps.innerHTML = apps.map((app, idx) => {
+    const appTitle = localizedName(app) || 'App';
+    return `
+      <div class="hero-float-slot is-slot-${idx}">
+        <button
+          type="button"
+          class="hero-float-app"
+          data-open-id="${escapeHTML(app.id)}"
+          title="${escapeHTML(appTitle)}"
+          aria-label="${escapeHTML(appTitle)}"
+        >
+          <span class="hero-float-app-icon">${getIconMarkup(app)}</span>
+          <span class="hero-float-tooltip" aria-hidden="true">${escapeHTML(appTitle)}</span>
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderHeroCategoryFilters() {
+  if (!el.heroCategoryFilters) return;
+  const isAllActive = currentCategory === 'all';
+  const allChip = `
+    <button
+      type="button"
+      class="hero-cat-chip ${isAllActive ? 'is-active' : ''}"
+      data-hero-cat="all"
+      role="tab"
+      aria-selected="${isAllActive ? 'true' : 'false'}"
+    >
+      <span class="hero-cat-chip-icon">${lucideIcon('layout-grid', { size: 14 })}</span>
+      <span>${escapeHTML(t('heroAllCategories'))}</span>
+    </button>
+  `;
+
+  const catChips = allCategories.slice(0, 6).map((cat) => {
+    const isActive = String(currentCategory) === String(cat.id);
+    return `
+      <button
+        type="button"
+        class="hero-cat-chip ${isActive ? 'is-active' : ''}"
+        data-hero-cat="${escapeHTML(cat.id)}"
+        role="tab"
+        aria-selected="${isActive ? 'true' : 'false'}"
+      >
+        <span class="hero-cat-chip-icon">${lucideIcon(resolveCategoryIcon(cat.icon), { size: 14 })}</span>
+        <span>${escapeHTML(localizedName(cat))}</span>
+      </button>
+    `;
+  }).join('');
+
+  el.heroCategoryFilters.innerHTML = allChip + catChips;
+}
+
 function renderHeroPanel() {
   if (el.heroLatestReleaseNote) {
     const latestSorted = [...allApps]
@@ -1296,81 +1483,9 @@ function renderHeroPanel() {
     }
   }
 
-  if (!el.heroSpotlightMount) return;
-  const candidates = getHeroSpotlightList();
-  if (!candidates.length) {
-    el.heroSpotlightMount.innerHTML = `
-      <div class="hero-spotlight-card" role="presentation">
-        <div class="hero-spotlight-head">
-          <div class="hero-spotlight-icon">${lucideIcon('package', { size: 24 })}</div>
-          <div class="hero-spotlight-info">
-            <div class="hero-spotlight-name">${escapeHTML(t('spotlightDefaultTitle'))}</div>
-            <div class="hero-spotlight-meta">${escapeHTML(t('spotlightDefaultSub'))}</div>
-          </div>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  heroSpotlightIndex = ((heroSpotlightIndex % candidates.length) + candidates.length) % candidates.length;
-  const spotlightApp = candidates[heroSpotlightIndex];
-  const cat = getCategoryById(spotlightApp.category_id);
-  const catLabel = cat ? localizedName(cat) : t('generalCategory');
-  const latest = getLatestVersion(spotlightApp);
-  const versionText = latest ? `v${latest.version}` : platformLabel(spotlightApp.platform);
-  const sizeText = latest?.file_size_bytes ? formatFileSize(latest.file_size_bytes) : '';
-  const desc = spotlightApp.short_description || spotlightApp.description || t('noDescFallback');
-  const screenshots = getValidScreenshots(spotlightApp.screenshots).slice(0, 3);
-  const hasDownload = Boolean(latest && safeURL(latest.download_url));
-  const prevIcon = currentLang === 'en' ? 'chevron-left' : 'chevron-right';
-  const nextIcon = currentLang === 'en' ? 'chevron-right' : 'chevron-left';
-
-  el.heroSpotlightMount.innerHTML = `
-    <div class="hero-spotlight-card" data-open-id="${escapeHTML(spotlightApp.id)}" tabindex="0" role="button" aria-label="${escapeHTML(localizedName(spotlightApp))}">
-      <div class="hero-spotlight-head">
-        <div class="hero-spotlight-icon">${getIconMarkup(spotlightApp)}</div>
-        <div class="hero-spotlight-info">
-          <div class="hero-spotlight-title-row">
-            <div class="hero-spotlight-name">${escapeHTML(localizedName(spotlightApp))}</div>
-            ${spotlightApp.featured ? `<span class="featured-marker">${lucideIcon('star', { size: 12, fill: 'currentColor' })}</span>` : ''}
-          </div>
-          <div class="hero-spotlight-meta">
-            <span>${escapeHTML(catLabel)}</span>
-            <span class="meta-sep">·</span>
-            <span>${escapeHTML(platformLabel(spotlightApp.platform))}</span>
-            <span class="meta-sep">·</span>
-            <span class="mono hero-spotlight-ver">${escapeHTML(versionText)}</span>
-            ${sizeText ? `<span class="meta-sep">·</span><span class="tabular">${escapeHTML(sizeText)}</span>` : ''}
-          </div>
-        </div>
-      </div>
-
-      <p class="hero-spotlight-desc">${escapeHTML(desc)}</p>
-
-      ${screenshots.length ? `
-        <div class="hero-spotlight-shots" aria-hidden="true">
-          ${screenshots.map((src) => `<span class="hero-spotlight-shot"><img src="${escapeHTML(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`).join('')}
-        </div>
-      ` : ''}
-
-      <div class="hero-spotlight-footer">
-        <div class="hero-spotlight-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-open-id="${escapeHTML(spotlightApp.id)}">${escapeHTML(t('spotlightOpen'))}</button>
-          ${hasDownload
-            ? `<a class="btn btn-primary btn-sm" data-tracked-download="1" data-app-id="${escapeHTML(spotlightApp.id)}" data-version-id="${escapeHTML(latest.id)}" data-download-source="card" href="${escapeHTML(buildTrackedDownloadUrl(spotlightApp.id, latest.id, 'card'))}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 14 })}<span>${escapeHTML(t('downloadBtn'))}</span></a>`
-            : ''}
-        </div>
-        ${candidates.length > 1 ? `
-          <div class="hero-spotlight-switcher" aria-label="Switch spotlight app">
-            <button type="button" class="hero-switcher-btn" data-spotlight-prev="1" aria-label="Previous">${lucideIcon(prevIcon, { size: 15 })}</button>
-            <span class="hero-switcher-count mono">${heroSpotlightIndex + 1}/${candidates.length}</span>
-            <button type="button" class="hero-switcher-btn" data-spotlight-next="1" aria-label="Next">${lucideIcon(nextIcon, { size: 15 })}</button>
-          </div>
-        ` : ''}
-      </div>
-    </div>
-  `;
+  renderHeroPhoneScreen();
+  renderHeroFloatingApps();
+  renderHeroCategoryFilters();
 }
 
 function createCardHtml(app, isFeaturedSection = false, index = 0) {
@@ -1715,6 +1830,7 @@ function renderCategories() {
   }
 
   updatePlatformControlsUI();
+  renderHeroCategoryFilters();
 }
 
 function getFilteredApps() {
@@ -2320,6 +2436,9 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
   currentDetailTab = 'versions';
   if (!skipAnalytics) {
     trackAnalyticsVisit('app_details_view', app);
+    setTimeout(() => {
+      loadPopularAnalytics();
+    }, 1600);
   }
 
   const cat = getCategoryById(app.category_id);
@@ -2932,6 +3051,9 @@ async function loadStoreData({ userInitiated = false } = {}) {
     setPreferredViewMode(getPreferredViewMode(developerSettings.default_view_mode), false);
     renderWhatsNewTimeline();
     renderDeveloperProfile();
+    if (userInitiated) {
+      loadPopularAnalytics();
+    }
   } catch (err) {
     if (seq !== loadSeq || (err && err.kind === 'abort')) return;
 
@@ -3182,9 +3304,24 @@ function bindEvents() {
     });
   }
 
+  if (el.heroCategoryFilters) {
+    el.heroCategoryFilters.addEventListener('click', (event) => {
+      const catBtn = event.target.closest('[data-hero-cat]');
+      if (!catBtn) return;
+      currentCategory = catBtn.dataset.heroCat || 'all';
+      visibleLimit = PAGE_SIZE;
+      renderCategories();
+      renderApps();
+      if (currentCategory !== 'all') {
+        document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  }
+
   if (el.heroQuickSearchForm) {
     el.heroQuickSearchForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      renderApps();
       document.getElementById('apps')?.scrollIntoView({ behavior: 'smooth' });
     });
   }
@@ -3476,9 +3613,14 @@ function bootStore() {
   renderDeveloperProfile();
   renderHeroPanel();
   trackAnalyticsVisit('page_view');
-  loadStoreData({ userInitiated: false }).then(() => {
-    loadPopularAnalytics();
+  window.addEventListener('nasser:consent-updated', (event) => {
+    if (event?.detail?.analytics === true) {
+      trackAnalyticsVisit('page_view');
+    }
   });
+
+  loadStoreData({ userInitiated: false });
+  loadPopularAnalytics();
 }
 
 bootStore();
