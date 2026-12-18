@@ -844,7 +844,7 @@
               <input id="appsSearchInput" type="search" placeholder="ابحث بالاسم أو الـ Slug...">
               <select id="appsStatusFilter">
                 <option value="all">كل الحالات</option>
-                <option value="published">منشور</option>
+                <option value="review">جاهز للمراجعة</option><option value="published">منشور للزوار</option>
                 <option value="draft">مسودة</option>
                 <option value="archived">مؤرشف</option>
               </select>
@@ -858,8 +858,8 @@
       </section>
 
       <!-- Open Web Projects Tab -->
-      <section id="tab-projects" class="tab-panel hidden">
-        <div class="card" style="margin-bottom:16px">
+      <section id="tab-projects" class="tab-panel hidden" data-mobile-subview="list"><div class="mobile-subview-switch" role="tablist" aria-label="إدارة المشاريع"><button type="button" class="mobile-subview-btn active" data-subview-target="projects" data-subview="list">قائمة المشاريع</button><button type="button" class="mobile-subview-btn" data-subview-target="projects" data-subview="form">إضافة / تعديل</button></div>
+        <div class="workspace-grid"><div class="card subview-form-card" style="margin-bottom:16px">
           <div class="panel-head"><div><h3 id="webProjectFormTitle">إضافة مشروع برمجي</h3><p class="muted">إدارة المشاريع التي تظهر للزوار في قسم «المشاريع» بالمنصة الرئيسية.</p></div><button id="webProjectResetBtn" type="button" class="btn btn-secondary btn-sm">مشروع جديد</button></div>
           <form id="webProjectForm">
             <input id="webProjectEditId" type="hidden">
@@ -882,12 +882,12 @@
               <div class="field" style="grid-column:1/-1"><label for="webProjectInstallGuide">دليل التشغيل والاستخدام</label><textarea id="webProjectInstallGuide" rows="3" maxlength="5000"></textarea></div>
             </div>
             <div class="form-row" style="display:flex;gap:16px;align-items:center;margin:12px 0"><label class="checkbox-label"><input id="webProjectFeatured" type="checkbox"> مشروع مميز</label></div>
-            <div class="form-actions"><button id="webProjectSaveBtn" type="submit" class="btn btn-primary">حفظ المشروع</button><span id="webProjectFormStatus" class="muted" aria-live="polite"></span></div>
+            <div class="form-actions"><button id="webProjectSaveBtn" type="submit" class="btn btn-primary">حفظ التغييرات</button><button id="webProjectPublishBtn" type="button" class="btn btn-success">حفظ ونشر</button><button id="webProjectReviewBtn" type="button" class="btn btn-secondary">إرسال للمراجعة</button><span id="webProjectFormStatus" class="muted" aria-live="polite"></span></div>
           </form>
         </div>
         <div class="card">
           <div class="panel-head"><h3>مكتبة المشاريع المنشورة والمسودات</h3><button id="webProjectsRefreshBtn" type="button" class="btn btn-secondary btn-sm">تحديث</button></div>
-          <div id="webProjectsAdminList" class="item-list"><div class="empty-box">جارٍ تحميل المشاريع...</div></div>
+          <div class="web-project-admin-filters"><input id="webProjectsAdminSearch" type="search" placeholder="ابحث باسم المشروع أو التصنيف"><select id="webProjectsAdminFilter"><option value="all">كل الحالات</option><option value="draft">مسودات</option><option value="review">قيد المراجعة</option><option value="published">منشورة</option><option value="archived">مؤرشفة</option></select></div><div id="webProjectsAdminList" class="item-list"><div class="empty-box">جارٍ تحميل المشاريع...</div></div>
         </div>
       </section>
 
