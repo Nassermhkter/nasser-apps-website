@@ -41,7 +41,9 @@ function render() {
   const featured=state.projects.filter(p=>p.featured).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
   $('featuredProjectsGrid').innerHTML=featured.length?featured.map(p=>projectCard(p,true)).join(''):'<div class="project-empty-inline">ستظهر هنا المشاريع التي يحددها الأدمن كمميزة.</div>';
   const categories=[...new Set(state.projects.map(p=>String(p.category||'').trim()).filter(Boolean))].sort();
-  $('projectCategoryList').innerHTML=[{name:'الكل',value:'all'},...categories.map(c=>({name:c,value:c}))].map(c=>`<button class="project-category-chip ${state.category===c.value?'active':''}" type="button" data-project-category="${escapeHTML(c.value)}">${lucideIcon('layers',{size:14})}<span>${escapeHTML(c.name)}</span></button>`).join('');
+  const categoryButtons=[{name:'الكل',value:'all'},...categories.map(c=>({name:c,value:c}))].map(c=>`<button class="project-category-chip ${state.category===c.value?'active':''}" type="button" data-project-category="${escapeHTML(c.value)}">${lucideIcon('layers',{size:14})}<span>${escapeHTML(c.name)}</span></button>`).join('');
+  $('projectCategoryList').innerHTML=categoryButtons;
+  $('heroCategoryFilters').innerHTML=categoryButtons;
   const rows=filteredProjects();
   $('projectLibraryGrid').innerHTML=rows.map(p=>projectCard(p)).join('');
   $('projectResultCount').textContent=`${rows.length} مشروع`;
@@ -87,5 +89,6 @@ menu?.addEventListener('click',()=>{drawer?.classList.add('is-open');backdrop?.c
 const closeDrawer=()=>{drawer?.classList.remove('is-open');backdrop?.classList.add('hidden');menu?.setAttribute('aria-expanded','false');};
 $('mobileNavCloseBtn')?.addEventListener('click',closeDrawer);backdrop?.addEventListener('click',closeDrawer);
 drawer?.querySelectorAll('[data-drawer-link]').forEach(a=>a.addEventListener('click',closeDrawer));
+document.getElementById('heroQuickSearchForm')?.addEventListener('submit',event=>{event.preventDefault();const q=document.getElementById('heroQuickSearchInput')?.value||'';state.query=q;document.getElementById('projectSearch').value=q;render();document.getElementById('projectLibrary').scrollIntoView({behavior:'smooth'});});
 document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';
 loadProjects();
