@@ -507,6 +507,7 @@ const state = {
   platformSettings: createDefaultPlatformSettings(),
   draftPlatformSettings: createDefaultPlatformSettings(),
   platformLogoFile: null,
+  platformLogoPreviewUrl: '',
   heroPhoneImageFile: null,
   designTab: 'colors',
   designPaletteMode: 'dark',
@@ -1555,12 +1556,28 @@ async function loadAllAdminData(expectedAuthSeq = authCheckSeq) {
 }
 
 function applyAdminPlatformBranding(settings = state.platformSettings) {
-  const logoUrl = settings?.branding?.logoUrl || '';
+  const savedLogoUrl = settings?.branding?.logoUrl || '';
+  const previewLogoUrl = state.platformLogoPreviewUrl || '';
+  const logoUrl = previewLogoUrl || savedLogoUrl;
+  const logoAlt = settings?.branding?.logoAlt || 'Nasser Apps';
   document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
-    if (logoUrl && /^https:\/\//i.test(logoUrl)) {
-      node.innerHTML = `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(settings?.branding?.logoAlt || 'Nasser Apps')}" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
+    if (!node.dataset.defaultBrandMarkup) node.dataset.defaultBrandMarkup = node.innerHTML;
+    if (logoUrl && (previewLogoUrl.startsWith('blob:') || /^https:\/\//i.test(logoUrl))) {
+      node.replaceChildren();
+      const image = document.createElement('img');
+      image.src = logoUrl;
+      image.alt = logoAlt;
+      image.decoding = 'async';
+      image.loading = 'eager';
+      image.style.cssText = 'display:block;width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain;border-radius:inherit';
+      image.onerror = () => {
+        if (node.dataset.defaultBrandMarkup) node.innerHTML = node.dataset.defaultBrandMarkup;
+      };
+      node.appendChild(image);
+      node.classList.add('has-platform-logo');
     } else {
-      node.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      node.classList.remove('has-platform-logo');
+      node.innerHTML = node.dataset.defaultBrandMarkup;
     }
   });
 }
@@ -6876,18 +6893,22 @@ if (els.platformLogoInput) {
       renderPlatformLogoSettings();
       return;
     }
-    const localUrl = URL.createObjectURL(file);
+    if (state.platformLogoPreviewUrl) URL.revokeObjectURL(state.platformLogoPreviewUrl);
+    state.platformLogoPreviewUrl = URL.createObjectURL(file);
     if (els.platformLogoPreview) {
-      els.platformLogoPreview.innerHTML = `<img src="${localUrl}" alt="معاينة شعار المنصة">`;
+      els.platformLogoPreview.innerHTML = `<img src="${state.platformLogoPreviewUrl}" alt="معاينة شعار المنصة">`;
     }
     if (els.removePlatformLogoBtn) els.removePlatformLogoBtn.disabled = false;
-    showAlert(els.platformLogoStatus, 'معاينة محلية جاهزة — اضغط "حفظ التغييرات" لرفع الشعار ونشره.', 'info');
+    applyAdminPlatformBranding(state.draftPlatformSettings);
+    showAlert(els.platformLogoStatus, 'تم تحديث معاينة الشعار في لوحة الأدمن. اضغط «حفظ التغييرات» لنشره على المنصة وكل صفحاتها.', 'info');
   });
 }
 
 if (els.removePlatformLogoBtn) {
   els.removePlatformLogoBtn.addEventListener('click', () => {
     state.platformLogoFile = null;
+    if (state.platformLogoPreviewUrl) URL.revokeObjectURL(state.platformLogoPreviewUrl);
+    state.platformLogoPreviewUrl = '';
     state.draftPlatformSettings.branding = { ...(state.draftPlatformSettings.branding || {}), logoUrl: '', logoAlt: 'Nasser Apps' };
     if (els.platformLogoInput) els.platformLogoInput.value = '';
     renderPlatformLogoSettings();
@@ -7090,8 +7111,10 @@ if (els.savePlatformDesignBtn) {
       state.draftPlatformSettings = normalizePlatformSettings(cleanSettings);
       const activeAdminTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
       applyPlatformDesignToElement(document.documentElement, cleanSettings, activeAdminTheme, { lang: 'ar', doc: document });
-      applyAdminPlatformBranding(cleanSettings);
       state.platformLogoFile = null;
+      if (state.platformLogoPreviewUrl) URL.revokeObjectURL(state.platformLogoPreviewUrl);
+      state.platformLogoPreviewUrl = '';
+      applyAdminPlatformBranding(cleanSettings);
       clearStagedHeroPhoneFile();
       if (els.platformLogoInput) els.platformLogoInput.value = '';
       if (els.heroPhoneImageInput) els.heroPhoneImageInput.value = '';
