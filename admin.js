@@ -505,6 +505,7 @@ const state = {
   editingSocialId: null,
   platformSettings: createDefaultPlatformSettings(),
   draftPlatformSettings: createDefaultPlatformSettings(),
+  platformLogoFile: null,
   designTab: 'colors',
   designPaletteMode: 'dark',
   previewViewport: 'desktop',
