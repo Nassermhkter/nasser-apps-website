@@ -7,6 +7,9 @@ import appEventHandler from './api/app-event.js';
 import appUpdateHandler from './api/app-update.js';
 import sitemapHandler from './api/sitemap.js';
 import appPageHandler from './api/app-page.js';
+import r2DownloadHandler from './api/r2-download.js';
+import r2UploadUrlHandler from './api/r2-upload-url.js';
+import r2VerifyHandler from './api/r2-verify.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,6 +48,18 @@ app.all('/api/app-event', (req, res, next) => {
 
 app.all('/api/app-update', (req, res, next) => {
   Promise.resolve(appUpdateHandler(req, res)).catch(next);
+});
+
+app.all('/api/r2-download', (req, res, next) => {
+  Promise.resolve(r2DownloadHandler(req, res)).catch(next);
+});
+
+app.all('/api/r2-upload-url', (req, res, next) => {
+  Promise.resolve(r2UploadUrlHandler(req, res)).catch(next);
+});
+
+app.all('/api/r2-verify', (req, res, next) => {
+  Promise.resolve(r2VerifyHandler(req, res)).catch(next);
 });
 
 app.all(['/sitemap.xml', '/api/sitemap'], (req, res, next) => {

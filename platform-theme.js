@@ -404,7 +404,6 @@ export function normalizePlatformSettings(raw) {
   sections.sort((a, b) => a.order - b.order);
   const orderedSections = sections.map((sec, idx) => ({ ...sec, order: idx + 1 }));
 
-  const rawBranding = raw.branding && typeof raw.branding === 'object' ? raw.branding : {};
   return {
     version: 1,
     branding: {

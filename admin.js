@@ -6203,14 +6203,6 @@ function renderDesignControlCenter() {
   if (els.designImagePresentation) els.designImagePresentation.value = draft.components.imagePresentation;
 }
 
-function renderPlatformLogoSettings() {
-  const url = state.draftPlatformSettings?.branding?.logoUrl || '';
-  if (els.platformLogoPreview) {
-    els.platformLogoPreview.innerHTML = url
-      ? `<img src="${escapeHTML(url)}" alt="شعار المنصة" style="max-width:220px;max-height:90px;object-fit:contain">`
-      : '<span class="muted">لم يتم رفع شعار مخصص بعد</span>';
-  }
-}
 function renderWebsiteAppearancePreview() {
   if (!els.websiteAppearancePreviewHost) return;
   const draft = normalizePlatformSettings(state.draftPlatformSettings);
