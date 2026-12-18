@@ -707,7 +707,7 @@ function applyCurrentPlatformDesign({ respectVisitorPreference = true } = {}) {
   const platformLogo = platformDesignSettings?.branding?.logoUrl || '';
   document.querySelectorAll('[data-platform-brand-mark]').forEach((node) => {
     if (platformLogo && /^https:\/\//i.test(platformLogo)) {
-      node.innerHTML = `<img src="${String(platformLogo).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" alt="Nasser Apps" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:inherit">`;
+      node.innerHTML = `<img src="${platformLogo}" alt="Nasser Apps" style="width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain">`;
     }
   });
 }
@@ -2377,6 +2377,19 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
       </div>
     </div>
 
+    ${screenshots.length ? `
+      <section class="modal-section modal-screenshots-featured">
+        <h3 class="modal-section-title">${lucideIcon('layers', { size: 16 })}<span>${escapeHTML(t('screenshotsTitle'))}</span></h3>
+        <div class="screenshots-strip">
+          ${screenshots.map((src, idx) => `
+            <button type="button" class="screenshot-thumb-btn" data-shot-index="${idx}" aria-label="${escapeHTML(appTitle)} ${idx + 1}">
+              <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy" referrerpolicy="no-referrer">
+            </button>
+          `).join('')}
+        </div>
+      </section>
+    ` : ''}
+
     <div class="modal-tabs" role="tablist">
       <button type="button" class="modal-tab-btn" data-detail-tab="overview" role="tab" aria-selected="false">${escapeHTML(t('tabOverview'))}</button>
       <button type="button" class="modal-tab-btn" data-detail-tab="specs" role="tab" aria-selected="false">${escapeHTML(t('tabSpecs'))}</button>
@@ -2384,19 +2397,6 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
     </div>
 
     <div class="modal-tab-panel hidden" data-tab-panel="overview">
-      ${screenshots.length ? `
-        <section class="modal-section">
-          <h3 class="modal-section-title">${lucideIcon('layers', { size: 16 })}<span>${escapeHTML(t('screenshotsTitle'))}</span></h3>
-          <div class="screenshots-strip">
-            ${screenshots.map((src, idx) => `
-              <button type="button" class="screenshot-thumb-btn" data-shot-index="${idx}" aria-label="${escapeHTML(appTitle)} ${idx + 1}">
-                <img src="${escapeHTML(src)}" alt="${escapeHTML(appTitle)} ${idx + 1}" loading="lazy" referrerpolicy="no-referrer">
-              </button>
-            `).join('')}
-          </div>
-        </section>
-      ` : ''}
-
       <section class="modal-section">
         <h3 class="modal-section-title">${lucideIcon('sparkles', { size: 16 })}<span>${escapeHTML(t('overviewTitle'))}</span></h3>
         <div class="modal-overview-card">
