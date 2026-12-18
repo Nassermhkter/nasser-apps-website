@@ -8,60 +8,36 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let heroInView = true;
 
-  // Magnetic headline glyphs: gently separate nearby characters around the desktop pointer.
-  // Inline spans preserve the existing text flow and keep the effect disabled on touch/reduced-motion.
+  // Smooth word-level magnetic response; preserve Arabic letter shaping.
   const heroHeadline = hero.querySelector('.hero-copy h1');
   if (heroHeadline && desktopPointer.matches && !reducedMotion.matches) {
     const walker = document.createTreeWalker(heroHeadline, NodeFilter.SHOW_TEXT);
-    const textNodes = [];
-    while (walker.nextNode()) {
-      if (walker.currentNode.nodeValue && walker.currentNode.nodeValue.trim()) textNodes.push(walker.currentNode);
-    }
-    const segmenter = typeof Intl.Segmenter === 'function'
-      ? new Intl.Segmenter(document.documentElement.lang || 'ar', { granularity: 'grapheme' })
-      : null;
-    for (const textNode of textNodes) {
-      const value = textNode.nodeValue;
-      const parts = segmenter
-        ? Array.from(segmenter.segment(value), part => part.segment)
-        : Array.from(value);
+    const nodes = [];
+    while (walker.nextNode()) if (walker.currentNode.nodeValue) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
       const fragment = document.createDocumentFragment();
-      for (const part of parts) {
-        const glyph = document.createElement('span');
-        glyph.className = 'hero-magnetic-glyph';
-        glyph.textContent = part;
-        fragment.appendChild(glyph);
-      }
-      textNode.parentNode.replaceChild(fragment, textNode);
-    }
-
-    const resetHeadline = () => {
-      heroHeadline.querySelectorAll('.hero-magnetic-glyph').forEach((glyph) => {
-        glyph.style.left = '0px';
-        glyph.style.top = '0px';
+      node.nodeValue.split(/(\\s+)/u).forEach((part) => {
+        if (!part) return;
+        if (/^\\s+$/u.test(part)) fragment.appendChild(document.createTextNode(part));
+        else { const word = document.createElement('span'); word.className = 'hero-magnetic-word'; word.textContent = part; fragment.appendChild(word); }
       });
-    };
-
+      node.parentNode.replaceChild(fragment, node);
+    });
+    const resetHeadline = () => heroHeadline.querySelectorAll('.hero-magnetic-word').forEach((word) => { word.style.transform = 'translate3d(0,0,0)'; });
     hero.addEventListener('pointermove', (event) => {
       if (event.pointerType !== 'mouse' || !heroInView) return;
-      const glyphs = heroHeadline.querySelectorAll('.hero-magnetic-glyph');
-      for (const glyph of glyphs) {
-        const rect = glyph.getBoundingClientRect();
+      heroHeadline.querySelectorAll('.hero-magnetic-word').forEach((word) => {
+        const rect = word.getBoundingClientRect();
         const dx = rect.left + rect.width / 2 - event.clientX;
         const dy = rect.top + rect.height / 2 - event.clientY;
         const distance = Math.hypot(dx, dy);
-        const radius = 82;
+        const radius = 150;
         if (distance < radius && distance > 0) {
-          const force = (1 - distance / radius) * 5;
-          glyph.style.left = (dx / distance * force).toFixed(2) + 'px';
-          glyph.style.top = (dy / distance * force).toFixed(2) + 'px';
-        } else {
-          glyph.style.left = '0px';
-          glyph.style.top = '0px';
-        }
-      }
+          const force = (1 - distance / radius) * 3.2;
+          word.style.transform = 'translate3d(' + (dx / distance * force).toFixed(2) + 'px,' + (dy / distance * force).toFixed(2) + 'px,0)';
+        } else word.style.transform = 'translate3d(0,0,0)';
+      });
     }, { passive: true });
-
     hero.addEventListener('pointerleave', resetHeadline);
   }
 
@@ -134,10 +110,10 @@
   if (!ctx) return;
 
   const GAP = 22;
-  const RADIUS = 128;
-  const FORCE = 5.4;
-  const SPRING = 0.08;
-  const FRICTION = 0.84;
+  const RADIUS = 88;
+  const FORCE = 2.35;
+  const SPRING = 0.105;
+  const FRICTION = 0.86;
 
   let dots = [];
   let width = 0;
@@ -159,11 +135,11 @@
     const { accent, muted } = readAccentColors();
     ctx.clearRect(0, 0, width, height);
     for (const dot of dots) {
-      const travel = Math.min(Math.hypot(dot.x - dot.homeX, dot.y - dot.homeY) / 16, 1);
+      const travel = Math.min(Math.hypot(dot.x - dot.homeX, dot.y - dot.homeY) / 12, 1);
       ctx.fillStyle = travel > 0.2 ? accent : muted;
-      ctx.globalAlpha = 0.16 + travel * 0.56;
+      ctx.globalAlpha = 0.14 + travel * 0.32;
       ctx.beginPath();
-      ctx.arc(dot.x, dot.y, 1.2 + travel * 1.6, 0, Math.PI * 2);
+      ctx.arc(dot.x, dot.y, 1.05 + travel * 0.75, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
