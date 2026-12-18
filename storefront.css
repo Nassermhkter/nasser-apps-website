@@ -6735,3 +6735,17 @@ html[data-theme="light"] .hero-float-app {
     transition: none !important;
   }
 }
+
+
+/* Restore a larger phone while preserving the existing first-viewport height. */
+@media (min-width: 980px) {
+  .hero-phone-stage { width: min(100%, clamp(390px, calc(100svh - 205px), 455px)); }
+  .hero-phone-device { width: clamp(196px, calc((100svh - 205px) * .405), 222px); }
+  .hero h1, html[dir="rtl"] .hero h1 { font-size: clamp(2.15rem, 3.35vw, 3rem); line-height: 1.2; }
+}
+@media (max-height: 650px) and (min-width: 980px) {
+  .hero-phone-stage { width: min(100%, calc(100svh - 175px)); }
+  .hero-phone-device { width: clamp(180px, calc((100svh - 175px) * .39), 205px); }
+}
+.hero-copy h1 .hero-magnetic-word { display:inline-block; position:relative; white-space:pre; will-change:transform; transition:transform 300ms cubic-bezier(.2,.75,.25,1); }
+@media (max-width:979px), (hover:none), (pointer:coarse), (prefers-reduced-motion:reduce) { .hero-copy h1 .hero-magnetic-word { transform:none!important; transition:none!important; } }
