@@ -6976,3 +6976,5 @@ html[data-theme="dark"] .site-header .header-cta:hover {
   }
 }
 
+
+.has-projects-nav{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:600px){.has-projects-nav .mobile-bottom-nav-item{font-size:9px;padding-inline:1px}}

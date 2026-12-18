@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07090D">
+<meta name="description" content="Open Projects on Nasser Apps - المنصة الشخصية للمطور Nasser Mokhter لعرض مشاريعه وتطبيقاته البرمجية وإصداراتها الرسمية.">
+<meta name="robots" content="index, follow">
+<meta name="google-site-verification" content="u5m1lSs0ofqZTfxa1B1BKp3B9mLnx424XbJjKIBIdec" />
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nasser Apps">
+<meta property="og:url" content="https://nasser-apps.vercel.app/">
+<meta property="og:title" content="Nasser Apps | متجر تطبيقات ناصر">
+<meta property="og:description" content="Nasser Apps - المنصة الشخصية للمطور Nasser Mokhter لعرض مشاريعه وتطبيقاته البرمجية وإصداراتها الرسمية.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nasser Apps | متجر تطبيقات ناصر">
+<meta name="twitter:description" content="Nasser Apps - المنصة الشخصية للمطور Nasser Mokhter لعرض مشاريعه وتطبيقاته البرمجية وإصداراتها الرسمية.">
+<link rel="canonical" href="https://nasser-apps.vercel.app/">
+<title>Open Projects | Nasser Apps | متجر تطبيقات ناصر</title>
+<script>
+(function () {
+  try {
+    var rawDesign = localStorage.getItem('nasser_apps_platform_settings_v1');
+    var design = rawDesign ? JSON.parse(rawDesign) : null;
+    var allowSwitch = !design || !design.theme || design.theme.allowPublicThemeSwitch !== false;
+    var visitorTheme = localStorage.getItem('nasser_apps_theme_v1');
+    var theme = allowSwitch && (visitorTheme === 'dark' || visitorTheme === 'light') ? visitorTheme : '';
+    if (!theme && design && design.theme && design.theme.defaultTheme) {
+      if (design.theme.defaultTheme === 'system') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      } else if (design.theme.defaultTheme === 'light' || design.theme.defaultTheme === 'dark') {
+        theme = design.theme.defaultTheme;
+      }
+    }
+    if (theme !== 'dark' && theme !== 'light') theme = 'dark';
+    var lang = localStorage.getItem('nasser_apps_lang_v1');
+    if (lang !== 'en' && lang !== 'ar') lang = 'ar';
+    var root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.lang = lang;
+    root.dir = lang === 'en' ? 'ltr' : 'rtl';
+    if (design && design.components) {
+      var c = design.components;
+      if (c.cardStyle) root.setAttribute('data-card-style', c.cardStyle);
+      if (c.buttonStyle) root.setAttribute('data-btn-style', c.buttonStyle);
+      if (c.cardShadow) root.setAttribute('data-shadow-style', c.cardShadow);
+      if (c.spacingScale) root.setAttribute('data-spacing', c.spacingScale);
+      if (c.headerStyle) root.setAttribute('data-header-style', c.headerStyle);
+      if (c.navigationStyle) root.setAttribute('data-nav-style', c.navigationStyle);
+      if (c.imagePresentation) root.setAttribute('data-image-fit', c.imagePresentation);
+      if (typeof c.borderRadius === 'number') {
+        root.style.setProperty('--radius-md', c.borderRadius + 'px');
+        root.style.setProperty('--radius-lg', Math.min(26, c.borderRadius + 4) + 'px');
+      }
+    }
+    if (design && design.typography && design.typography.baseFontSize) {
+      root.style.setProperty('--base-font-size', design.typography.baseFontSize + 'px');
+    }
+    if (design && design.theme && design.theme.customizeColors && design.theme[theme]) {
+      var pal = design.theme[theme];
+      if (pal.primary) {
+        root.style.setProperty('--accent', pal.primary);
+        root.style.setProperty('--btn-primary-bg', pal.primary);
+      }
+      if (pal.background) root.style.setProperty('--bg', pal.background);
+      if (pal.surface) root.style.setProperty('--surface', pal.surface);
+      if (pal.text) root.style.setProperty('--text', pal.text);
+    }
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      var customBg = design && design.theme && design.theme.customizeColors && design.theme[theme] && design.theme[theme].background;
+      themeMeta.setAttribute('content', customBg || (theme === 'dark' ? '#07090D' : '#F8F9FB'));
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="preconnect" href="https://tulspmhqitxaabtpifpx.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://tulspmhqitxaabtpifpx.supabase.co">
+<link rel="modulepreload" href="/supabase-public.js">
+<link rel="modulepreload" href="/icons.js">
+<link rel="modulepreload" href="/social-icons.js">
+<link rel="modulepreload" href="/platform-theme.js">
+<link rel="modulepreload" href="/store.js">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/storefront.css">
+<link rel="stylesheet" href="/projects.css">
+<script id="storeSchemaJsonLd" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Nasser Apps",
+  "applicationCategory": "SoftwareMarketplace",
+  "operatingSystem": "Android, Web, iOS, Windows",
+  "description": "Nasser Apps - المنصة الشخصية للمطور Nasser Mokhter لعرض مشاريعه وتطبيقاته البرمجية وإصداراتها الرسمية.",
+  "author": {
+    "@type": "Person",
+    "name": "Nasser Mokhter"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="site-header" data-design-section="header">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="Nasser Apps">
+      <span class="brand-mark" data-platform-brand-mark aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-wordmark">Nasser Apps</span>
+    </a>
+
+    <nav class="header-nav" aria-label="Primary navigation">
+      <a href="/#featuredSection">المميزة</a>
+      <a href="/#apps">التطبيقات</a>
+      <a href="/projects" aria-current="page">المشاريع</a>
+      <a href="/#whatsNew">التحديثات</a>
+      <a href="/#developer">عن المطور</a>
+    </nav>
+
+    <div class="header-actions">
+      <button id="headerSearchBtn" type="button" class="header-search-trigger" aria-label="بحث سريع" title="بحث (Ctrl+K)" data-i18n-aria-label="searchBtn">
+        <span data-lucide-icon="search" data-lucide-size="15"></span>
+        <span class="header-search-label" data-i18n="searchBtn">بحث</span>
+        <kbd class="kbd-hint mono">⌘K</kbd>
+      </button>
+      <button id="langToggleBtn" type="button" class="header-lang-btn" aria-label="تبديل اللغة" title="English / العربية">
+        <span id="langToggleText">EN</span>
+      </button>
+      <button id="themeToggleBtn" type="button" class="header-icon-btn" aria-label="تبديل المظهر" title="تبديل المظهر" data-i18n-aria-label="toggleThemeAria">
+        <span id="themeToggleIcon" data-lucide-icon="sun" data-lucide-size="16"></span>
+      </button>
+      <a class="header-cta" href="#projectLibrary">
+        <span>استكشف المشاريع</span>
+      </a>
+      <button
+        id="mobileMenuToggle"
+        type="button"
+        class="mobile-menu-toggle"
+        aria-label="فتح قائمة التنقل"
+        aria-expanded="false"
+        aria-controls="mobileNavDrawer"
+      >
+        <span data-lucide-icon="menu" data-lucide-size="19"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div id="mobileNavBackdrop" class="mobile-nav-backdrop hidden"></div>
+<aside id="mobileNavDrawer" class="mobile-nav-drawer" aria-label="Mobile navigation">
+  <div>
+    <div class="drawer-top">
+      <a class="brand" href="#top" data-drawer-link>
+        <span class="brand-mark" data-platform-brand-mark aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark">Nasser Apps</span>
+      </a>
+      <button id="mobileNavCloseBtn" type="button" class="drawer-close-btn" aria-label="إغلاق القائمة" data-i18n-aria-label="closeBtn">
+        <span data-lucide-icon="x" data-lucide-size="18"></span>
+      </button>
+    </div>
+
+    <label class="drawer-search" aria-label="بحث سريع">
+      <span data-lucide-icon="search" data-lucide-size="16"></span>
+      <input id="headerSearch" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث باسم التطبيق، التصنيف، أو المنصة...">
+    </label>
+
+    <nav class="drawer-links" aria-label="Platform sections">
+      <a href="/#top" data-drawer-link>الرئيسية</a>
+      <a href="/#featuredSection" data-drawer-link>المميزة</a>
+      <a href="/#apps" data-drawer-link>التطبيقات</a>
+      <a href="/projects" data-drawer-link aria-current="page">المشاريع</a>
+      <a href="/#whatsNew" data-drawer-link>التحديثات</a>
+      <a href="/#developer" data-drawer-link>عن المطور</a>
+    </nav>
+
+    <div class="drawer-utils">
+      <button id="drawerLangBtn" type="button" class="header-icon-btn drawer-util-btn">
+        <span data-lucide-icon="languages" data-lucide-size="16"></span>
+        <span id="drawerLangLabel">English</span>
+      </button>
+      <button id="drawerThemeBtn" type="button" class="header-icon-btn drawer-util-btn">
+        <span id="drawerThemeIcon" data-lucide-icon="sun" data-lucide-size="16"></span>
+        <span id="drawerThemeLabel" data-i18n="themeLight">الوضع الفاتح</span>
+      </button>
+    </div>
+  </div>
+
+  <a href="#projectLibrary" class="btn btn-primary drawer-cta" data-drawer-link>استكشف المشاريع</a>
+</aside>
+
+<section class="hero" id="top" data-design-section="hero">
+  <div class="hero-stage-wash" aria-hidden="true"></div>
+  <div class="hero-grid-lines" aria-hidden="true"></div>
+  <canvas class="ml-pf-canvas" aria-hidden="true"></canvas>
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <h1 data-design-title>
+        <span id="heroHeadlinePrefix">اكتشف مشاريع</span>
+        <span id="heroHeadlineAccent" class="hero-accent-text">برمجية</span>
+        <span id="heroHeadlineSuffix">مفتوحة للجميع</span>
+      </h1>
+
+      <p id="heroDescription" class="hero-desc" data-i18n="heroDesc" data-design-description>
+        تعلّم، استكشف، طوّر، وابدأ مشروعك من هنا. هذا القسم جزء من منصة Nasser Apps ويهدف إلى مشاركة المشاريع البرمجية وإتاحة الاستفادة منها وفق تراخيص واضحة.
+      </p>
+
+      <form class="hero-search-form" id="heroQuickSearchForm" role="search" data-design-section="search">
+        <span class="hero-search-icon" data-lucide-icon="search" data-lucide-size="18"></span>
+        <input id="heroQuickSearchInput" type="search" data-i18n-placeholder="heroSearchPlaceholder" placeholder="ابحث عن تطبيق، تصنيف، أو منصة..." aria-label="بحث في المتجر">
+        <button type="submit" class="btn btn-primary btn-sm hero-search-submit" data-i18n="searchBtn">بحث</button>
+      </form>
+
+      <div class="hero-categories-wrap" data-design-section="categoryFilters">
+        <div id="heroCategoryFilters" class="hero-categories-list" role="tablist" aria-label="تصفية التطبيقات حسب التصنيف"></div>
+      </div>
+
+      <div class="hero-meta-strip">
+        <div class="hero-stat-inline">
+          <strong id="appCount" class="tabular">...</strong>
+          <span data-i18n="metricApps">تطبيقاً منشوراً</span>
+        </div>
+        <span class="hero-meta-dot" aria-hidden="true">·</span>
+        <div class="hero-stat-inline">
+          <strong id="categoryCount" class="tabular">...</strong>
+          <span data-i18n="metricCategories">تصنيفاً</span>
+        </div>
+        <span class="hero-meta-dot" aria-hidden="true">·</span>
+        <div class="hero-stat-inline">
+          <strong id="featuredCount" class="tabular">...</strong>
+          <span data-i18n="metricFeatured">أعمال مميزة</span>
+        </div>
+        <span class="hero-meta-dot hero-meta-pulse-sep" aria-hidden="true">·</span>
+        <div class="hero-stat-inline hero-stat-pulse">
+          <span class="hero-pulse-dot" aria-hidden="true"></span>
+          <span id="heroLatestReleaseNote" class="mono" data-i18n="heroLatestPulseDefault">مزامنة مباشرة مع الكتالوج</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-label="معاينة المشاريع البرمجية وشعاراتها">
+      <div class="hero-phone-stage">
+        <div class="hero-ambient-glow" aria-hidden="true"></div>
+        <div class="hero-wave-rings" aria-hidden="true">
+          <span class="hero-dotted-orbit is-outer"></span>
+          <span class="hero-dotted-orbit is-inner"></span>
+          <span class="hero-orbital-glow-wave"></span>
+          <span class="hero-wave-ring is-ring-1"></span>
+          <span class="hero-wave-ring is-ring-2"></span>
+          <span class="hero-wave-ring is-ring-3"></span>
+          <span class="hero-energy-arc is-arc-1"></span>
+          <span class="hero-energy-arc is-arc-2"></span>
+        </div>
+
+        <div id="heroFloatingApps" class="hero-floating-apps" aria-label="شعارات المشاريع البرمجية"></div>
+
+        <div class="hero-phone-tilt" id="heroPhoneTilt">
+          <div class="hero-phone-float">
+            <div class="hero-phone-device">
+              <span class="hero-phone-btn is-vol-up" aria-hidden="true"></span>
+              <span class="hero-phone-btn is-vol-down" aria-hidden="true"></span>
+              <span class="hero-phone-btn is-power" aria-hidden="true"></span>
+
+              <div class="hero-phone-bezel">
+                <div class="hero-phone-notch" aria-hidden="true">
+                  <span class="hero-phone-speaker"></span>
+                  <span class="hero-phone-camera"></span>
+                </div>
+
+                <div class="hero-phone-screen">
+                  <div class="hero-phone-topbar" aria-hidden="true">
+                    <span class="hero-phone-brand-chip">
+                      <span class="hero-phone-brand-icon" data-platform-brand-mark>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </span>
+                      <span class="hero-phone-brand-name">Nasser Apps</span>
+                    </span>
+                    <span class="hero-phone-signal-badge" data-i18n="heroPhoneBadge">رسمي</span>
+                  </div>
+
+                  <div id="heroPhoneScreenViewport" class="hero-phone-screen-viewport">
+                    <div class="hero-phone-default-ui">
+                      <div class="hero-phone-default-emblem">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </div>
+                      <div class="hero-phone-default-title">Nasser Apps</div>
+                      <div class="hero-phone-default-sub" data-i18n="heroPhoneDefaultTagline">تطبيقات أندرويد آمنة ومحدثة</div>
+                      <div class="hero-phone-default-pill">
+                        <span data-i18n="heroPhoneVerifiedPill">إصدارات رسمية مباشرة</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="hero-phone-glass-sheen" aria-hidden="true"></div>
+                  <div class="hero-phone-home-bar" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="container main-content projects-main">
+  <section id="featuredProjects" class="section-block reveal-section">
+    <div class="section-head"><div><div class="section-kicker"><span data-lucide-icon="sparkles" data-lucide-size="14"></span><span>اختيارات المنصة</span></div><h2>مشاريع مميزة</h2><p>مشاريع مختارة تستحق الاستكشاف والتجربة.</p></div></div>
+    <div id="featuredProjectsGrid" class="projects-grid"></div>
+  </section>
+  <section id="projectCategories" class="section-block section-divider reveal-section">
+    <div class="section-head"><div><div class="section-kicker"><span data-lucide-icon="layers" data-lucide-size="14"></span><span>اكتشف حسب المجال</span></div><h2>استكشف حسب التصنيف</h2><p>اختر المجال الذي تبحث فيه عن مشروعك القادم.</p></div></div>
+    <div id="projectCategoryList" class="project-category-list"></div>
+  </section>
+  <section id="projectLibrary" class="section-block section-divider reveal-section">
+    <div class="section-head"><div><div class="section-kicker"><span data-lucide-icon="library" data-lucide-size="14"></span><span>المصدر المفتوح والمعرفة</span></div><h2>مكتبة المشاريع</h2><p>تصفح المشاريع المنشورة، جرّبها، واستفد من شيفراتها وفق الترخيص المحدد لكل مشروع.</p></div><div class="section-meta"><span id="projectResultCount">جاري تحميل المشاريع...</span></div></div>
+    <div class="project-library-tools"><label class="search-box"><span data-lucide-icon="search" data-lucide-size="17"></span><input id="projectSearch" type="search" placeholder="ابحث باسم المشروع أو التقنية أو التصنيف"></label><select id="projectSort" aria-label="ترتيب المشاريع"><option value="featured">المميزة أولاً</option><option value="newest">الأحدث</option><option value="name">الاسم</option></select></div>
+    <div id="projectLibraryGrid" class="projects-grid"></div>
+    <div id="projectEmptyState" class="state-panel hidden"><h3>لا توجد مشاريع منشورة حالياً</h3><p>سيتم عرض المشاريع هنا فور نشرها من لوحة الأدمن.</p></div>
+  </section>
+</main>
+
+<footer class="site-footer" data-design-section="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <span class="brand-mark" data-platform-brand-mark aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-wordmark">Nasser Apps</span>
+        </a>
+        <p data-i18n="footerTagline">منصة شخصية لتطوير التطبيقات والبرمجيات — أفكار تتحول إلى تطبيقات وتجارب رقمية.</p>
+      </div>
+
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="#top" data-i18n="navHome">الرئيسية</a>
+        <a href="/#featuredSection" data-i18n="navFeatured">المميزة</a>
+        <a href="/#apps" data-i18n="navApps">التطبيقات</a>
+        <a href="/#whatsNew" data-i18n="navUpdates">التحديثات</a>
+        <a href="/#developer" data-i18n="navDeveloper">عن المطور</a>
+        <a href="/#about" data-i18n="navAbout">معلومات المنصة</a>
+        <a href="/privacy-policy.html">سياسة الخصوصية</a>
+        <a href="/terms.html">شروط الاستخدام</a>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© <span id="year" class="tabular"></span> Nasser Apps — Nasser Mokhter.</span>
+      <div class="footer-bottom-meta">
+        <span data-i18n="footerRightNote">جميع التطبيقات بإصداراتها الرسمية المباشرة</span>
+        <button id="footerThemeBtn" type="button" class="footer-theme-btn" aria-label="تبديل المظهر">
+          <span id="footerThemeIcon" data-lucide-icon="sun" data-lucide-size="14"></span>
+          <span id="footerThemeLabel" data-i18n="themeLight">الوضع الفاتح</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Mobile Bottom Navigation Bar (< 960px) -->
+<nav id="mobileBottomNav" class="mobile-bottom-nav projects-bottom-nav" aria-label="Mobile quick navigation" data-design-section="bottomNav">
+  <a href="/#top" class="mobile-bottom-nav-item" data-bottom-nav="top"><span data-lucide-icon="home" data-lucide-size="17"></span><span>الرئيسية</span></a>
+  <a href="/#apps" class="mobile-bottom-nav-item" data-bottom-nav="apps"><span data-lucide-icon="layout-grid" data-lucide-size="17"></span><span>التطبيقات</span></a>
+  <a href="/projects" class="mobile-bottom-nav-item active" data-bottom-nav="projects" aria-current="page"><span data-lucide-icon="code-xml" data-lucide-size="17"></span><span>المشاريع</span></a>
+  <a href="#projectCategories" class="mobile-bottom-nav-item" data-bottom-nav="categories"><span data-lucide-icon="sliders-horizontal" data-lucide-size="17"></span><span>التصنيفات</span></a>
+  <a href="#projectLibrary" class="mobile-bottom-nav-item" data-bottom-nav="updates"><span data-lucide-icon="library" data-lucide-size="17"></span><span>المكتبة</span></a>
+  <a href="/#developer" class="mobile-bottom-nav-item" data-bottom-nav="developer"><span data-lucide-icon="user-round" data-lucide-size="17"></span><span>عن المطور</span></a>
+</nav>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+<script src="/cookie-consent.js" defer></script>
+
+<!-- Quick Search & Category Discovery Overlay -->
+<dialog id="quickSearchDialog" aria-labelledby="quickSearchTitle">
+  <div class="quick-search-shell">
+    <div class="quick-search-head">
+      <div class="quick-search-title-wrap">
+        <span id="quickSearchTitle" class="quick-search-kicker" data-i18n="searchBtn">بحث</span>
+        <span class="quick-search-sub" data-i18n="quickSearchHint">ابحث باسم التطبيق أو التصنيف</span>
+      </div>
+      <div class="quick-search-head-actions">
+        <kbd class="kbd-hint mono quick-search-esc-hint">ESC</kbd>
+        <button type="button" id="quickSearchCloseBtn" class="quick-search-close" aria-label="إغلاق البحث" data-i18n-aria-label="closeBtn">
+          <span data-lucide-icon="x" data-lucide-size="19"></span>
+        </button>
+      </div>
+    </div>
+
+    <form id="quickDialogSearchForm" class="quick-search-input-wrap" role="search">
+      <span data-lucide-icon="search" data-lucide-size="17"></span>
+      <input
+        id="quickDialogSearchInput"
+        type="search"
+        inputmode="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        data-i18n-placeholder="heroSearchPlaceholder"
+        placeholder="ابحث عن تطبيق، تصنيف، أو منصة..."
+        aria-label="بحث سريع في المتجر"
+      >
+      <button type="button" id="quickDialogClearBtn" class="quick-search-clear hidden" aria-label="مسح البحث">
+        <span data-lucide-icon="x" data-lucide-size="15"></span>
+      </button>
+    </form>
+
+    <div class="quick-search-scroll" id="quickSearchScroll">
+      <div id="quickDialogResults" class="quick-search-results hidden" aria-live="polite"></div>
+
+      <div id="quickDialogDiscovery">
+        <div id="quickDialogCategories" class="quick-search-cats"></div>
+
+        <nav class="quick-search-links" aria-label="Quick links">
+          <a href="/#featuredSection" data-quick-jump="#featuredSection" data-i18n="navFeatured">المميزة</a>
+          <a href="/#apps" data-quick-jump="#apps" data-i18n="navApps">التطبيقات</a>
+          <a href="/#whatsNew" data-quick-jump="#whatsNew" data-i18n="navUpdates">التحديثات</a>
+          <a href="/#developer" data-quick-jump="#developer" data-i18n="navDeveloper">عن المطور</a>
+          <a href="/#about" data-quick-jump="#about" data-i18n="navAbout">معلومات المنصة</a>
+        </nav>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Categories & Platform Filter Dialog -->
+<dialog id="categoriesSheet" aria-labelledby="categoriesSheetTitle">
+  <div class="sheet-shell">
+    <div class="modal-topbar">
+      <span id="categoriesSheetTitle" class="modal-topbar-title" data-i18n="sheetTitle">التصنيفات وتصفية المنصة</span>
+      <button type="button" id="categoriesSheetCloseBtn" class="modal-close" data-i18n="closeBtn">إغلاق</button>
+    </div>
+    <div class="sheet-body">
+      <div>
+        <h3 class="sheet-section-title" data-i18n="sheetCategoryTitle">تصفية حسب التصنيف</h3>
+        <div id="categoriesSheetList" class="sheet-list"></div>
+      </div>
+      <div>
+        <h3 class="sheet-section-title" data-i18n="sheetPlatformTitle">تصفية حسب المنصة</h3>
+        <div id="platformFilterList" class="sheet-list">
+          <button type="button" class="sheet-option-btn active" data-platform-filter="all"><span data-i18n="allLabel">الكل</span><span>❖</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="android"><span>Android</span><span class="mono">APK</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="web"><span>Web</span><span class="mono">URL</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="ios"><span>iOS</span><span class="mono">IPA</span></button>
+          <button type="button" class="sheet-option-btn" data-platform-filter="windows"><span>Windows</span><span class="mono">WIN</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Dedicated Full App Details View / Modal -->
+<dialog id="details" aria-labelledby="modalAppTitle">
+  <div class="modal-shell">
+    <div class="modal-topbar">
+      <button type="button" id="modalCloseBtn" class="modal-close">
+        <span data-lucide-icon="arrow-right" data-lucide-size="16"></span>
+        <span data-i18n="backBtn">رجوع</span>
+      </button>
+      <span class="modal-topbar-title" id="modalTopbarTitle" data-i18n="appDetailsTitle">تفاصيل التطبيق</span>
+      <button type="button" id="modalShareBtn" class="modal-share-btn" aria-label="مشاركة رابط التطبيق">
+        <span data-lucide-icon="share-2" data-lucide-size="15"></span>
+        <span data-i18n="shareBtn">مشاركة</span>
+      </button>
+    </div>
+    <div class="modal-body" id="modalContent"></div>
+    <div class="modal-bottom-bar" id="modalBottomBar"></div>
+  </div>
+</dialog>
+
+<!-- Screenshot Lightbox Viewer -->
+<dialog id="lightboxDialog" aria-label="Screenshot viewer">
+  <div class="lightbox-shell">
+    <div class="lightbox-head">
+      <span id="lightboxCaption" class="lightbox-caption"></span>
+      <div class="lightbox-controls">
+        <button type="button" id="lightboxPrevBtn" class="btn btn-outline-light btn-sm" aria-label="Previous">‹</button>
+        <button type="button" id="lightboxNextBtn" class="btn btn-outline-light btn-sm" aria-label="Next">›</button>
+        <button type="button" id="lightboxCloseBtn" class="btn btn-outline-light btn-sm" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="lightbox-stage">
+      <img id="lightboxImage" alt="Screenshot preview">
+    </div>
+  </div>
+</dialog>
+
+<script type="module" src="/projects.js?v=20261218-3"></script>
+<script src="/hero-particles.js" defer></script>
+
+</body>
+</html>
