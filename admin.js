@@ -75,6 +75,7 @@ const TAB_META = {
     title: 'إعدادات تصميم المنصة',
     subtitle: 'ضبط الألوان، الثيم الافتراضي، الخطوط، الأقسام، مكونات الواجهة، وطريقة العرض'
   },
+  projects: { title: 'إدارة المشاريع البرمجية', subtitle: 'إضافة وتعديل ونشر المشاريع والمواقع وروابط GitHub والتراخيص' },
   profile: {
     title: 'ملف المطور',
     subtitle: 'إدارة الصورة الشخصية والنبذة وقنوات التواصل وروابط المنصات'
@@ -496,6 +497,7 @@ let tusModulePromise = null;
 const state = {
   session: null,
   profile: null,
+  webProjects: [],
   categories: [],
   apps: [],
   versions: [],
@@ -1197,6 +1199,72 @@ function setMobileSubview(tabId, subview) {
   });
 }
 
+async function loadWebProjects() {
+  const list = document.getElementById('webProjectsAdminList');
+  if (!list || !state.session || state.profile?.role !== 'admin') return;
+  list.innerHTML = '<div class="empty-box">جارٍ تحميل المشاريع...</div>';
+  const { data, error } = await supabase.from('web_projects').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
+  if (error) {
+    list.innerHTML = '<div class="empty-box">تعذر تحميل المشاريع. تأكد من تنفيذ web_projects_migration.sql في Supabase ثم أعد المحاولة.</div>';
+    return;
+  }
+  state.webProjects = data || [];
+  const count = document.getElementById('navWebProjectsCount');
+  if (count) count.textContent = String(state.webProjects.length);
+  list.innerHTML = state.webProjects.length ? state.webProjects.map(project => `
+    <article class="admin-project-row">
+      <img src="${safeURL(project.logo_url) || ''}" alt="" onerror="this.style.display='none'">
+      <div class="admin-project-row-main"><strong>${escapeHTML(project.name)}</strong><small>${escapeHTML(project.category || '')} · ${escapeHTML(project.license || '')} · ${escapeHTML(project.status)}</small><span>${escapeHTML(project.github_url || project.website_url || '')}</span></div>
+      <div class="admin-project-row-actions"><button type="button" class="btn btn-secondary btn-sm" data-web-project-edit="${project.id}">تعديل</button><button type="button" class="btn btn-danger btn-sm" data-web-project-delete="${project.id}">حذف</button></div>
+    </article>`).join('') : '<div class="empty-box">لم تضف أي مشاريع بعد. ابدأ بإضافة أول مشروع من النموذج.</div>';
+}
+
+function resetWebProjectForm() {
+  const form = document.getElementById('webProjectForm');
+  if (!form) return;
+  form.reset();
+  document.getElementById('webProjectEditId').value = '';
+  document.getElementById('webProjectFormTitle').textContent = 'إضافة مشروع برمجي';
+  document.getElementById('webProjectSaveBtn').textContent = 'حفظ المشروع';
+  document.getElementById('webProjectFormStatus').textContent = '';
+}
+
+function fillWebProjectForm(project) {
+  const fields = {webProjectEditId:'id',webProjectName:'name',webProjectNameEn:'name_en',webProjectSlug:'slug',webProjectCategory:'category',webProjectShortDescription:'short_description',webProjectDescription:'description',webProjectWebsite:'website_url',webProjectGithub:'github_url',webProjectLogo:'logo_url',webProjectCover:'cover_url',webProjectTechnologies:'technologies',webProjectLicense:'license',webProjectLicenseUrl:'license_url',webProjectSortOrder:'sort_order',webProjectStatus:'status',webProjectInstallGuide:'install_guide'};
+  Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=key==='technologies'?(project[key]||[]).join(', '):(project[key]??'');});
+  document.getElementById('webProjectFeatured').checked=Boolean(project.featured);
+  document.getElementById('webProjectFormTitle').textContent='تعديل المشروع';
+  document.getElementById('webProjectSaveBtn').textContent='حفظ التعديلات';
+  document.getElementById('webProjectForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function saveWebProject(event) {
+  event.preventDefault();
+  const status=document.getElementById('webProjectFormStatus'), save=document.getElementById('webProjectSaveBtn');
+  const val=id=>document.getElementById(id)?.value?.trim()||'';
+  const safeLink=(value)=>{if(!value)return null;const u=safeURL(value);if(!u)throw new Error('يوجد رابط غير صالح. استخدم رابطاً يبدأ بـ https:// أو http://');return u;};
+  try {
+    const payload={name:val('webProjectName'),name_en:val('webProjectNameEn')||null,slug:slugify(val('webProjectSlug')),category:val('webProjectCategory'),short_description:val('webProjectShortDescription')||null,description:val('webProjectDescription')||null,website_url:safeLink(val('webProjectWebsite')),github_url:safeLink(val('webProjectGithub')),logo_url:safeLink(val('webProjectLogo')),cover_url:safeLink(val('webProjectCover')),technologies:val('webProjectTechnologies').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20),license:val('webProjectLicense'),license_url:safeLink(val('webProjectLicenseUrl')),sort_order:Number(val('webProjectSortOrder'))||0,status:val('webProjectStatus'),install_guide:val('webProjectInstallGuide')||null,featured:document.getElementById('webProjectFeatured').checked,updated_at:new Date().toISOString()};
+    if(!payload.name||!payload.slug||!payload.category)throw new Error('أكمل اسم المشروع والرابط المختصر والتصنيف.');
+    const id=val('webProjectEditId');
+    save.disabled=true;status.textContent='جارٍ الحفظ...';
+    const result=id?await supabase.from('web_projects').update(payload).eq('id',id).select().single():await supabase.from('web_projects').insert(payload).select().single();
+    if(result.error)throw result.error;
+    status.textContent='تم حفظ المشروع بنجاح.';
+    resetWebProjectForm();await loadWebProjects();
+  } catch(err) {status.textContent=err.message||'تعذر حفظ المشروع.';} finally {save.disabled=false;}
+}
+
+document.getElementById('webProjectForm')?.addEventListener('submit',saveWebProject);
+document.getElementById('webProjectResetBtn')?.addEventListener('click',resetWebProjectForm);
+document.getElementById('webProjectsRefreshBtn')?.addEventListener('click',loadWebProjects);
+document.addEventListener('click',async(event)=>{
+  const edit=event.target.closest('[data-web-project-edit]');
+  if(edit){const project=state.webProjects.find(p=>p.id===edit.dataset.webProjectEdit);if(project)fillWebProjectForm(project);return;}
+  const del=event.target.closest('[data-web-project-delete]');
+  if(del){const project=state.webProjects.find(p=>p.id===del.dataset.webProjectDelete);if(!project)return;const confirmed=await confirmAction('حذف المشروع',`هل تريد حذف «${project.name}»؟ لا يمكن التراجع عن هذا الإجراء.`,'حذف',true);if(!confirmed)return;const {error}=await supabase.from('web_projects').delete().eq('id',project.id);if(error){showGlobalAlert(error.message,'error');return;}await loadWebProjects();showGlobalAlert('تم حذف المشروع.','success');}
+});
+
 function switchTab(tab) {
   if (!TAB_META[tab]) return;
   state.activeTab = tab;
@@ -1235,6 +1303,8 @@ function switchTab(tab) {
   els.activeSectionTitle.textContent = TAB_META[tab].title;
   els.activeSectionSubtitle.textContent = TAB_META[tab].subtitle;
   setMobileSidebarOpen(false);
+
+  if (tab === 'projects') loadWebProjects();
 
   if (tab === 'analytics' && state.session && state.profile?.role === 'admin') {
     if (state.analytics.schemaMissing && els.analyticsSchemaNotice) {
