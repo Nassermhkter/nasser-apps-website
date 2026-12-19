@@ -3466,10 +3466,12 @@ function renderCurrentAppScreenshots() {
     const preview = item.previewUrl || safeURL(item.url) || '';
     return `
       <article class="app-screenshot-preview-item existing-screenshot-item">
-        <img src="${escapeHTML(preview)}" alt="لقطة الشاشة الحالية ${index + 1}">
+        <div class="existing-screenshot-image-wrap">
+          <img src="${escapeHTML(preview)}" alt="لقطة الشاشة الحالية ${index + 1}">
+          <button type="button" class="existing-screenshot-remove" data-existing-screenshot-action="remove" data-index="${index}" aria-label="إزالة لقطة الشاشة ${index + 1}" title="إزالة الصورة">×</button>
+        </div>
         <div class="existing-screenshot-actions">
           <button type="button" class="btn btn-secondary btn-xs" data-existing-screenshot-action="replace" data-index="${index}">${item.replacementFile ? 'تغيير البديل' : 'استبدال'}</button>
-          <button type="button" class="btn btn-danger btn-xs" data-existing-screenshot-action="remove" data-index="${index}">حذف</button>
           <button type="button" class="btn btn-secondary btn-xs" data-existing-screenshot-action="up" data-index="${index}" ${index===0?'disabled':''}>↑</button>
           <button type="button" class="btn btn-secondary btn-xs" data-existing-screenshot-action="down" data-index="${index}" ${index===items.length-1?'disabled':''}>↓</button>
         </div>
@@ -4827,7 +4829,7 @@ els.appExistingScreenshotPreview?.addEventListener('click', (event) => {
   const item = state.currentAppScreenshots[index];
   if (!item) return;
   if (action === 'remove') {
-    if (!window.confirm('حذف هذه اللقطة من التطبيق؟ لن يتم حذف ملف التخزين الأصلي.')) return;
+    if (!window.confirm('إزالة هذه الصورة من التطبيق؟ سيتم حفظ الإزالة عند الضغط على «تحديث التطبيق».')) return;
     if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
     state.currentAppScreenshots.splice(index, 1);
   } else if (action === 'up' && index > 0) {
