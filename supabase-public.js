@@ -1,5 +1,6 @@
 export const SUPABASE_URL = 'https://tulspmhqitxaabtpifpx.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_t5ITCAe6Wg6nvRW22YuRHQ_HQXsQoay';
+// Use the active legacy anon JWT in the standard PostgREST headers for broad gateway compatibility.
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bHNwbWhxaXR4YWFidHBpZnB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDY3NDYsImV4cCI6MjExMjQ4Mjc0Nn0.dE1uQ5H8HQAUaweCjML2W2Yy9qqt_bPhpThXGcXE2aU';
 export const DEFAULT_REQUEST_TIMEOUT_MS = 15000;
 
 export function createNetworkError(message, kind = 'network', status = 0) {
@@ -53,19 +54,21 @@ export function fetchWithTimeout(input, init = {}, timeoutMs = DEFAULT_REQUEST_T
     });
 }
 
-function appendApikeyQuery(pathAndQuery) {
-  const cleanPath = String(pathAndQuery || '').replace(/^\/+/, '');
-  const sep = cleanPath.includes('?') ? '&' : '?';
-  return `${SUPABASE_URL}/rest/v1/${cleanPath}${sep}apikey=${encodeURIComponent(SUPABASE_ANON_KEY)}`;
+function buildRestUrl(pathAndQuery) {
+  const cleanPath = String(pathAndQuery || '').replace(/^\\/+/, '');
+  return `${SUPABASE_URL}/rest/v1/${cleanPath}`;
 }
 
 async function runSinglePublicGet(url, timeoutMs, signal) {
-  // Simple CORS GET (no custom headers) avoids an extra OPTIONS preflight round-trip
   const res = await fetchWithTimeout(
     url,
     {
       method: 'GET',
       cache: 'no-store',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      },
       signal
     },
     timeoutMs
@@ -91,7 +94,7 @@ export async function fetchPublicRest(
   pathAndQuery,
   { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, signal, retries = 1 } = {}
 ) {
-  const url = appendApikeyQuery(pathAndQuery);
+  const url = buildRestUrl(pathAndQuery);
   let lastError = null;
 
   for (let attempt = 0; attempt <= retries; attempt += 1) {
