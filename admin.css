@@ -3854,3 +3854,34 @@ html[data-theme="light"] .app-action-menu-icon {
 
 /* Projects admin workspace refinement */
 .web-project-status-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}.web-project-status-stat{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-subtle)}.web-project-status-stat strong{font-size:22px;line-height:1.1}.web-project-status-stat span{font-size:12px;color:var(--muted)}.web-project-admin-filters{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;margin-bottom:14px}.admin-project-row{align-items:center}.admin-project-row-thumb{flex:0 0 54px;width:54px;height:54px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:var(--surface-subtle)}.admin-project-row-thumb img{width:100%;height:100%;object-fit:contain}@media(max-width:700px){.web-project-status-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.web-project-admin-filters{grid-template-columns:1fr}.admin-project-row{flex-wrap:wrap}.admin-project-row-actions{width:100%;display:flex;flex-wrap:wrap;gap:6px}}
+
+/* Existing app screenshot management */
+.existing-screenshot-grid { margin: 12px 0 8px; }
+.existing-screenshot-item { min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-subtle); }
+.existing-screenshot-item img { width: 100%; aspect-ratio: 9 / 16; object-fit: contain; border-radius: 9px; background: var(--bg); }
+.existing-screenshot-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin-top: 8px; }
+.existing-screenshot-actions .btn { min-width: 0; padding-inline: 7px; }
+.existing-screenshot-item small { display:block; margin-top:7px; color:var(--muted); font-size:11px; line-height:1.45; }
+.btn-xs { min-height:32px; padding:5px 9px; font-size:11.5px; }
+@media (max-width: 420px) {
+  .existing-screenshot-item { padding:6px; }
+  .existing-screenshot-actions { gap:4px; }
+  .existing-screenshot-actions .btn { font-size:11px; }
+}
+
+/* Admin workspace finishing polish */
+.mobile-section-tabs { scrollbar-width: none; scroll-behavior: smooth; }
+.mobile-section-tabs::-webkit-scrollbar { display: none; }
+.subview-form-card .panel-head { align-items: center; gap: 12px; }
+.subview-form-card .panel-head h3 { line-height: 1.45; }
+.form-section { border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin: 0 0 14px; min-width: 0; }
+.form-section > legend { padding: 0 8px; color: var(--text); font-weight: 800; font-size: 13px; }
+.form-collapsible { border: 1px solid var(--border); border-radius: 14px; overflow: clip; }
+.form-collapsible + .form-collapsible { margin-top: 12px; }
+.form-collapsible > summary { min-height: 52px; padding: 13px 15px; }
+.form-collapsible-body { padding: 14px; }
+@media (max-width: 639px) {
+  .subview-form-card .panel-head { align-items: flex-start; }
+  .form-section { padding: 11px; }
+  .form-collapsible-body { padding: 11px; }
+}
