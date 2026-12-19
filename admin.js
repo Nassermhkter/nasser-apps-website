@@ -526,6 +526,7 @@ const state = {
   pendingApkUpload: null, // { fileKey, file, objectPath, publicUrl, uploaded }
   pendingAppIcon: null,   // { blob, fileName, mimeType, previewUrl, objectPath, publicUrl, uploaded }
   pendingAppScreenshots: [], // { file, previewUrl }
+  currentAppScreenshots: [], // Existing screenshot URLs and staged replacements
   pendingIconSource: null, // { file, img, mimeType, srcW, srcH, zoom, offsetX, offsetY }
   pendingAvatar: null,
   pendingAvatarSource: null,
@@ -619,6 +620,8 @@ const els = {
   appScreenshotGalleryBtn: document.getElementById('appScreenshotGalleryBtn'),
   appScreenshotCameraBtn: document.getElementById('appScreenshotCameraBtn'),
   appScreenshotPreview: document.getElementById('appScreenshotPreview'),
+  appExistingScreenshotPreview: document.getElementById('appExistingScreenshotPreview'),
+  appExistingScreenshotStatus: document.getElementById('appExistingScreenshotStatus'),
   appScreenshotStatus: document.getElementById('appScreenshotStatus'),
   appFeatured: document.getElementById('appFeatured'),
   appSaveBtn: document.getElementById('appSaveBtn'),
@@ -3399,6 +3402,7 @@ function resetAppForm() {
   if (els.appDescSection) els.appDescSection.open = false;
   clearPendingAppIcon();
   clearPendingAppScreenshots();
+  clearCurrentAppScreenshots();
   if (els.appScreenshots) els.appScreenshots.value = '';
   els.appIconFileInfo.textContent = 'PNG أو JPG أو WEBP بحد أقصى 2 MB — يُضبط تلقائياً بمقاس مربع متناسب.';
   showAlert(els.appIconUploadStatus, '');
@@ -3446,6 +3450,67 @@ function clearPendingAppScreenshots() {
   state.pendingAppScreenshots = [];
   renderPendingAppScreenshots();
 }
+
+function clearCurrentAppScreenshots() {
+  state.currentAppScreenshots.forEach((item) => {
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+  });
+  state.currentAppScreenshots = [];
+  renderCurrentAppScreenshots();
+}
+
+function renderCurrentAppScreenshots() {
+  if (!els.appExistingScreenshotPreview) return;
+  const items = state.currentAppScreenshots;
+  els.appExistingScreenshotPreview.innerHTML = items.map((item, index) => {
+    const preview = item.previewUrl || item.url;
+    return `
+      <article class="app-screenshot-preview-item existing-screenshot-item">
+        <img src="${escapeHTML(preview)}" alt="لقطة الشاشة الحالية ${index + 1}">
+        <div class="existing-screenshot-actions">
+          <button type="button" class="btn btn-secondary btn-xs" data-existing-screenshot-action="replace" data-index="${index}">${item.replacementFile ? 'تغيير البديل' : 'استبدال'}</button>
+          <button type="button" class="btn btn-danger btn-xs" data-existing-screenshot-action="remove" data-index="${index}">حذف</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-existing-screenshot-action="up" data-index="${index}" ${index===0?'disabled':''}>↑</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-existing-screenshot-action="down" data-index="${index}" ${index===items.length-1?'disabled':''}>↓</button>
+        </div>
+        <small>${item.replacementFile ? 'بديل جاهز للحفظ عند تحديث التطبيق' : 'الصورة الحالية محفوظة'}</small>
+      </article>`;
+  }).join('');
+  if (els.appExistingScreenshotStatus) {
+    els.appExistingScreenshotStatus.textContent = items.length
+      ? `${items.length} لقطة محفوظة. لا تُعتمد التعديلات إلا بعد الضغط على «تحديث التطبيق».`
+      : 'لا توجد لقطات شاشة محفوظة لهذا التطبيق.';
+  }
+}
+
+async function uploadReplacementAppScreenshot(appId, item, index) {
+  if (!item.replacementFile) return item.url;
+  await ensurePreUploadConditions();
+  const accessToken = await getFreshAdminAccessToken();
+  const file = item.replacementFile;
+  const safeName = sanitizeFileName(file.name || `screenshot-${index + 1}.jpg`);
+  const suffix = Math.random().toString(36).slice(2, 9);
+  const objectPath = `icons/${appId}/screenshots/${Date.now()}_replacement_${index}_${suffix}_${safeName}`;
+  await uploadFormDataWithXHR({
+    objectPath, fileOrBlob: file, fileName: safeName,
+    mimeType: file.type || 'image/jpeg', accessToken,
+    timeoutMs: ICON_UPLOAD_TIMEOUT_MS
+  });
+  const { data } = supabase.storage.from('apks').getPublicUrl(objectPath);
+  if (!data?.publicUrl || !safeURL(data.publicUrl)) {
+    throw new Error('تم رفع الصورة البديلة لكن تعذر إنشاء رابطها العام.');
+  }
+  return data.publicUrl;
+}
+
+async function getSavedAppScreenshotUrls(appId) {
+  const urls = [];
+  for (let index = 0; index < state.currentAppScreenshots.length; index += 1) {
+    urls.push(await uploadReplacementAppScreenshot(appId, state.currentAppScreenshots[index], index));
+  }
+  return urls;
+}
+
 
 function renderPendingAppScreenshots() {
   if (!els.appScreenshotPreview) return;
@@ -4750,6 +4815,49 @@ els.appScreenshotPreview.addEventListener('click', (event) => {
   renderPendingAppScreenshots();
 });
 
+els.appExistingScreenshotPreview?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-existing-screenshot-action]');
+  if (!button) return;
+  const index = Number(button.dataset.index);
+  const action = button.dataset.existingScreenshotAction;
+  const item = state.currentAppScreenshots[index];
+  if (!item) return;
+  if (action === 'remove') {
+    if (!window.confirm('حذف هذه اللقطة من التطبيق؟ لن يتم حذف ملف التخزين الأصلي.')) return;
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    state.currentAppScreenshots.splice(index, 1);
+  } else if (action === 'up' && index > 0) {
+    [state.currentAppScreenshots[index - 1], state.currentAppScreenshots[index]] = [state.currentAppScreenshots[index], state.currentAppScreenshots[index - 1]];
+  } else if (action === 'down' && index < state.currentAppScreenshots.length - 1) {
+    [state.currentAppScreenshots[index + 1], state.currentAppScreenshots[index]] = [state.currentAppScreenshots[index], state.currentAppScreenshots[index + 1]];
+  } else if (action === 'replace') {
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
+    picker.onchange = () => {
+      const file = picker.files && picker.files[0];
+      if (!file) return;
+      const mime = String(file.type || '').toLowerCase();
+      const extOk = /\.(png|jpe?g|webp)$/i.test(file.name || '');
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime) && !extOk) {
+        showGlobalAlert('صيغة الصورة غير مدعومة. استخدم PNG أو JPG أو WEBP.', 'error');
+        return;
+      }
+      if (!file.size || file.size > MAX_APP_SCREENSHOT_SIZE_BYTES) {
+        showGlobalAlert('حجم الصورة فارغ أو يتجاوز 8 MB.', 'error');
+        return;
+      }
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      item.replacementFile = file;
+      item.previewUrl = URL.createObjectURL(file);
+      renderCurrentAppScreenshots();
+    };
+    picker.click();
+    return;
+  }
+  renderCurrentAppScreenshots();
+});
+
 els.appIconGalleryBtn.addEventListener('click', () => els.appIconFileInput.click());
 els.appIconCameraBtn.addEventListener('click', () => els.appIconCameraInput.click());
 els.appIconFileInput.addEventListener('change', () => {
@@ -5285,8 +5393,9 @@ els.appForm.addEventListener('submit', async (e) => {
       throw new Error('قيمة المنصة غير صالحة.');
     }
 
+    const retainedScreenshots = editId ? await getSavedAppScreenshotUrls(appId) : [];
     const uploadedScreenshots = await uploadPendingAppScreenshots(appId);
-    const screenshots = [...manualScreenshots, ...uploadedScreenshots];
+    const screenshots = [...retainedScreenshots, ...manualScreenshots, ...uploadedScreenshots];
     const payload = {
       ...(editId ? {} : { id: appId }),
       category_id: els.appCategoryId.value,
@@ -5341,6 +5450,7 @@ function handleEditApp(id) {
 
   clearPendingAppIcon();
   clearPendingAppScreenshots();
+  clearCurrentAppScreenshots();
   showAlert(els.appIconUploadStatus, '');
   els.appIconFileInfo.textContent = app.icon_url
     ? 'الشعار الحالي معروض أعلاه. يمكنك استبداله من المعرض أو الكاميرا أو إزالته.'
@@ -5358,7 +5468,9 @@ function handleEditApp(id) {
   els.appIconUrl.value = app.icon_url || '';
   els.appShortDesc.value = app.short_description || '';
   els.appDesc.value = app.description || '';
-  els.appScreenshots.value = Array.isArray(app.screenshots) ? app.screenshots.join('\n') : (app.screenshots || '');
+  els.appScreenshots.value = '';
+  state.currentAppScreenshots = (Array.isArray(app.screenshots) ? app.screenshots : parseScreenshotsInput(app.screenshots || '')).map((url) => ({ url: String(url) }));
+  renderCurrentAppScreenshots();
   els.appFeatured.checked = Boolean(app.featured);
   els.appFormTitle.textContent = `تعديل: ${app.name}`;
   els.appSaveBtn.textContent = 'تحديث التطبيق';
