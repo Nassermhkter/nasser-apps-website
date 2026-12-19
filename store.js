@@ -129,7 +129,15 @@ const TRANSLATIONS = {
     detailsBtn: 'التفاصيل',
     downloadBtn: 'تنزيل',
     downloadOfficialBtn: 'تنزيل الإصدار الرسمي',
-    playProtectNote: 'قد يظهر فحص Google Play Protect عند تثبيت التطبيق لأنه تم تنزيله من خارج متجر Google Play.',
+    playProtectTitle: 'مرحباً بك في Nasser Apps',
+    playProtectGreeting: 'عزيزي المستخدم، لا تقلق ❤️',
+    playProtectBody1: 'نحن في بداية رحلتنا، ونعمل على توفير تطبيقاتنا للمستخدمين عبر منصتنا مباشرة، دون الحاجة إلى نشرها حالياً على متجر Google Play.',
+    playProtectBody2: 'لذلك، قد يظهر لك فحص أمني من Google Play Protect عند تثبيت التطبيق، وهذا إجراء معتاد عند تثبيت التطبيقات من خارج المتجر.',
+    playProtectBody3: 'اترك الفحص يكتمل واطّلع على نتيجته قبل التثبيت. ظهور الفحص وحده لا يعني أن التطبيق ضار.',
+    playProtectThanks: 'شكراً لثقتك ودعمك لنا، وجودك معنا يساعدنا على التطور والاستمرار. ❤️',
+    playProtectTagline: 'تطبيقاتك المفضلة، أقرب إليك.',
+    playProtectAccept: 'موافق، متابعة التنزيل',
+    playProtectCancel: 'إلغاء التنزيل',
     noReleaseYet: 'لا يوجد إصدار بعد',
     noPublishYet: 'قريباً',
     unreleasedApp: 'لم يُنشر إصدار للتنزيل بعد',
@@ -310,7 +318,15 @@ const TRANSLATIONS = {
     detailsBtn: 'Details',
     downloadBtn: 'Get',
     downloadOfficialBtn: 'Download Official Build',
-    playProtectNote: 'Google Play Protect may check this app during installation because it was downloaded outside Google Play.',
+    playProtectTitle: 'Welcome to Nasser Apps',
+    playProtectGreeting: 'Dear user, no worries ❤️',
+    playProtectBody1: 'We are at the beginning of our journey and are making our apps available directly through our platform, without publishing them on Google Play at this time.',
+    playProtectBody2: 'You may therefore see a Google Play Protect security check when installing an app. This is a common step for apps installed from outside the store.',
+    playProtectBody3: 'Let the scan finish and review its result before installing. Seeing the scan alone does not mean the app is harmful.',
+    playProtectThanks: 'Thank you for your trust and support. Having you with us helps us grow and keep improving. ❤️',
+    playProtectTagline: 'Your favorite apps, closer to you.',
+    playProtectAccept: 'Continue to download',
+    playProtectCancel: 'Cancel download',
     noReleaseYet: 'No release yet',
     noPublishYet: 'Soon',
     unreleasedApp: 'No downloadable build published yet',
@@ -1060,20 +1076,29 @@ function buildTrackedDownloadUrl(appId, versionId, source = 'direct') {
   return `/api/download?${params.toString()}`;
 }
 
+let pendingDownloadUrl = '';
+function closeDownloadNotice() {
+  const dialog = document.getElementById('playProtectDialog');
+  if (dialog && dialog.open) dialog.close();
+  pendingDownloadUrl = '';
+}
+function continuePendingDownload() {
+  const targetUrl = pendingDownloadUrl;
+  closeDownloadNotice();
+  if (!targetUrl) return;
+  window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  showToast(t('downloadPreparingToast'), 'info');
+}
 document.addEventListener('click', (event) => {
   const link = event.target?.closest?.('a[data-tracked-download="1"]');
   if (!link) return;
-  try {
-    const appId = link.dataset.appId;
-    const verId = link.dataset.versionId;
-    const source = link.dataset.downloadSource || 'direct';
-    if (appId && verId) {
-      link.setAttribute('href', buildTrackedDownloadUrl(appId, verId, source));
-      showToast(t('downloadPreparingToast'), 'info');
-    }
-  } catch {
-    // preserve existing href
-  }
+  event.preventDefault();
+  event.stopPropagation();
+  const appId = link.dataset.appId;
+  const verId = link.dataset.versionId;
+  if (!appId || !verId) return;
+  pendingDownloadUrl = buildTrackedDownloadUrl(appId, verId, link.dataset.downloadSource || 'direct');
+  document.getElementById('playProtectDialog')?.showModal();
 }, true);
 
 /* ==========================================================================
@@ -3515,6 +3540,12 @@ function bindEvents() {
   }
 
   // Modals & Share & Lightbox
+  document.getElementById('playProtectAcceptBtn')?.addEventListener('click', continuePendingDownload);
+  document.getElementById('playProtectCancelBtn')?.addEventListener('click', closeDownloadNotice);
+  const playProtectDialog = document.getElementById('playProtectDialog');
+  playProtectDialog?.addEventListener('click', (event) => { if (event.target === playProtectDialog) closeDownloadNotice(); });
+  playProtectDialog?.addEventListener('cancel', () => { pendingDownloadUrl = ''; });
+
   if (el.modalCloseBtn) {
     el.modalCloseBtn.addEventListener('click', () => closeDetailsModal());
   }
