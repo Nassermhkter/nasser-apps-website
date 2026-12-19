@@ -80,7 +80,7 @@
 <link rel="modulepreload" href="/icons.js">
 <link rel="modulepreload" href="/social-icons.js">
 <link rel="modulepreload" href="/platform-theme.js">
-<link rel="modulepreload" href="/store.js?v=20261219-1">
+<link rel="modulepreload" href="/store.js?v=20261219-2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -1188,21 +1188,61 @@
   </div>
 </dialog>
 
-<dialog id="playProtectDialog" class="play-protect-dialog" aria-labelledby="playProtectTitle">
-  <div class="play-protect-card" dir="auto">
-    <div class="play-protect-brand"><span class="play-protect-brand-mark">N</span><span>Nasser Apps</span></div>
-    <div class="play-protect-icon"><span data-lucide-icon="shield-check" data-lucide-size="27"></span></div>
-    <h2 id="playProtectTitle" data-i18n="playProtectTitle">مرحباً بك في Nasser Apps</h2>
-    <p class="play-protect-greeting" data-i18n="playProtectGreeting">عزيزي المستخدم، لا تقلق ❤️</p>
-    <div class="play-protect-copy">
-      <p data-i18n="playProtectBody1">نحن في بداية رحلتنا، ونعمل على توفير تطبيقاتنا للمستخدمين عبر منصتنا مباشرة، دون الحاجة إلى نشرها حالياً على متجر Google Play.</p>
-      <p data-i18n="playProtectBody2">لذلك، قد يظهر لك فحص أمني من Google Play Protect عند تثبيت التطبيق، وهذا إجراء معتاد عند تثبيت التطبيقات من خارج المتجر.</p>
-      <p class="play-protect-emphasis" data-i18n="playProtectBody3">اترك الفحص يكتمل واطّلع على نتيجته قبل التثبيت. ظهور الفحص وحده لا يعني أن التطبيق ضار.</p>
+<dialog id="playProtectDialog" class="play-protect-dialog" aria-labelledby="playProtectTitle" dir="rtl" lang="ar">
+  <div class="play-protect-card" dir="rtl" lang="ar">
+    <div class="play-protect-sheet-handle" aria-hidden="true"></div>
+    <div class="play-protect-head">
+      <div class="play-protect-brand">
+        <span class="play-protect-brand-mark" data-platform-brand-mark aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M5 19V5L13.5 15.5V5M19 5V19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark">Nasser Apps</span>
+      </div>
+      <button type="button" class="play-protect-close-btn" id="playProtectCloseBtn" aria-label="إغلاق" data-i18n-aria-label="closeBtn">
+        <span data-lucide-icon="x" data-lucide-size="18"></span>
+      </button>
     </div>
-    <p class="play-protect-thanks" data-i18n="playProtectThanks">شكراً لثقتك ودعمك لنا، وجودك معنا يساعدنا على التطور والاستمرار. ❤️</p>
-    <div class="play-protect-signature"><strong>Nasser Apps</strong><span data-i18n="playProtectTagline">تطبيقاتك المفضلة، أقرب إليك.</span></div>
+
+    <div class="play-protect-scroll">
+      <div class="play-protect-hero">
+        <div class="play-protect-icon" aria-hidden="true">
+          <span data-lucide-icon="shield-check" data-lucide-size="28"></span>
+        </div>
+        <h2 id="playProtectTitle" data-i18n="playProtectTitle">مرحباً بك في Nasser Apps</h2>
+        <p class="play-protect-greeting" data-i18n="playProtectGreeting">عزيزي المستخدم، لا تقلق ❤️</p>
+        <div id="playProtectAppMeta" class="play-protect-app-meta hidden" aria-live="polite">
+          <span class="play-protect-app-dot" aria-hidden="true"></span>
+          <span id="playProtectAppName" class="play-protect-app-name"></span>
+          <span id="playProtectAppVersion" class="play-protect-app-version mono hidden"></span>
+        </div>
+      </div>
+
+      <div class="play-protect-copy">
+        <p data-i18n="playProtectBody1">نحن في بداية رحلتنا، ونعمل على توفير تطبيقاتنا للمستخدمين عبر منصتنا مباشرة، دون الحاجة إلى نشرها حالياً على متجر Google Play.</p>
+        <p data-i18n="playProtectBody2">لذلك، قد يظهر لك فحص أمني من Google Play Protect عند تثبيت التطبيق، وهذا إجراء معتاد عند تثبيت التطبيقات من خارج المتجر.</p>
+        <div class="play-protect-emphasis">
+          <span class="play-protect-emphasis-icon" aria-hidden="true">
+            <span data-lucide-icon="check-circle-2" data-lucide-size="18"></span>
+          </span>
+          <p data-i18n="playProtectBody3">اترك الفحص يكتمل واطّلع على نتيجته قبل التثبيت. ظهور الفحص وحده لا يعني أن التطبيق ضار.</p>
+        </div>
+      </div>
+
+      <p class="play-protect-thanks" data-i18n="playProtectThanks">شكراً لثقتك ودعمك لنا، وجودك معنا يساعدنا على التطور والاستمرار. ❤️</p>
+
+      <div class="play-protect-signature">
+        <strong>Nasser Apps</strong>
+        <span data-i18n="playProtectTagline">تطبيقاتك المفضلة، أقرب إليك.</span>
+      </div>
+    </div>
+
     <div class="play-protect-actions">
-      <button type="button" class="btn btn-primary" id="playProtectAcceptBtn" data-i18n="playProtectAccept">موافق، متابعة التنزيل</button>
+      <button type="button" class="btn btn-primary" id="playProtectAcceptBtn">
+        <span data-lucide-icon="download" data-lucide-size="16"></span>
+        <span data-i18n="playProtectAccept">موافق، متابعة التنزيل</span>
+      </button>
       <button type="button" class="btn btn-secondary" id="playProtectCancelBtn" data-i18n="playProtectCancel">إلغاء التنزيل</button>
     </div>
   </div>
@@ -1225,7 +1265,7 @@
   </div>
 </dialog>
 
-<script type="module" src="/store.js?v=20261219-1"></script>
+<script type="module" src="/store.js?v=20261219-2"></script>
 <script src="/hero-particles.js" defer></script>
 <script>
 setTimeout(function () {

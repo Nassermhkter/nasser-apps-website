@@ -1203,21 +1203,295 @@ function setMobileSubview(tabId, subview) {
 }
 
 const WEB_PROJECT_STATUS_LABELS={draft:'مسودة',review:'قيد المراجعة',published:'منشور',archived:'مؤرشف'};
-async function loadWebProjects(){const list=document.getElementById('webProjectsAdminList');if(!list||!state.session||state.profile?.role!=='admin')return;list.innerHTML='<div class="empty-box">جارٍ تحميل المشاريع...</div>';const {data,error}=await supabase.from('web_projects').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false});if(error){list.innerHTML='تعذر تحميل المشاريع.';return;}state.webProjects=data||[];const count=document.getElementById('navWebProjectsCount');if(count)count.textContent=String(state.webProjects.length);const cats=[...new Set(state.webProjects.map(p=>String(p.category||'').trim()).filter(Boolean))].sort();const dl=document.getElementById('webProjectCategoryOptions');if(dl)dl.innerHTML=cats.map(c=>'<option value="'+escapeHTML(c)+'"></option>').join('');const summary=document.getElementById('webProjectStatusSummary');if(summary){const counts={all:state.webProjects.length,draft:0,review:0,published:0,archived:0};state.webProjects.forEach(p=>{if(counts[p.status]!==undefined)counts[p.status]++;});summary.innerHTML=[['all','كل المشاريع'],['published','منشورة'],['draft','مسودات'],['review','قيد المراجعة'],['archived','مؤرشفة']].map(([k,label])=>'<div class="web-project-status-stat"><strong>'+counts[k]+'</strong><span>'+label+'</span></div>').join('');}renderWebProjectsAdminList();}
-function renderWebProjectsAdminList(){const list=document.getElementById('webProjectsAdminList');if(!list)return;const q=(document.getElementById('webProjectsAdminSearch')?.value||'').toLowerCase();const filter=document.getElementById('webProjectsAdminFilter')?.value||'all';const rows=state.webProjects.filter(p=>(filter==='all'||p.status===filter)&&(!q||[p.name,p.name_en,p.category,p.slug].join(' ').toLowerCase().includes(q)));list.innerHTML=rows.length?rows.map(p=>`<article class="admin-project-row"><div class="admin-project-row-thumb">${p.logo_url?`<img src="${escapeHTML(p.logo_url)}" alt="" loading="lazy">`:'⌘'}</div><div class="admin-project-row-main"><div class="admin-project-row-title"><strong>${escapeHTML(p.name)}</strong><span class="web-project-status status-${p.status}">${WEB_PROJECT_STATUS_LABELS[p.status]||p.status}</span></div><small>${escapeHTML(p.category||'')} · ${escapeHTML(p.license||'')}</small><span>${escapeHTML(p.website_url||p.github_url||'لا يوجد رابط')}</span></div><div class="admin-project-row-actions"><button class="btn btn-secondary btn-sm" data-web-project-edit="${p.id}">تعديل</button>${p.status!=='published'?`<button class="btn btn-success btn-sm" data-web-project-status="published" data-web-project-id="${p.id}">نشر</button>`:`<button class="btn btn-secondary btn-sm" data-web-project-status="draft" data-web-project-id="${p.id}">إيقاف النشر</button>`}${p.status!=='review'?`<button class="btn btn-secondary btn-sm" data-web-project-status="review" data-web-project-id="${p.id}">مراجعة</button>`:''}<button class="btn btn-danger btn-sm" data-web-project-delete="${p.id}">حذف</button></div></article>`).join(''):'<div class="empty-box">لا توجد مشاريع مطابقة.</div>';}
-function resetWebProjectForm(){const form=document.getElementById('webProjectForm');if(!form)return;form.reset();document.getElementById('webProjectEditId').value='';document.getElementById('webProjectStatus').value='draft';document.getElementById('webProjectFormTitle').textContent='إضافة مشروع برمجي';document.getElementById('webProjectSaveBtn').textContent='حفظ كمسودة';document.getElementById('webProjectLogoFile').value='';document.getElementById('webProjectCoverFile').value='';document.getElementById('webProjectFormStatus').textContent='';setMobileSubview('projects','form');}
-function fillWebProjectForm(project){const fields={webProjectEditId:'id',webProjectName:'name',webProjectNameEn:'name_en',webProjectSlug:'slug',webProjectCategory:'category',webProjectShortDescription:'short_description',webProjectDescription:'description',webProjectWebsite:'website_url',webProjectGithub:'github_url',webProjectLogo:'logo_url',webProjectCover:'cover_url',webProjectTechnologies:'technologies',webProjectLicense:'license',webProjectLicenseUrl:'license_url',webProjectSortOrder:'sort_order',webProjectStatus:'status',webProjectInstallGuide:'install_guide'};Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=key==='technologies'?(project[key]||[]).join(', '):(project[key]??'');});document.getElementById('webProjectFeatured').checked=Boolean(project.featured);document.getElementById('webProjectLogoFile').value='';document.getElementById('webProjectCoverFile').value='';document.getElementById('webProjectFormTitle').textContent='تعديل: '+project.name;document.getElementById('webProjectSaveBtn').textContent='حفظ التعديلات';setMobileSubview('projects','form');document.getElementById('webProjectForm').scrollIntoView({behavior:'smooth',block:'start'});}
-async function uploadWebProjectImage(file,kind){if(!file)return null;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size<=0||file.size>2*1024*1024)throw new Error('اختر صورة PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${crypto.randomUUID()}/${kind}.${ext}`;const {error}=await supabase.storage.from('project-assets').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});if(error)throw error;return supabase.storage.from('project-assets').getPublicUrl(path).data.publicUrl;}
-async function saveWebProject(event){event.preventDefault();const status=document.getElementById('webProjectFormStatus'),save=document.getElementById('webProjectSaveBtn');const val=id=>document.getElementById(id)?.value?.trim()||'';const link=v=>{if(!v)return null;const u=safeURL(v);if(!u)throw new Error('تحقق من صحة الروابط.');return u;};try{const payload={name:val('webProjectName'),name_en:val('webProjectNameEn')||null,slug:slugify(val('webProjectSlug')),category:val('webProjectCategory'),short_description:val('webProjectShortDescription')||null,description:val('webProjectDescription')||null,website_url:link(val('webProjectWebsite')),github_url:link(val('webProjectGithub')),logo_url:link(val('webProjectLogo')),cover_url:link(val('webProjectCover')),technologies:val('webProjectTechnologies').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20),license:val('webProjectLicense'),license_url:link(val('webProjectLicenseUrl')),sort_order:Number(val('webProjectSortOrder'))||0,status:val('webProjectStatus'),install_guide:val('webProjectInstallGuide')||null,featured:document.getElementById('webProjectFeatured').checked,updated_at:new Date().toISOString()};if(!payload.name||!payload.slug||!payload.category)throw new Error('أكمل اسم المشروع والرابط المختصر والتصنيف.');save.disabled=true;status.textContent='جارٍ الحفظ...';const logo=document.getElementById('webProjectLogoFile').files[0],cover=document.getElementById('webProjectCoverFile').files[0];if(logo)payload.logo_url=await uploadWebProjectImage(logo,'logo');if(cover)payload.cover_url=await uploadWebProjectImage(cover,'cover');const id=val('webProjectEditId');const result=id?await supabase.from('web_projects').update(payload).eq('id',id).select().single():await supabase.from('web_projects').insert(payload).select().single();if(result.error)throw result.error;await loadWebProjects();resetWebProjectForm();setMobileSubview('projects','list');showGlobalAlert(payload.status==='published'?'تم نشر المشروع للزوار.':'تم حفظ المشروع.','success');}catch(err){status.textContent=err.message||'تعذر الحفظ.';}finally{save.disabled=false;}}
-async function setWebProjectStatus(id,next){const project=state.webProjects.find(p=>p.id===id);if(!project)return;const ok=await confirmAction('تغيير حالة المشروع',`تغيير حالة «${project.name}» إلى «${WEB_PROJECT_STATUS_LABELS[next]}»؟`,'تأكيد');if(!ok)return;const {error}=await supabase.from('web_projects').update({status:next,updated_at:new Date().toISOString()}).eq('id',id);if(error){showGlobalAlert(error.message,'error');return;}await loadWebProjects();showGlobalAlert('تم تحديث حالة المشروع.','success');}
+let webProjectSlugTouched = false;
+const webProjectPreviewUrls = { logo: '', cover: '' };
+
+function setWebProjectFormMessage(message = '', type = '') {
+  const el = document.getElementById('webProjectFormStatus');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.remove('is-loading', 'is-success', 'is-error');
+  if (message && type) el.classList.add(`is-${type}`);
+}
+
+function updateWebProjectShortDescCounter() {
+  const input = document.getElementById('webProjectShortDescription');
+  const counter = document.getElementById('webProjectShortDescCount');
+  if (!input || !counter) return;
+  const max = Number(input.getAttribute('maxlength')) || 220;
+  counter.textContent = `${input.value.length} / ${max}`;
+}
+
+function renderWebProjectMediaPreview(kind) {
+  const isLogo = kind === 'logo';
+  const preview = document.getElementById(isLogo ? 'webProjectLogoPreview' : 'webProjectCoverPreview');
+  const fileInput = document.getElementById(isLogo ? 'webProjectLogoFile' : 'webProjectCoverFile');
+  const urlInput = document.getElementById(isLogo ? 'webProjectLogo' : 'webProjectCover');
+  const clearBtn = document.getElementById(isLogo ? 'webProjectLogoClearBtn' : 'webProjectCoverClearBtn');
+  if (!preview) return;
+
+  if (webProjectPreviewUrls[kind]) {
+    URL.revokeObjectURL(webProjectPreviewUrls[kind]);
+    webProjectPreviewUrls[kind] = '';
+  }
+
+  let src = '';
+  const selectedFile = fileInput?.files?.[0];
+  if (selectedFile && ['image/png', 'image/jpeg', 'image/webp'].includes(selectedFile.type)) {
+    webProjectPreviewUrls[kind] = URL.createObjectURL(selectedFile);
+    src = webProjectPreviewUrls[kind];
+  } else if (urlInput?.value?.trim()) {
+    src = safeURL(urlInput.value.trim()) || '';
+  }
+
+  if (src) {
+    preview.classList.add('has-image');
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = isLogo ? 'معاينة شعار المشروع' : 'معاينة غلاف المشروع';
+    img.loading = 'lazy';
+    preview.replaceChildren(img);
+    clearBtn?.classList.remove('hidden');
+  } else {
+    preview.classList.remove('has-image');
+    const placeholder = document.createElement('span');
+    placeholder.className = 'wp-media-placeholder';
+    placeholder.textContent = isLogo ? 'شعار' : 'غلاف';
+    preview.replaceChildren(placeholder);
+    const hasRawValue = Boolean(selectedFile || urlInput?.value?.trim());
+    clearBtn?.classList.toggle('hidden', !hasRawValue);
+  }
+}
+
+function clearWebProjectMedia(kind) {
+  const isLogo = kind === 'logo';
+  const fileInput = document.getElementById(isLogo ? 'webProjectLogoFile' : 'webProjectCoverFile');
+  const urlInput = document.getElementById(isLogo ? 'webProjectLogo' : 'webProjectCover');
+  if (fileInput) fileInput.value = '';
+  if (urlInput) urlInput.value = '';
+  renderWebProjectMediaPreview(kind);
+}
+
+async function loadWebProjects(){
+  const list=document.getElementById('webProjectsAdminList');
+  if(!list||!state.session||state.profile?.role!=='admin')return;
+  list.innerHTML='<div class="empty-box">جارٍ تحميل المشاريع...</div>';
+  const {data,error}=await supabase.from('web_projects').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false});
+  if(error){list.innerHTML='<div class="empty-box">تعذر تحميل المشاريع.</div>';return;}
+  state.webProjects=data||[];
+  const count=document.getElementById('navWebProjectsCount');
+  if(count)count.textContent=String(state.webProjects.length);
+  const cats=[...new Set(state.webProjects.map(p=>String(p.category||'').trim()).filter(Boolean))].sort();
+  const dl=document.getElementById('webProjectCategoryOptions');
+  if(dl)dl.innerHTML=cats.map(c=>'<option value="'+escapeHTML(c)+'"></option>').join('');
+  const summary=document.getElementById('webProjectStatusSummary');
+  if(summary){
+    const counts={all:state.webProjects.length,draft:0,review:0,published:0,archived:0};
+    state.webProjects.forEach(p=>{if(counts[p.status]!==undefined)counts[p.status]++;});
+    summary.innerHTML=[['all','كل المشاريع'],['published','منشورة'],['draft','مسودات'],['review','قيد المراجعة'],['archived','مؤرشفة']]
+      .map(([k,label])=>'<div class="web-project-status-stat"><strong>'+counts[k]+'</strong><span>'+label+'</span></div>').join('');
+  }
+  renderWebProjectsAdminList();
+}
+
+function renderWebProjectsAdminList(){
+  const list=document.getElementById('webProjectsAdminList');
+  if(!list)return;
+  const q=(document.getElementById('webProjectsAdminSearch')?.value||'').toLowerCase();
+  const filter=document.getElementById('webProjectsAdminFilter')?.value||'all';
+  const rows=state.webProjects.filter(p=>(filter==='all'||p.status===filter)&&(!q||[p.name,p.name_en,p.category,p.slug].join(' ').toLowerCase().includes(q)));
+  list.innerHTML=rows.length
+    ? rows.map(p=>`<article class="admin-project-row"><div class="admin-project-row-thumb">${p.logo_url?`<img src="${escapeHTML(p.logo_url)}" alt="" loading="lazy">`:'⌘'}</div><div class="admin-project-row-main"><div class="admin-project-row-title"><strong>${escapeHTML(p.name)}</strong><span class="web-project-status status-${escapeHTML(p.status)}">${WEB_PROJECT_STATUS_LABELS[p.status]||escapeHTML(p.status)}</span></div><small>${escapeHTML(p.category||'')} · ${escapeHTML(p.license||'')}</small><span>${escapeHTML(p.website_url||p.github_url||'لا يوجد رابط')}</span></div><div class="admin-project-row-actions"><button class="btn btn-secondary btn-sm" data-web-project-edit="${escapeHTML(p.id)}">تعديل</button>${p.status!=='published'?`<button class="btn btn-success btn-sm" data-web-project-status="published" data-web-project-id="${escapeHTML(p.id)}">نشر</button>`:`<button class="btn btn-secondary btn-sm" data-web-project-status="draft" data-web-project-id="${escapeHTML(p.id)}">إيقاف النشر</button>`}${p.status!=='review'?`<button class="btn btn-secondary btn-sm" data-web-project-status="review" data-web-project-id="${escapeHTML(p.id)}">مراجعة</button>`:''}<button class="btn btn-danger btn-sm" data-web-project-delete="${escapeHTML(p.id)}">حذف</button></div></article>`).join('')
+    : '<div class="empty-box">لا توجد مشاريع مطابقة.</div>';
+}
+
+function resetWebProjectForm(){
+  const form=document.getElementById('webProjectForm');
+  if(!form)return;
+  form.reset();
+  webProjectSlugTouched = false;
+  document.getElementById('webProjectEditId').value='';
+  document.getElementById('webProjectStatus').value='draft';
+  document.getElementById('webProjectFormTitle').textContent='إضافة مشروع برمجي';
+  document.getElementById('webProjectSaveBtn').textContent='حفظ كمسودة';
+  document.getElementById('webProjectLogoFile').value='';
+  document.getElementById('webProjectCoverFile').value='';
+  const extra = document.getElementById('webProjectExtraDetails');
+  if (extra) extra.open = false;
+  renderWebProjectMediaPreview('logo');
+  renderWebProjectMediaPreview('cover');
+  updateWebProjectShortDescCounter();
+  setWebProjectFormMessage('');
+  setMobileSubview('projects','form');
+}
+
+function fillWebProjectForm(project){
+  const fields={
+    webProjectEditId:'id',
+    webProjectName:'name',
+    webProjectNameEn:'name_en',
+    webProjectSlug:'slug',
+    webProjectCategory:'category',
+    webProjectShortDescription:'short_description',
+    webProjectDescription:'description',
+    webProjectWebsite:'website_url',
+    webProjectGithub:'github_url',
+    webProjectLogo:'logo_url',
+    webProjectCover:'cover_url',
+    webProjectTechnologies:'technologies',
+    webProjectLicense:'license',
+    webProjectLicenseUrl:'license_url',
+    webProjectSortOrder:'sort_order',
+    webProjectStatus:'status',
+    webProjectInstallGuide:'install_guide'
+  };
+  Object.entries(fields).forEach(([id,key])=>{
+    const el=document.getElementById(id);
+    if(el)el.value=key==='technologies'?(project[key]||[]).join(', '):(project[key]??'');
+  });
+  webProjectSlugTouched = Boolean(project.slug);
+  document.getElementById('webProjectFeatured').checked=Boolean(project.featured);
+  document.getElementById('webProjectLogoFile').value='';
+  document.getElementById('webProjectCoverFile').value='';
+  const extra = document.getElementById('webProjectExtraDetails');
+  if (extra) extra.open = Boolean(project.license_url || project.install_guide);
+  document.getElementById('webProjectFormTitle').textContent='تعديل: '+project.name;
+  document.getElementById('webProjectSaveBtn').textContent='حفظ التعديلات';
+  renderWebProjectMediaPreview('logo');
+  renderWebProjectMediaPreview('cover');
+  updateWebProjectShortDescCounter();
+  setWebProjectFormMessage('');
+  setMobileSubview('projects','form');
+  document.getElementById('webProjectForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function uploadWebProjectImage(file,kind){
+  if(!file)return null;
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size<=0||file.size>2*1024*1024)
+    throw new Error('اختر صورة PNG أو JPG أو WEBP بحجم لا يتجاوز 2MB.');
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=`${crypto.randomUUID()}/${kind}.${ext}`;
+  const {error}=await supabase.storage.from('project-assets').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
+  if(error)throw error;
+  return supabase.storage.from('project-assets').getPublicUrl(path).data.publicUrl;
+}
+
+async function saveWebProject(event){
+  event.preventDefault();
+  const save=document.getElementById('webProjectSaveBtn');
+  const publishBtn=document.getElementById('webProjectPublishBtn');
+  const reviewBtn=document.getElementById('webProjectReviewBtn');
+  const val=id=>document.getElementById(id)?.value?.trim()||'';
+  const link=v=>{if(!v)return null;const u=safeURL(v);if(!u)throw new Error('تحقق من صحة الروابط.');return u;};
+  try{
+    const payload={
+      name:val('webProjectName'),
+      name_en:val('webProjectNameEn')||null,
+      slug:slugify(val('webProjectSlug')),
+      category:val('webProjectCategory'),
+      short_description:val('webProjectShortDescription')||null,
+      description:val('webProjectDescription')||null,
+      website_url:link(val('webProjectWebsite')),
+      github_url:link(val('webProjectGithub')),
+      logo_url:link(val('webProjectLogo')),
+      cover_url:link(val('webProjectCover')),
+      technologies:val('webProjectTechnologies').split(',').map(x=>x.trim()).filter(Boolean).slice(0,20),
+      license:val('webProjectLicense'),
+      license_url:link(val('webProjectLicenseUrl')),
+      sort_order:Number(val('webProjectSortOrder'))||0,
+      status:val('webProjectStatus'),
+      install_guide:val('webProjectInstallGuide')||null,
+      featured:document.getElementById('webProjectFeatured').checked,
+      updated_at:new Date().toISOString()
+    };
+    if(!payload.name||!payload.slug||!payload.category)
+      throw new Error('أكمل اسم المشروع والرابط المختصر والتصنيف.');
+    if (save) save.disabled=true;
+    if (publishBtn) publishBtn.disabled=true;
+    if (reviewBtn) reviewBtn.disabled=true;
+    setWebProjectFormMessage('جارٍ حفظ المشروع...','loading');
+    const logo=document.getElementById('webProjectLogoFile').files[0];
+    const cover=document.getElementById('webProjectCoverFile').files[0];
+    if(logo)payload.logo_url=await uploadWebProjectImage(logo,'logo');
+    if(cover)payload.cover_url=await uploadWebProjectImage(cover,'cover');
+    const id=val('webProjectEditId');
+    const result=id
+      ? await supabase.from('web_projects').update(payload).eq('id',id).select().single()
+      : await supabase.from('web_projects').insert(payload).select().single();
+    if(result.error)throw result.error;
+    await loadWebProjects();
+    resetWebProjectForm();
+    setMobileSubview('projects','list');
+    showGlobalAlert(payload.status==='published'?'تم نشر المشروع للزوار.':'تم حفظ المشروع.','success');
+  }catch(err){
+    setWebProjectFormMessage(err.message||'تعذر الحفظ.','error');
+  }finally{
+    if (save) save.disabled=false;
+    if (publishBtn) publishBtn.disabled=false;
+    if (reviewBtn) reviewBtn.disabled=false;
+  }
+}
+
+async function setWebProjectStatus(id,next){
+  const project=state.webProjects.find(p=>p.id===id);
+  if(!project)return;
+  const ok=await confirmAction('تغيير حالة المشروع',`تغيير حالة «${project.name}» إلى «${WEB_PROJECT_STATUS_LABELS[next]}»؟`,'تأكيد');
+  if(!ok)return;
+  const {error}=await supabase.from('web_projects').update({status:next,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error){showGlobalAlert(error.message,'error');return;}
+  await loadWebProjects();
+  showGlobalAlert('تم تحديث حالة المشروع.','success');
+}
+
 document.getElementById('webProjectForm')?.addEventListener('submit',saveWebProject);
 document.getElementById('webProjectResetBtn')?.addEventListener('click',resetWebProjectForm);
+document.getElementById('webProjectsAddNewBtn')?.addEventListener('click',()=>{
+  resetWebProjectForm();
+  document.getElementById('webProjectName')?.focus();
+});
 document.getElementById('webProjectsRefreshBtn')?.addEventListener('click',loadWebProjects);
 document.getElementById('webProjectsAdminSearch')?.addEventListener('input',renderWebProjectsAdminList);
 document.getElementById('webProjectsAdminFilter')?.addEventListener('change',renderWebProjectsAdminList);
-document.getElementById('webProjectPublishBtn')?.addEventListener('click',()=>{document.getElementById('webProjectStatus').value='published';document.getElementById('webProjectForm').requestSubmit();});
-document.getElementById('webProjectReviewBtn')?.addEventListener('click',()=>{document.getElementById('webProjectStatus').value='review';document.getElementById('webProjectForm').requestSubmit();});
-document.addEventListener('click',async e=>{const edit=e.target.closest('[data-web-project-edit]');if(edit){const p=state.webProjects.find(x=>x.id===edit.dataset.webProjectEdit);if(p)fillWebProjectForm(p);return;}const status=e.target.closest('[data-web-project-status]');if(status){await setWebProjectStatus(status.dataset.webProjectId,status.dataset.webProjectStatus);return;}const del=e.target.closest('[data-web-project-delete]');if(del){const p=state.webProjects.find(x=>x.id===del.dataset.webProjectDelete);if(!p)return;const ok=await confirmAction('حذف المشروع',`حذف «${p.name}»؟ لا يمكن التراجع.`,'حذف',true);if(!ok)return;const {error}=await supabase.from('web_projects').delete().eq('id',p.id);if(error){showGlobalAlert(error.message,'error');return;}await loadWebProjects();showGlobalAlert('تم حذف المشروع.','success');}});
+document.getElementById('webProjectPublishBtn')?.addEventListener('click',()=>{
+  document.getElementById('webProjectStatus').value='published';
+  document.getElementById('webProjectForm').requestSubmit();
+});
+document.getElementById('webProjectReviewBtn')?.addEventListener('click',()=>{
+  document.getElementById('webProjectStatus').value='review';
+  document.getElementById('webProjectForm').requestSubmit();
+});
+document.getElementById('webProjectSlug')?.addEventListener('input',()=>{
+  webProjectSlugTouched = Boolean(document.getElementById('webProjectSlug')?.value?.trim());
+});
+document.getElementById('webProjectNameEn')?.addEventListener('input',(e)=>{
+  if (webProjectSlugTouched || document.getElementById('webProjectEditId')?.value) return;
+  const slugInput = document.getElementById('webProjectSlug');
+  if (slugInput) slugInput.value = slugify(e.target.value || '');
+});
+document.getElementById('webProjectShortDescription')?.addEventListener('input',updateWebProjectShortDescCounter);
+document.getElementById('webProjectLogoFile')?.addEventListener('change',()=>renderWebProjectMediaPreview('logo'));
+document.getElementById('webProjectLogo')?.addEventListener('input',()=>renderWebProjectMediaPreview('logo'));
+document.getElementById('webProjectLogoClearBtn')?.addEventListener('click',()=>clearWebProjectMedia('logo'));
+document.getElementById('webProjectCoverFile')?.addEventListener('change',()=>renderWebProjectMediaPreview('cover'));
+document.getElementById('webProjectCover')?.addEventListener('input',()=>renderWebProjectMediaPreview('cover'));
+document.getElementById('webProjectCoverClearBtn')?.addEventListener('click',()=>clearWebProjectMedia('cover'));
+document.addEventListener('click',async e=>{
+  const edit=e.target.closest('[data-web-project-edit]');
+  if(edit){const p=state.webProjects.find(x=>x.id===edit.dataset.webProjectEdit);if(p)fillWebProjectForm(p);return;}
+  const status=e.target.closest('[data-web-project-status]');
+  if(status){await setWebProjectStatus(status.dataset.webProjectId,status.dataset.webProjectStatus);return;}
+  const del=e.target.closest('[data-web-project-delete]');
+  if(del){
+    const p=state.webProjects.find(x=>x.id===del.dataset.webProjectDelete);
+    if(!p)return;
+    const ok=await confirmAction('حذف المشروع',`حذف «${p.name}»؟ لا يمكن التراجع.`,'حذف',true);
+    if(!ok)return;
+    const {error}=await supabase.from('web_projects').delete().eq('id',p.id);
+    if(error){showGlobalAlert(error.message,'error');return;}
+    await loadWebProjects();
+    showGlobalAlert('تم حذف المشروع.','success');
+  }
+});
 function switchTab(tab) {
   if (!TAB_META[tab]) return;
   state.activeTab = tab;

@@ -55,7 +55,7 @@ export function fetchWithTimeout(input, init = {}, timeoutMs = DEFAULT_REQUEST_T
 }
 
 function buildRestUrl(pathAndQuery) {
-  const cleanPath = String(pathAndQuery || '').replace(/^\\/+/, '');
+  const cleanPath = String(pathAndQuery || '').replace(/^\/+/, '');
   return `${SUPABASE_URL}/rest/v1/${cleanPath}`;
 }
 

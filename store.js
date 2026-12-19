@@ -863,6 +863,7 @@ function applyLanguage(lang = 'ar', { persist = false, rerender = true } = {}) {
     const key = node.getAttribute('data-i18n');
     if (key) node.textContent = t(key);
   });
+  syncDownloadDialogDirection();
 
   document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
     const key = node.getAttribute('data-i18n-placeholder');
@@ -1077,6 +1078,47 @@ function buildTrackedDownloadUrl(appId, versionId, source = 'direct') {
 }
 
 let pendingDownloadUrl = '';
+function syncDownloadDialogDirection() {
+  const dialog = document.getElementById('playProtectDialog');
+  if (!dialog) return;
+  const isEn = currentLang === 'en';
+  const dir = isEn ? 'ltr' : 'rtl';
+  const lang = isEn ? 'en' : 'ar';
+  dialog.setAttribute('dir', dir);
+  dialog.setAttribute('lang', lang);
+  const card = dialog.querySelector('.play-protect-card');
+  if (card) {
+    card.setAttribute('dir', dir);
+    card.setAttribute('lang', lang);
+  }
+}
+function populateDownloadNoticeAppMeta(appId, verId) {
+  const metaWrap = document.getElementById('playProtectAppMeta');
+  const nameEl = document.getElementById('playProtectAppName');
+  const versionEl = document.getElementById('playProtectAppVersion');
+  if (!metaWrap || !nameEl || !versionEl) return;
+  const app = Array.isArray(allApps) ? allApps.find((item) => item && String(item.id) === String(appId)) : null;
+  if (!app) {
+    metaWrap.classList.add('hidden');
+    nameEl.textContent = '';
+    versionEl.textContent = '';
+    versionEl.classList.add('hidden');
+    return;
+  }
+  const localizedName = currentLang === 'en' ? (app.name_en || app.name || '') : (app.name || app.name_en || '');
+  const version = Array.isArray(app.app_versions)
+    ? app.app_versions.find((v) => v && String(v.id) === String(verId))
+    : null;
+  nameEl.textContent = localizedName;
+  if (version && version.version) {
+    versionEl.textContent = `v${version.version}`;
+    versionEl.classList.remove('hidden');
+  } else {
+    versionEl.textContent = '';
+    versionEl.classList.add('hidden');
+  }
+  metaWrap.classList.toggle('hidden', !localizedName);
+}
 function closeDownloadNotice() {
   const dialog = document.getElementById('playProtectDialog');
   if (dialog && dialog.open) dialog.close();
@@ -1098,7 +1140,15 @@ document.addEventListener('click', (event) => {
   const verId = link.dataset.versionId;
   if (!appId || !verId) return;
   pendingDownloadUrl = buildTrackedDownloadUrl(appId, verId, link.dataset.downloadSource || 'direct');
-  document.getElementById('playProtectDialog')?.showModal();
+  syncDownloadDialogDirection();
+  populateDownloadNoticeAppMeta(appId, verId);
+  const dialog = document.getElementById('playProtectDialog');
+  if (dialog) {
+    hydrateLucideIcons(dialog);
+    const scrollArea = dialog.querySelector('.play-protect-scroll');
+    if (scrollArea) scrollArea.scrollTop = 0;
+    dialog.showModal();
+  }
 }, true);
 
 /* ==========================================================================
@@ -3541,6 +3591,7 @@ function bindEvents() {
   // Modals & Share & Lightbox
   document.getElementById('playProtectAcceptBtn')?.addEventListener('click', continuePendingDownload);
   document.getElementById('playProtectCancelBtn')?.addEventListener('click', closeDownloadNotice);
+  document.getElementById('playProtectCloseBtn')?.addEventListener('click', closeDownloadNotice);
   const playProtectDialog = document.getElementById('playProtectDialog');
   playProtectDialog?.addEventListener('click', (event) => { if (event.target === playProtectDialog) closeDownloadNotice(); });
   playProtectDialog?.addEventListener('cancel', () => { pendingDownloadUrl = ''; });

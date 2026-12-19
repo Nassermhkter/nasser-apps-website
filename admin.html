@@ -860,37 +860,235 @@
       </section>
 
       <!-- Open Web Projects Tab -->
-      <section id="tab-projects" class="tab-panel hidden" data-mobile-subview="list"><div class="mobile-subview-switch" role="tablist" aria-label="إدارة المشاريع"><button type="button" class="mobile-subview-btn active" data-subview-target="projects" data-subview="list">قائمة المشاريع</button><button type="button" class="mobile-subview-btn" data-subview-target="projects" data-subview="form">إضافة / تعديل</button></div>
-        <div class="workspace-grid"><div class="card subview-form-card" style="margin-bottom:16px">
-          <div class="panel-head"><div><h3 id="webProjectFormTitle">إضافة مشروع برمجي</h3><p class="muted">إدارة المشاريع التي تظهر للزوار في قسم «المشاريع» بالمنصة الرئيسية.</p></div><button id="webProjectResetBtn" type="button" class="btn btn-secondary btn-sm">مشروع جديد</button></div>
-          <form id="webProjectForm">
-            <input id="webProjectEditId" type="hidden">
-            <div class="form-grid">
-              <div class="field"><label for="webProjectName">اسم المشروع *</label><input id="webProjectName" required maxlength="100" placeholder="MADA"></div>
-              <div class="field"><label for="webProjectNameEn">Name (English)</label><input id="webProjectNameEn" maxlength="100" dir="ltr"></div>
-              <div class="field"><label for="webProjectSlug">الرابط المختصر *</label><input id="webProjectSlug" required maxlength="100" dir="ltr" placeholder="mada-platform"></div>
-              <div class="field"><label for="webProjectCategory">التصنيف *</label><input id="webProjectCategory" required maxlength="80" list="webProjectCategoryOptions" placeholder="اختر أو اكتب تصنيفاً مثل مواقع إلكترونية"><datalist id="webProjectCategoryOptions"></datalist>></div>
-              <div class="field" style="grid-column:1/-1"><label for="webProjectShortDescription">وصف مختصر</label><input id="webProjectShortDescription" maxlength="220"></div>
-              <div class="field" style="grid-column:1/-1"><label for="webProjectDescription">الوصف التفصيلي</label><textarea id="webProjectDescription" rows="3" maxlength="5000"></textarea></div>
-              <div class="field"><label for="webProjectWebsite">رابط المعاينة</label><input id="webProjectWebsite" type="url" dir="ltr" placeholder="https://example.com"></div>
-              <div class="field"><label for="webProjectGithub">مستودع GitHub</label><input id="webProjectGithub" type="url" dir="ltr" placeholder="https://github.com/user/repo"></div>
-              <div class="field"><label for="webProjectLogoFile">رفع شعار المشروع</label><input id="webProjectLogoFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="webProjectLogo" type="url" dir="ltr" placeholder="أو ألصق رابط الشعار"></div>
-              <div class="field"><label for="webProjectCoverFile">رفع صورة المعاينة</label><input id="webProjectCoverFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="webProjectCover" type="url" dir="ltr" placeholder="أو ألصق رابط الصورة"></div>
-              <div class="field"><label for="webProjectTechnologies">التقنيات (افصل بينها بفواصل)</label><input id="webProjectTechnologies" placeholder="Next.js, TypeScript, Supabase"></div>
-              <div class="field"><label for="webProjectLicense">الترخيص</label><select id="webProjectLicense"><option>MIT</option><option>Apache-2.0</option><option>GPL-3.0</option><option>BSD-3-Clause</option><option>مخصص</option><option>غير محدد</option></select></div>
-              <div class="field"><label for="webProjectLicenseUrl">رابط نص الترخيص</label><input id="webProjectLicenseUrl" type="url" dir="ltr"></div>
-              <div class="field"><label for="webProjectSortOrder">ترتيب الظهور</label><input id="webProjectSortOrder" type="number" value="0"></div>
-              <div class="field"><label for="webProjectStatus">حالة النشر</label><select id="webProjectStatus"><option value="draft">مسودة – لا تظهر للزوار</option><option value="review">جاهز للمراجعة</option><option value="published">منشور للزوار</option><option value="archived">مؤرشف – مخفي</option></select></div>
-              <div class="field" style="grid-column:1/-1"><label for="webProjectInstallGuide">دليل التشغيل والاستخدام</label><textarea id="webProjectInstallGuide" rows="3" maxlength="5000"></textarea></div>
+      <section id="tab-projects" class="tab-panel hidden" data-mobile-subview="list">
+        <div class="mobile-subview-switch" role="tablist" aria-label="إدارة المشاريع">
+          <button type="button" class="mobile-subview-btn active" data-subview-target="projects" data-subview="list">قائمة المشاريع</button>
+          <button type="button" class="mobile-subview-btn" data-subview-target="projects" data-subview="form">إضافة / تعديل</button>
+        </div>
+
+        <div class="workspace-grid">
+          <div class="card subview-form-card wp-form-card">
+            <div class="panel-head wp-panel-head">
+              <div>
+                <h3 id="webProjectFormTitle">إضافة مشروع برمجي</h3>
+                <p class="muted">رتّب بيانات المشروع وحدد حالته ليظهر بشكل احترافي في قسم «المشاريع».</p>
+              </div>
+              <button id="webProjectResetBtn" type="button" class="btn btn-secondary btn-sm">مشروع جديد</button>
             </div>
-            <div class="form-row" style="display:flex;gap:16px;align-items:center;margin:12px 0"><label class="checkbox-label"><input id="webProjectFeatured" type="checkbox"> مشروع مميز</label></div>
-            <div class="form-actions"><button id="webProjectSaveBtn" type="submit" class="btn btn-primary">حفظ التغييرات</button><button id="webProjectPublishBtn" type="button" class="btn btn-success">حفظ ونشر</button><button id="webProjectReviewBtn" type="button" class="btn btn-secondary">إرسال للمراجعة</button><span id="webProjectFormStatus" class="muted" aria-live="polite"></span></div>
-          </form>
-        </div>
-        <div class="card">
-          <div class="panel-head"><h3>مكتبة المشاريع المنشورة والمسودات</h3><button id="webProjectsRefreshBtn" type="button" class="btn btn-secondary btn-sm">تحديث</button></div>
-          <div class="web-project-status-summary" id="webProjectStatusSummary" aria-live="polite"></div><div class="web-project-admin-filters"><input id="webProjectsAdminSearch" type="search" placeholder="ابحث باسم المشروع أو التصنيف"><select id="webProjectsAdminFilter"><option value="all">كل الحالات</option><option value="draft">مسودات</option><option value="review">قيد المراجعة</option><option value="published">منشورة</option><option value="archived">مؤرشفة</option></select></div><div id="webProjectsAdminList" class="item-list"><div class="empty-box">جارٍ تحميل المشاريع...</div></div>
-        </div>
+
+            <form id="webProjectForm" class="wp-form">
+              <input id="webProjectEditId" type="hidden">
+
+              <!-- 1. المعلومات الأساسية -->
+              <fieldset class="form-section wp-section">
+                <legend>المعلومات الأساسية</legend>
+                <div class="form-grid wp-grid-2">
+                  <div class="field">
+                    <label for="webProjectName">اسم المشروع <span class="wp-req">*</span></label>
+                    <input id="webProjectName" type="text" required maxlength="100" placeholder="مثال: منصة مدى">
+                  </div>
+                  <div class="field">
+                    <label for="webProjectNameEn">الاسم بالإنجليزية</label>
+                    <input id="webProjectNameEn" type="text" maxlength="100" dir="ltr" class="ltr-text" placeholder="MADA Platform">
+                  </div>
+                </div>
+                <div class="form-grid wp-grid-2">
+                  <div class="field">
+                    <label for="webProjectSlug">الرابط المختصر (Slug) <span class="wp-req">*</span></label>
+                    <input id="webProjectSlug" type="text" required maxlength="100" dir="ltr" class="ltr-text" placeholder="mada-platform">
+                    <small class="field-hint">يتولّد تلقائياً من الاسم الإنجليزي، ويمكنك تعديله يدوياً.</small>
+                  </div>
+                  <div class="field">
+                    <label for="webProjectCategory">التصنيف <span class="wp-req">*</span></label>
+                    <input id="webProjectCategory" type="text" required maxlength="80" list="webProjectCategoryOptions" placeholder="مثال: مواقع إلكترونية أو أدوات ويب">
+                    <datalist id="webProjectCategoryOptions"></datalist>
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- 2. الوصف والتقنيات -->
+              <fieldset class="form-section wp-section">
+                <legend>الوصف والتقنيات</legend>
+                <div class="field">
+                  <div class="wp-label-row">
+                    <label for="webProjectShortDescription">وصف مختصر</label>
+                    <span id="webProjectShortDescCount" class="wp-char-count tabular">0 / 220</span>
+                  </div>
+                  <input id="webProjectShortDescription" type="text" maxlength="220" placeholder="سطر تعريفي سريع يظهر في بطاقة المشروع">
+                </div>
+                <div class="field">
+                  <label for="webProjectDescription">الوصف التفصيلي</label>
+                  <textarea id="webProjectDescription" rows="4" maxlength="5000" placeholder="اشرح فكرة المشروع وأهم مميزاته وما الذي يحلّه للمستخدم..."></textarea>
+                </div>
+                <div class="field">
+                  <label for="webProjectTechnologies">التقنيات المستخدمة</label>
+                  <input id="webProjectTechnologies" type="text" dir="ltr" class="ltr-text" placeholder="Next.js, TypeScript, Supabase, Tailwind">
+                  <small class="field-hint">افصل بين كل تقنية وأخرى بفاصلة (,)</small>
+                </div>
+              </fieldset>
+
+              <!-- 3. الروابط والصور -->
+              <details class="form-collapsible wp-collapsible" open>
+                <summary>
+                  <span>الروابط والصور</span>
+                  <small>المعاينة، GitHub، الشعار والغلاف</small>
+                </summary>
+                <div class="form-collapsible-body wp-collapsible-body">
+                  <div class="form-grid wp-grid-2">
+                    <div class="field">
+                      <label for="webProjectWebsite">رابط المعاينة المباشرة</label>
+                      <input id="webProjectWebsite" type="url" dir="ltr" class="ltr-text" placeholder="https://example.com">
+                    </div>
+                    <div class="field">
+                      <label for="webProjectGithub">مستودع GitHub</label>
+                      <input id="webProjectGithub" type="url" dir="ltr" class="ltr-text" placeholder="https://github.com/user/repo">
+                    </div>
+                  </div>
+
+                  <div class="wp-media-grid">
+                    <!-- Logo Uploader Card -->
+                    <div class="wp-media-card">
+                      <div class="wp-media-top">
+                        <div id="webProjectLogoPreview" class="wp-media-preview is-logo" aria-label="معاينة شعار المشروع">
+                          <span class="wp-media-placeholder">شعار</span>
+                        </div>
+                        <div class="wp-media-meta">
+                          <strong>شعار المشروع</strong>
+                          <small>PNG / JPG / WEBP — بحد أقصى 2MB</small>
+                        </div>
+                      </div>
+                      <div class="wp-media-actions">
+                        <label for="webProjectLogoFile" class="btn btn-secondary btn-sm wp-file-btn">اختيار صورة</label>
+                        <button id="webProjectLogoClearBtn" type="button" class="btn btn-secondary btn-sm hidden">إزالة</button>
+                      </div>
+                      <input id="webProjectLogoFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+                      <div class="field wp-url-field">
+                        <label for="webProjectLogo">أو رابط الشعار</label>
+                        <input id="webProjectLogo" type="url" dir="ltr" class="ltr-text" placeholder="https://...">
+                      </div>
+                    </div>
+
+                    <!-- Cover Uploader Card -->
+                    <div class="wp-media-card">
+                      <div class="wp-media-top">
+                        <div id="webProjectCoverPreview" class="wp-media-preview is-cover" aria-label="معاينة غلاف المشروع">
+                          <span class="wp-media-placeholder">غلاف</span>
+                        </div>
+                        <div class="wp-media-meta">
+                          <strong>صورة المعاينة (الغلاف)</strong>
+                          <small>نسبة 16:9 مفضّلة — بحد أقصى 2MB</small>
+                        </div>
+                      </div>
+                      <div class="wp-media-actions">
+                        <label for="webProjectCoverFile" class="btn btn-secondary btn-sm wp-file-btn">اختيار صورة</label>
+                        <button id="webProjectCoverClearBtn" type="button" class="btn btn-secondary btn-sm hidden">إزالة</button>
+                      </div>
+                      <input id="webProjectCoverFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+                      <div class="field wp-url-field">
+                        <label for="webProjectCover">أو رابط الصورة</label>
+                        <input id="webProjectCover" type="url" dir="ltr" class="ltr-text" placeholder="https://...">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <!-- 4. الترخيص ودليل التشغيل -->
+              <details id="webProjectExtraDetails" class="form-collapsible wp-collapsible">
+                <summary>
+                  <span>الترخيص ودليل التشغيل</span>
+                  <small>اختياري — الرخصة وخطوات التثبيت</small>
+                </summary>
+                <div class="form-collapsible-body wp-collapsible-body">
+                  <div class="form-grid wp-grid-2">
+                    <div class="field">
+                      <label for="webProjectLicense">الترخيص</label>
+                      <select id="webProjectLicense">
+                        <option>MIT</option>
+                        <option>Apache-2.0</option>
+                        <option>GPL-3.0</option>
+                        <option>BSD-3-Clause</option>
+                        <option>مخصص</option>
+                        <option>غير محدد</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="webProjectLicenseUrl">رابط نص الترخيص</label>
+                      <input id="webProjectLicenseUrl" type="url" dir="ltr" class="ltr-text" placeholder="https://...">
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="webProjectInstallGuide">دليل التشغيل والاستخدام</label>
+                    <textarea id="webProjectInstallGuide" rows="4" maxlength="5000" placeholder="أضف أوامر التثبيت أو خطوات التشغيل المختصرة للمطورين..."></textarea>
+                  </div>
+                </div>
+              </details>
+
+              <!-- 5. إعدادات النشر والعرض -->
+              <fieldset class="form-section wp-section wp-publish-section">
+                <legend>إعدادات النشر والعرض</legend>
+                <div class="form-grid wp-grid-2">
+                  <div class="field">
+                    <label for="webProjectStatus">حالة النشر</label>
+                    <select id="webProjectStatus">
+                      <option value="draft">مسودة — مخفي عن الزوار</option>
+                      <option value="review">جاهز للمراجعة</option>
+                      <option value="published">منشور للزوار</option>
+                      <option value="archived">مؤرشف — مخفي</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="webProjectSortOrder">ترتيب الظهور</label>
+                    <input id="webProjectSortOrder" type="number" value="0" class="tabular">
+                    <small class="field-hint">الأرقام الأصغر تظهر أولاً.</small>
+                  </div>
+                </div>
+                <label class="wp-featured-toggle" for="webProjectFeatured">
+                  <input id="webProjectFeatured" type="checkbox">
+                  <span class="wp-featured-text">
+                    <strong>تمييز هذا المشروع</strong>
+                    <small>يظهر في أولوية أعلى داخل صفحة المشاريع البرمجية.</small>
+                  </span>
+                </label>
+              </fieldset>
+
+              <!-- Actions Bar -->
+              <div class="wp-form-actions">
+                <button id="webProjectPublishBtn" type="button" class="btn btn-primary">حفظ ونشر</button>
+                <button id="webProjectSaveBtn" type="submit" class="btn btn-secondary">حفظ كمسودة</button>
+                <button id="webProjectReviewBtn" type="button" class="btn btn-ghost">إرسال للمراجعة</button>
+              </div>
+              <div id="webProjectFormStatus" class="wp-form-status" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <!-- Projects Library Card -->
+          <div class="card subview-list-card wp-list-card">
+            <div class="panel-head wp-panel-head">
+              <div>
+                <h3>مكتبة المشاريع البرمجية</h3>
+                <p class="muted">ابحث أو فلتر المشاريع حسب الحالة للتعديل أو النشر السريع.</p>
+              </div>
+              <div class="wp-list-head-actions">
+                <button id="webProjectsAddNewBtn" type="button" class="btn btn-primary btn-sm">إضافة مشروع</button>
+                <button id="webProjectsRefreshBtn" type="button" class="btn btn-secondary btn-sm">تحديث</button>
+              </div>
+            </div>
+            <div class="web-project-status-summary" id="webProjectStatusSummary" aria-live="polite"></div>
+            <div class="web-project-admin-filters">
+              <input id="webProjectsAdminSearch" type="search" placeholder="ابحث باسم المشروع أو التصنيف أو Slug...">
+              <select id="webProjectsAdminFilter" aria-label="تصفية حسب الحالة">
+                <option value="all">كل الحالات</option>
+                <option value="draft">مسودات</option>
+                <option value="review">قيد المراجعة</option>
+                <option value="published">منشورة</option>
+                <option value="archived">مؤرشفة</option>
+              </select>
+            </div>
+            <div id="webProjectsAdminList" class="item-list">
+              <div class="empty-box">جارٍ تحميل المشاريع...</div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1802,6 +2000,6 @@
   <div id="appActionsBody" class="app-actions-dialog-body"></div>
 </dialog>
 
-<script type="module" src="./admin.js?v=20261218-3"></script>
+<script type="module" src="./admin.js?v=20261219-1"></script>
 </body>
 </html>
