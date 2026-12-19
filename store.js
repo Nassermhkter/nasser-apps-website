@@ -129,6 +129,7 @@ const TRANSLATIONS = {
     detailsBtn: 'التفاصيل',
     downloadBtn: 'تنزيل',
     downloadOfficialBtn: 'تنزيل الإصدار الرسمي',
+    playProtectNote: 'قد يظهر فحص Google Play Protect عند تثبيت التطبيق لأنه تم تنزيله من خارج متجر Google Play.',
     noReleaseYet: 'لا يوجد إصدار بعد',
     noPublishYet: 'قريباً',
     unreleasedApp: 'لم يُنشر إصدار للتنزيل بعد',
@@ -309,6 +310,7 @@ const TRANSLATIONS = {
     detailsBtn: 'Details',
     downloadBtn: 'Get',
     downloadOfficialBtn: 'Download Official Build',
+    playProtectNote: 'Google Play Protect may check this app during installation because it was downloaded outside Google Play.',
     noReleaseYet: 'No release yet',
     noPublishYet: 'Soon',
     unreleasedApp: 'No downloadable build published yet',
@@ -2615,7 +2617,8 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
       <div class="modal-download-box">
         ${hasDownload
           ? `<a class="btn btn-primary" data-tracked-download="1" data-app-id="${escapeHTML(app.id)}" data-version-id="${escapeHTML(latest.id)}" data-download-source="modal_box" href="${escapeHTML(downloadBoxUrl)}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 17 })}<span>${escapeHTML(t('downloadOfficialBtn'))}</span></a>
-             <span class="modal-download-note tabular">v${escapeHTML(latest.version)}${latest.file_size_bytes ? ` · ${escapeHTML(formatFileSize(latest.file_size_bytes))}` : ''}</span>`
+             <span class="modal-download-note tabular">v${escapeHTML(latest.version)}${latest.file_size_bytes ? ` · ${escapeHTML(formatFileSize(latest.file_size_bytes))}` : ''}</span>
+             <span class="modal-play-protect-note">${lucideIcon('info', { size: 13 })}<span>${escapeHTML(t('playProtectNote'))}</span></span>`
           : `<button type="button" class="btn btn-disabled" disabled>${escapeHTML(t('unreleasedApp'))}</button>`}
       </div>
     </div>
