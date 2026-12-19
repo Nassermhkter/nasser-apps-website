@@ -2643,7 +2643,6 @@ function showDetails(appId, { skipHistory = false, skipAnalytics = false } = {})
         ${hasDownload
           ? `<a class="btn btn-primary" data-tracked-download="1" data-app-id="${escapeHTML(app.id)}" data-version-id="${escapeHTML(latest.id)}" data-download-source="modal_box" href="${escapeHTML(downloadBoxUrl)}" target="_blank" rel="noopener noreferrer">${lucideIcon('download', { size: 17 })}<span>${escapeHTML(t('downloadOfficialBtn'))}</span></a>
              <span class="modal-download-note tabular">v${escapeHTML(latest.version)}${latest.file_size_bytes ? ` · ${escapeHTML(formatFileSize(latest.file_size_bytes))}` : ''}</span>
-             <span class="modal-play-protect-note">${lucideIcon('info', { size: 13 })}<span>${escapeHTML(t('playProtectNote'))}</span></span>`
           : `<button type="button" class="btn btn-disabled" disabled>${escapeHTML(t('unreleasedApp'))}</button>`}
       </div>
     </div>
