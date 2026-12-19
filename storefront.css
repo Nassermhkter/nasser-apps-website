@@ -3664,32 +3664,24 @@ dialog#details {
   color: var(--muted);
 }
 
-.modal-play-protect-note {
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 6px;
-  max-width: 310px;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.65;
-  text-align: right;
-}
-
-.modal-play-protect-note svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  color: var(--accent);
-}
-
-@media (max-width: 639px) {
-  .modal-play-protect-note {
-    max-width: 100%;
-    justify-content: flex-start;
-    text-align: right;
-  }
-}
+.play-protect-dialog { width:min(560px, calc(100% - 28px)); max-width:560px; max-height:min(88dvh, 760px); padding:0; border:1px solid var(--border-strong); border-radius:22px; color:var(--text); background:var(--surface); box-shadow:0 28px 90px rgba(0,0,0,.38); overflow:auto; }
+.play-protect-dialog::backdrop { background:rgba(3,7,14,.76); backdrop-filter:blur(7px); }
+.play-protect-card { padding:26px; }
+.play-protect-brand { display:flex; align-items:center; gap:9px; color:var(--text-2); font-size:13px; font-weight:800; }
+.play-protect-brand-mark { display:grid; place-items:center; width:30px; height:30px; border-radius:10px; color:#fff; background:var(--accent); font-weight:900; }
+.play-protect-icon { display:grid; place-items:center; width:54px; height:54px; margin:22px auto 12px; border-radius:17px; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); }
+.play-protect-card h2 { margin:0; text-align:center; font-size:22px; font-weight:900; }
+.play-protect-greeting { margin:9px 0 18px; text-align:center; color:var(--text-2); font-weight:800; }
+.play-protect-copy { display:grid; gap:12px; color:var(--text-2); font-size:14px; line-height:1.9; }
+.play-protect-copy p, .play-protect-thanks { margin:0; }
+.play-protect-emphasis { padding:12px 14px; border-inline-start:3px solid var(--accent); border-radius:10px; color:var(--text); background:var(--surface-subtle); font-weight:800; }
+.play-protect-thanks { margin-top:16px; color:var(--text-2); font-size:13px; line-height:1.8; }
+.play-protect-signature { display:grid; gap:3px; margin-top:17px; padding-top:14px; border-top:1px solid var(--border); }
+.play-protect-signature strong { font-size:14px; }
+.play-protect-signature span { color:var(--muted); font-size:12px; }
+.play-protect-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px; }
+.play-protect-actions .btn { min-height:46px; justify-content:center; }
+@media (max-width:520px) { .play-protect-dialog { width:calc(100% - 18px); max-height:90dvh; border-radius:18px; } .play-protect-card { padding:20px 17px; } .play-protect-card h2 { font-size:19px; } .play-protect-copy { font-size:13px; line-height:1.8; } .play-protect-actions { grid-template-columns:1fr; } }
 
 .modal-tabs {
   display: flex;
