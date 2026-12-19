@@ -3463,7 +3463,7 @@ function renderCurrentAppScreenshots() {
   if (!els.appExistingScreenshotPreview) return;
   const items = state.currentAppScreenshots;
   els.appExistingScreenshotPreview.innerHTML = items.map((item, index) => {
-    const preview = item.previewUrl || item.url;
+    const preview = item.previewUrl || safeURL(item.url) || '';
     return `
       <article class="app-screenshot-preview-item existing-screenshot-item">
         <img src="${escapeHTML(preview)}" alt="لقطة الشاشة الحالية ${index + 1}">
@@ -3484,7 +3484,11 @@ function renderCurrentAppScreenshots() {
 }
 
 async function uploadReplacementAppScreenshot(appId, item, index) {
-  if (!item.replacementFile) return item.url;
+  if (!item.replacementFile) {
+    const existingUrl = safeURL(item.url);
+    if (!existingUrl) throw new Error('أحد روابط لقطات الشاشة الحالية غير صالح. راجعه قبل الحفظ.');
+    return existingUrl;
+  }
   await ensurePreUploadConditions();
   const accessToken = await getFreshAdminAccessToken();
   const file = item.replacementFile;
