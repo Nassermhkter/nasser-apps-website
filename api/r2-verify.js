@@ -1,5 +1,5 @@
-import { normalizeUuid, readJsonBody, sendJson, setNoStoreHeaders, getSupabaseConfig } from '../lib/analytics-server.js';
-import { verifyR2Object } from '../lib/r2-storage.js';
+import { normalizeUuid, readJsonBody, sendJson, setNoStoreHeaders, getSupabaseConfig, consumeRateLimit, dailyHmac, getClientIp } from '../lib/analytics-server.js';
+import { verifyR2Object, isSafeApkObjectKey } from '../lib/r2-storage.js';
 
 const MAX_APK_SIZE = 50 * 1024 * 1024;
 
@@ -42,7 +42,7 @@ async function requireAdmin(req) {
   if (!profileResponse.ok) return false;
 
   const profiles = await profileResponse.json();
-  return Array.isArray(profiles) && profiles[0]?.role === 'admin';
+  return Array.isArray(profiles) && profiles[0]?.role === 'admin' ? userId : null;
 }
 
 export default async function handler(req, res) {
@@ -52,20 +52,48 @@ export default async function handler(req, res) {
     return;
   }
   try {
-    if (!await requireAdmin(req)) {
+    const adminUserId = await requireAdmin(req);
+    if (!adminUserId) {
       sendJson(res, 401, { ok: false, error: 'Admin authentication required' });
       return;
     }
+
+    // Bound privileged verification requests; fail closed if the shared limiter is unavailable.
+    const verifyBucket = dailyHmac(`r2_verify:${adminUserId}:${getClientIp(req)}`);
+    let verifyLimit;
+    try {
+      verifyLimit = await consumeRateLimit({
+        bucketKey: verifyBucket,
+        windowSeconds: 600,
+        maxHits: 20
+      });
+    } catch (rateError) {
+      console.error('R2 verification rate-limit service unavailable:', rateError?.code || rateError?.message || rateError);
+      sendJson(res, 503, { ok: false, error: 'Secure verification service is temporarily unavailable' });
+      return;
+    }
+    if (!verifyLimit.allowed) {
+      const retryAfter = verifyLimit.reset_at
+        ? Math.max(1, Math.ceil((new Date(verifyLimit.reset_at).getTime() - Date.now()) / 1000))
+        : 600;
+      sendJson(res, 429, { ok: false, error: 'Too many verification requests' }, { 'Retry-After': retryAfter });
+      return;
+    }
+
     const { data } = await readJsonBody(req, 4096);
     const key = typeof data?.key === 'string' ? data.key : '';
     const appId = normalizeUuid(data?.app_id);
     const expectedSize = Number(data?.file_size);
     if (!appId || !Number.isSafeInteger(expectedSize) || expectedSize <= 0 || expectedSize > MAX_APK_SIZE ||
-        !key.startsWith(`${appId}/`) || key.includes('..') || key.startsWith('/')) {
+        !isSafeApkObjectKey(key, appId)) {
       sendJson(res, 400, { ok: false, error: 'Invalid object verification request' });
       return;
     }
     const object = await verifyR2Object(key);
+    if (object.contentType !== 'application/vnd.android.package-archive' && object.contentType !== 'application/octet-stream') {
+      sendJson(res, 415, { ok: false, error: 'Uploaded object is not an APK content type' });
+      return;
+    }
     if (object.size !== expectedSize) {
       sendJson(res, 409, { ok: false, error: 'Uploaded object size does not match', actual_size: object.size });
       return;

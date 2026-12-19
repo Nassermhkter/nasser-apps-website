@@ -1,5 +1,5 @@
 import { normalizeUuid, getQueryParams, sendJson, setNoStoreHeaders, getSupabaseConfig, supabaseRest } from '../lib/analytics-server.js';
-import { createR2DownloadUrl } from '../lib/r2-storage.js';
+import { createR2DownloadUrl, isSafeApkObjectKey } from '../lib/r2-storage.js';
 
 export default async function handler(req, res) {
   setNoStoreHeaders(res);
@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     const params = getQueryParams(req);
     const key = params.get('key') || '';
     const appId = normalizeUuid(key.split('/')[0]);
-    if (!appId || key.length > 500 || key.includes('..') || key.startsWith('/')) {
+    if (!appId || !isSafeApkObjectKey(key, appId)) {
       sendJson(res, 400, { ok: false, error: 'Invalid object key' });
       return;
     }
