@@ -3868,3 +3868,20 @@ html[data-theme="light"] .app-action-menu-icon {
   .existing-screenshot-actions { gap:4px; }
   .existing-screenshot-actions .btn { font-size:11px; }
 }
+
+/* Admin workspace finishing polish */
+.mobile-section-tabs { scrollbar-width: none; scroll-behavior: smooth; }
+.mobile-section-tabs::-webkit-scrollbar { display: none; }
+.subview-form-card .panel-head { align-items: center; gap: 12px; }
+.subview-form-card .panel-head h3 { line-height: 1.45; }
+.form-section { border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin: 0 0 14px; min-width: 0; }
+.form-section > legend { padding: 0 8px; color: var(--text); font-weight: 800; font-size: 13px; }
+.form-collapsible { border: 1px solid var(--border); border-radius: 14px; overflow: clip; }
+.form-collapsible + .form-collapsible { margin-top: 12px; }
+.form-collapsible > summary { min-height: 52px; padding: 13px 15px; }
+.form-collapsible-body { padding: 14px; }
+@media (max-width: 639px) {
+  .subview-form-card .panel-head { align-items: flex-start; }
+  .form-section { padding: 11px; }
+  .form-collapsible-body { padding: 11px; }
+}
